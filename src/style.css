@@ -93,3 +93,6 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 .xenobiology-alert span{font:12px Orbitron;letter-spacing:1px;color:#efffff}
 .xenobiology-alert small{font:8px Orbitron;letter-spacing:.8px;color:#9bc6d0;line-height:1.5}
 @media(orientation:landscape) and (pointer:coarse){.xenobiology-alert{top:55%;padding:8px 12px;min-width:205px}.xenobiology-alert strong{font-size:9px}.xenobiology-alert span{font-size:10px}}
+
+.touch-actions{display:flex;align-items:end;gap:8px;pointer-events:none}.touch-actions button{pointer-events:auto}.touch-actions #rover-brake{height:44px;min-width:78px;padding:0 10px;border:1px solid #ffb45caa;background:#392514dd;color:#ffe5c2;border-radius:8px;font:700 10px Orbitron;letter-spacing:1px;touch-action:none}.touch-actions #rover-brake[hidden]{display:none}
+@media(max-width:900px),(pointer:coarse){.touch-actions #rover-brake{height:48px;min-width:84px}}
