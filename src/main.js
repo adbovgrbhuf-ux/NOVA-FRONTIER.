@@ -23,6 +23,7 @@ import { createShipInterior } from './world/shipInterior.js';
 import { createSurveyRover } from './world/surveyRover.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 import { resolveCircleCollisions } from './systems/worldCollision.js';
+import { getNearestGroundSignal, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -130,6 +131,11 @@ const roverLightStatus = document.querySelector('#rover-light-status');
 const roverBrakeIndicator = document.querySelector('#rover-brake-indicator');
 const roverDriveButton = document.querySelector('#rover-drive-button');
 const roverDriveStatus = document.querySelector('#rover-drive-status');
+const roverScanButton = document.querySelector('#rover-scan');
+const groundScannerAlert = document.querySelector('#ground-scanner-alert');
+const groundScannerName = document.querySelector('#ground-scanner-name');
+const groundScannerStatus = document.querySelector('#ground-scanner-status');
+let scannerCooldown = 0;
 if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
@@ -225,6 +231,7 @@ const clock = new THREE.Clock();
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyE' && started && dialogueBox.hidden) interactNearby();
+  if (e.code === 'KeyR' && started && dialogueBox.hidden) scanGroundResources();
   if (e.code.startsWith('Digit') && started && dialogueBox.hidden) enterGateSymbol(Number(e.code.slice(5)) - 1);
 });
 addEventListener('keyup', e => keys[e.code] = false);
@@ -241,6 +248,7 @@ document.querySelectorAll('[data-move]').forEach(button => {
   button.addEventListener('pointercancel', release);
   button.addEventListener('lostpointercapture', () => { keys[code] = false; });
 });
+roverScanButton?.addEventListener('click', scanGroundResources);
 document.querySelector('#touch-interact').addEventListener('click', () => {
   if (started && dialogueBox.hidden) interactNearby();
 });
@@ -399,6 +407,8 @@ function setRoverDriving(enabled) {
   const roverBrakeButton = document.querySelector('#rover-brake');
   if (roverBrakeButton) roverBrakeButton.hidden = !roverDriving;
   if (roverDashboard) roverDashboard.hidden = !roverDriving;
+  if (roverScanButton) roverScanButton.hidden = !roverDriving;
+  if (groundScannerAlert) groundScannerAlert.hidden = !roverDriving;
   surveyRover.setDriveEffects(roverDriving, false);
   if (roverDriving) {
     surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3), yaw);
@@ -784,6 +794,72 @@ function playScanSound() {
   }
 }
 
+
+function scanGroundResources() {
+  if (!roverDriving) {
+    showToast('GROUND SCANNER: Enter the Survey Rover to use this system.');
+    return;
+  }
+  if (scannerCooldown > 0) {
+    showToast(`GROUND SCANNER: Recharging · ${scannerCooldown.toFixed(1)}s`);
+    return;
+  }
+  const signal = getNearestGroundSignal(navigation.currentPlanet, surveyRover.group.position, yaw, saveState.discoveredEntries);
+  if (!signal || signal.distance > GROUND_SCANNER_RANGE) {
+    showToast('GROUND SCANNER: No mineral or archaeological signal in range.');
+    return;
+  }
+  if (signal.distance > GROUND_SCANNER_LOCK_RANGE) {
+    showToast(`GROUND SCANNER: Signal at ${Math.round(signal.distance)}m · Move closer.`);
+    return;
+  }
+  saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, signal.id])];
+  if (signal.kind === 'alloy') {
+    inventory = { ...inventory, items: { ...inventory.items, alloy: (inventory.items.alloy ?? 0) + 1 } };
+    inventory.credits += 8;
+    showToast('RESOURCE RECOVERED: +1 STRUCTURAL ALLOY · +8 CREDITS');
+  } else if (signal.kind === 'crystal') {
+    inventory = { ...inventory, items: { ...inventory.items, crystal: (inventory.items.crystal ?? 0) + 1 } };
+    inventory.credits += 12;
+    showToast('RESOURCE RECOVERED: +1 ENERGY CRYSTAL · +12 CREDITS');
+  } else {
+    saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 2;
+    inventory.credits += 20;
+    showToast('ANCIENT TRACE RECOVERED: +2 RESEARCH DATA · +20 CREDITS');
+  }
+  saveState.resources.credits = inventory.credits;
+  scannerCooldown = 2.5;
+  persistShipState();
+  renderCampaignPanel(campaignPanel, saveState, language);
+  playScanSound();
+}
+
+function updateGroundScannerHUD() {
+  if (!roverDriving) {
+    if (groundScannerAlert) groundScannerAlert.hidden = true;
+    return;
+  }
+  const signal = getNearestGroundSignal(navigation.currentPlanet, surveyRover.group.position, yaw, saveState.discoveredEntries);
+  const inRange = Boolean(signal && signal.distance <= GROUND_SCANNER_RANGE);
+  if (groundScannerAlert) groundScannerAlert.hidden = !inRange;
+  if (roverScanButton) {
+    roverScanButton.hidden = false;
+    roverScanButton.disabled = !signal || signal.distance > GROUND_SCANNER_LOCK_RANGE || scannerCooldown > 0;
+    roverScanButton.textContent = scannerCooldown > 0 ? `SCAN ${scannerCooldown.toFixed(1)}s` : 'SCAN';
+  }
+  if (!inRange) {
+    if (groundScannerName) groundScannerName.textContent = 'SEARCHING PLANETARY SURFACE';
+    if (groundScannerStatus) groundScannerStatus.textContent = 'NO SIGNAL · DRIVE TO EXPLORE';
+    return;
+  }
+  if (groundScannerName) groundScannerName.textContent = signal.label;
+  if (groundScannerStatus) {
+    groundScannerStatus.textContent = signal.distance <= GROUND_SCANNER_LOCK_RANGE
+      ? `LOCKED · ${signal.direction} · ${Math.round(signal.distance)}m · PRESS R / SCAN`
+      : `SIGNAL · ${signal.direction} · ${Math.round(signal.distance)}m · MOVE CLOSER`;
+  }
+}
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add('show');
@@ -794,6 +870,7 @@ function showToast(message) {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
+  scannerCooldown = Math.max(0, scannerCooldown - dt);
   worldElapsed += dt;
   currentWeather = advanceWeather(currentWeather, worldElapsed);
   scene.fog.density = 0.0014 + (1 - currentWeather.visibility) * 0.0018;
@@ -930,6 +1007,7 @@ function animate() {
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, insideShip ? -10 : -180, insideShip ? 10 : 180);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, insideShip ? 31 : -280, insideShip ? 58 : 80);
   }
+  updateGroundScannerHUD();
   renderer.render(scene, camera);
 }
 animate();
