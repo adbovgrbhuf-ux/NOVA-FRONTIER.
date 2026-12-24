@@ -327,3 +327,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Added a per-planet recovery counter to the Survey Rover ground-scanner panel, showing recovered deposits against the total authored scanner nodes on the active world.
 - The counter is derived from the same scanner node catalog and the saved discovery-entry IDs used by one-time resource recovery, so it updates immediately after a successful scan and restores after loading a local save.
 - The readout remains visible in the rover scanner panel while driving; it does not change scanner range, resource rewards, or discovery rules.
+
+
+## Campaign resource recovery journal — 2026-12-25
+- Added a Resource Recovery Log to the campaign panel, listing all authored ground-scanner deposits across Kepler Outpost, Vesper-9, Nacre, and Orison.
+- Each planet shows its recovered count and each deposit is marked RECOVERED or UNSEARCHED using the same persistent discovery IDs as the scanner.
+- The journal includes the overall recovery total and is rebuilt from the local save, so it remains consistent after reloads and planet travel.
+- This is a campaign-panel record only; scanner mechanics and resource rewards are unchanged.
