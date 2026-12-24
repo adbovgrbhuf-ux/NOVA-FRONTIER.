@@ -61,6 +61,45 @@ export function createPlanetWorlds(scene) {
       collisionCircles.push({ x: rockX, z: rockZ, radius: radius + 1.25 });
     }
 
+    // Planet-specific geological formations add larger landmarks between the existing rock fields.
+    for (let i = 0; i < 16; i += 1) {
+      const angle = seeded(i + 1700) * Math.PI * 2;
+      const distance = 34 + seeded(i + 1800) * 112;
+      const formationX = Math.cos(angle) * distance;
+      const formationZ = Math.sin(angle) * distance - 42;
+      const protectedFromSite = protectedZones.some(zone =>
+        Math.hypot(formationX - zone.x, formationZ - zone.z) < zone.radius + 5
+      );
+      if (protectedFromSite) continue;
+
+      const height = 5 + seeded(i + 1900) * (id === 'orison' ? 13 : 8);
+      const width = 2.2 + seeded(i + 2000) * 3.4;
+      let formation;
+      if (id === 'orison') {
+        formation = new THREE.Mesh(
+          new THREE.ConeGeometry(width, height, 5 + (i % 3)),
+          new THREE.MeshStandardMaterial({ color: i % 2 ? 0xd7edf5 : 0xa9c9d8, roughness: .3, metalness: .04 })
+        );
+      } else if (id === 'nacre') {
+        formation = new THREE.Mesh(
+          new THREE.CylinderGeometry(width * .45, width, height, 7, 1),
+          new THREE.MeshStandardMaterial({ color: i % 2 ? 0x6eabb5 : 0x477f91, roughness: .42, metalness: .12 })
+        );
+      } else {
+        formation = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(width, 1),
+          new THREE.MeshStandardMaterial({ color: i % 2 ? 0x735044 : 0x382d2a, roughness: .98 })
+        );
+        formation.scale.y = 1.1 + seeded(i + 2100) * 1.8;
+      }
+      formation.position.set(formationX, height * .42, formationZ);
+      formation.rotation.y = angle;
+      formation.castShadow = true;
+      formation.receiveShadow = true;
+      group.add(formation);
+      collisionCircles.push({ x: formationX, z: formationZ, radius: width + 1.8 });
+    }
+
     if(id==='vesper-9'){
       for(let i=0;i<7;i++){
         const vent=new THREE.Mesh(new THREE.ConeGeometry(2.8,5+i%3,7),new THREE.MeshStandardMaterial({color:0x292321,roughness:1}));
