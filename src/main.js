@@ -657,6 +657,7 @@ function interactNearby() {
       saveState.resources.credits = inventory.credits;
       persistShipState();
       renderCampaignPanel(campaignPanel, saveState, language);
+      playScanSound();
       showToast(`ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
     }
     return;
@@ -739,6 +740,32 @@ function enterGateSymbol(symbolIndex) {
   }
 }
 
+let scanAudioContext = null;
+function playScanSound() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    scanAudioContext ??= new AudioContextClass();
+    if (scanAudioContext.state === 'suspended') scanAudioContext.resume();
+    const now = scanAudioContext.currentTime;
+    const oscillator = scanAudioContext.createOscillator();
+    const gain = scanAudioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(620, now);
+    oscillator.frequency.exponentialRampToValueAtTime(1040, now + 0.16);
+    oscillator.frequency.exponentialRampToValueAtTime(780, now + 0.34);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    oscillator.connect(gain);
+    gain.connect(scanAudioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.44);
+  } catch (error) {
+    console.warn('Scan audio unavailable:', error);
+  }
+}
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add('show');
@@ -755,7 +782,7 @@ function animate() {
   core.rotation.y += dt * .8;
   core.rotation.x += dt * .25;
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
-  planetFauna.update(dt, worldElapsed);
+  planetFauna.update(dt, worldElapsed, camera.position);
   if (started && dialogueBox.hidden) {
     const roomPowerLoad = activeShipRoom === 'quarters' ? 0.05 : activeShipRoom === 'engine' ? 0.18 : 0.12;
     shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge || roverDriving, powerLoad: roverDriving ? 0.2 : roomPowerLoad });
