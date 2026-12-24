@@ -1,0 +1,62 @@
+# NOVA FRONTIER — MISSION PROTOCOL
+## Game design and production roadmap
+
+### Confirmed direction
+- Platforms: Android and PC.
+- Genre: single-player 3D science-fiction exploration and story adventure.
+- Presentation target: realistic, cinematic environments (not cartoon style).
+- Campaign: 10 missions across 6 chapters, with a complete story ending.
+- Main ship: NOVA-01.
+- No multiplayer, PvP, or co-op.
+
+### Main cast
+- Abdullah — Commander
+- Adrian — Pilot
+- Elena — Scientist
+- Sarah — Security
+- Marcus — Chief Engineer
+- Kareem — Researcher
+- Hassan — Operations
+- NOVA AI — Ship intelligence and mission support
+
+Abdullah is the central commander and should remain visually consistent with the user-approved reference image in all cinematic appearances. Do not invent a replacement face reference.
+
+### Planned gameplay systems
+1. Ship bridge, interior spaces, crew quarters, and exterior exploration.
+2. Third-person/first-person exploration controls and camera options.
+3. A 3D galaxy map, star systems, planets, and a planet encyclopedia.
+4. Story mission flow, objectives, discoveries, and cinematic transitions.
+5. Suit oxygen, ship fuel, power, resources, and environmental hazards.
+6. Planet-specific weather and gravity.
+7. Resource gathering, economy, and trading.
+8. Alien lifeform discovery, scanning, and cataloguing.
+9. Hangar with vehicles and utility robots.
+10. Crew skills, tasks, and relationship systems.
+11. Caves, ruins, environmental puzzles, and exploration rewards.
+12. Local autosave and offline play.
+13. Arabic, English, and Turkish voice/text/subtitle settings, with distinct character voices and synchronized facial animation.
+
+### Campaign structure
+The campaign is planned as 10 missions grouped into 6 chapters. Mission names, objectives, dialogue, and story beats must be authored and reviewed before being treated as final canon.
+
+### Current implementation status
+The initial repository prototype currently contains:
+- A Three.js scene with a basic terrain, distant planetary body, stars, and a signal beacon.
+- Keyboard movement and mouse-look controls.
+- A simple objective HUD and one beacon interaction.
+
+The following are **not implemented yet**: the full campaign, ship interiors, crew AI, planetary simulation, economy, vehicles, save system, multilingual recorded dialogue, facial animation, and final-quality assets.
+
+### Development roadmap
+- Phase 1: stable project structure, input abstraction, scene loading, settings, and save foundation.
+- Phase 2: player controller, interaction framework, mission objective framework, and first polished environment.
+- Phase 3: NOVA-01 interior, crew presence, and cinematic mission flow.
+- Phase 4: planet exploration, resources, hazards, scanning, and discoveries.
+- Phase 5: campaign missions, story dialogue, localization, and audio production.
+- Phase 6: Android/PC performance, accessibility, QA, and release packaging.
+
+### Quality principles
+- Preserve approved story and character continuity.
+- Build systems in testable modules rather than one giant file.
+- Keep mobile performance in mind without sacrificing the PC target.
+- Never label planned features as complete until implemented and tested.
