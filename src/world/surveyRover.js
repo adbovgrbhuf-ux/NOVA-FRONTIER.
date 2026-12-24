@@ -44,6 +44,28 @@ export function createSurveyRover(scene) {
   lamp.position.set(0, 2.3, 2.8);
   body.add(lamp);
 
+  const headlamps = [];
+  for (const x of [-1.15, 1.15]) {
+    const headlamp = new THREE.SpotLight(0x9beeff, 0, 34, Math.PI / 5, 0.45, 1.4);
+    headlamp.position.set(x, 1.8, 2.45);
+    headlamp.target.position.set(x, 0.8, 15);
+    body.add(headlamp, headlamp.target);
+    headlamps.push(headlamp);
+  }
+  const brakeLamps = [];
+  for (const x of [-1.05, 1.05]) {
+    const lens = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.2, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x641515, emissive: 0x210000, emissiveIntensity: 0.5 })
+    );
+    lens.position.set(x, 1.35, -2.63);
+    body.add(lens);
+    const brakeLamp = new THREE.PointLight(0xff3428, 0, 5);
+    brakeLamp.position.set(x, 1.35, -2.85);
+    body.add(brakeLamp);
+    brakeLamps.push({ lens, light: brakeLamp });
+  }
+
   const wheels = [];
   const wheelAnchors = [];
   for (const x of [-1.95, 1.95]) {
@@ -81,6 +103,13 @@ export function createSurveyRover(scene) {
       for (const anchor of wheelAnchors) {
         if (anchor.z > 0) anchor.steeringPivot.rotation.y = angle;
       }
+    },
+    setDriveEffects(active, braking) {
+      headlamps.forEach(light => { light.intensity = active ? 3.4 : 0; });
+      brakeLamps.forEach(({ lens, light }) => {
+        light.intensity = active && braking ? 2.4 : 0;
+        lens.material.emissiveIntensity = active && braking ? 3.2 : 0.5;
+      });
     },
     updateSuspension(elapsed, speed, terrainId) {
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
