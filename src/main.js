@@ -386,7 +386,9 @@ function setRoverDriving(enabled) {
   roverDriving = Boolean(enabled && roverDeployed && !inBridge);
   if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
   if (roverDriveButton) roverDriveButton.textContent = roverDriving ? 'EXIT ROVER' : 'DRIVE SURVEY ROVER';
-  if (roverDriveStatus) roverDriveStatus.textContent = roverDriving ? 'ROVER CONTROL ACTIVE · WASD / TOUCH PAD' : roverDeployed ? 'ROVER READY OUTSIDE SHIP' : 'ROVER DOCKED';
+  if (roverDriveStatus) roverDriveStatus.textContent = roverDriving ? 'ROVER CONTROL ACTIVE · THROTTLE / BRAKE' : roverDeployed ? 'ROVER READY OUTSIDE SHIP' : 'ROVER DOCKED';
+  const roverBrakeButton = document.querySelector('#rover-brake');
+  if (roverBrakeButton) roverBrakeButton.hidden = !roverDriving;
   if (roverDriving) {
     surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3), yaw);
     showToast('SURVEY ROVER: Drive controls engaged.');
@@ -830,8 +832,24 @@ function animate() {
     if (keys.KeyA || keys.ArrowLeft) direction.x -= 1;
     if (keys.KeyD || keys.ArrowRight) direction.x += 1;
     direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-    const speed = roverDriving ? (keys.ShiftLeft ? 22 : 14) : (keys.ShiftLeft ? 15 : 8);
-    velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
+    const forwardInput = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    const lateralInput = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const braking = roverDriving && (keys.Space || keys.KeyX);
+    let speed;
+    let response;
+    if (roverDriving) {
+      const boost = keys.ShiftLeft || keys.ShiftRight;
+      speed = forwardInput < 0 ? 5 : boost ? 18 : 11;
+      response = braking ? 1 - Math.exp(-13 * dt) : 1 - Math.exp(-(direction.lengthSq() > 0 ? 4.2 : 5.8) * dt);
+      if (braking) direction.set(0, 0, 0);
+      else if (forwardInput === 0 && lateralInput === 0) direction.set(0, 0, 0);
+      else direction.set(lateralInput, 0, -forwardInput).normalize();
+    } else {
+      speed = keys.ShiftLeft ? 15 : 8;
+      response = 1 - Math.exp(-10 * dt);
+    }
+    direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    velocity.lerp(direction.multiplyScalar(speed), response);
     const previousPosition = camera.position.clone();
     camera.position.addScaledVector(velocity, dt);
     if (!inBridge && !inNacreObservatory && !inVesperRelay && !inOrisonCave) {
