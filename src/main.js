@@ -300,8 +300,8 @@ function updateRoutePanel() {
 function enterShipRoom(roomId) {
   if (!inBridge || !shipInterior.hasRoom(roomId)) return;
   activeShipRoom = roomId;
-  shipBridge.visible = false;
-  shipInterior.setRoom(roomId);
+  shipBridge.visible = roomId === 'bridge';
+  shipInterior.setRoom(roomId === 'bridge' ? null : roomId);
   const room = shipInterior.getRoomInfo(roomId);
   if (interiorStatus) interiorStatus.textContent = `NOVA-01 · ${room.label} ONLINE`;
   interiorButtons.forEach(button => button.classList.toggle('is-active', button.dataset.shipRoom === roomId));
