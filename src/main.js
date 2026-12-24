@@ -13,6 +13,7 @@ import { getEnvironment, advanceWeather } from './systems/planetEnvironment.js';
 import { createCrewState, assignCrewTask } from './systems/crewSystem.js';
 import { createInventory, trade } from './systems/economy.js';
 import { createShipBridge } from './world/shipBridge.js';
+import { createShipInterior } from './world/shipInterior.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 
 const mount = document.querySelector('#scene');
@@ -35,6 +36,9 @@ const routeButtons = document.querySelectorAll('[data-destination]');
 const routeFuel = document.querySelector('#route-fuel');
 const jumpButton = document.querySelector('#jump-button');
 const locationLabel = document.querySelector('#location-name');
+const interiorPanel = document.querySelector('#interior-panel');
+const interiorStatus = document.querySelector('#interior-status');
+const interiorButtons = document.querySelectorAll('[data-ship-room]');
 const languageSelect = document.querySelector('#language-select');
 const dialogueBox = document.querySelector('#dialogue-box');
 const dialogueSpeaker = document.querySelector('#dialogue-speaker');
@@ -50,10 +54,11 @@ let lowResourceAlerted = false;
 let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item }));
 let gatePuzzle = createGatePuzzle([2, 0, 1]);
 let worldElapsed = 0;
-let currentWeather = getEnvironment(navigation.currentPlanet);
+let currentWeather;
 let crewState = createCrewState();
 let inventory = saveState.inventory ?? createInventory();
 let navigation = createNavigationState(saveState.navigation);
+currentWeather = getEnvironment(navigation.currentPlanet);
 inventory.credits = saveState.resources.credits ?? inventory.credits;
 let language = applyLanguage(saveState.settings.language);
 languageSelect.value = language;
@@ -93,6 +98,8 @@ const shipBridgeLight = new THREE.PointLight(0x54d9f2, 8, 80);
 shipBridgeLight.position.set(0, 8, 45);
 scene.add(shipBridgeLight);
 let inBridge = false;
+let activeShipRoom = 'bridge';
+const shipInterior = createShipInterior(scene);
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
 const sun = new THREE.DirectionalLight(0xffe4c2, 3.2);
@@ -262,9 +269,12 @@ function persistShipState() {
 
 function setBridgeMode(enabled) {
   inBridge = enabled;
+  activeShipRoom = enabled ? 'bridge' : 'exterior';
   shipBridge.visible = enabled;
+  shipInterior.setRoom(null);
+  interiorPanel.hidden = !enabled;
   bridgePanel.hidden = !enabled;
-  bridgeButton.textContent = enabled ? 'EXIT BRIDGE' : 'ENTER NOVA-01 BRIDGE';
+  bridgeButton.textContent = enabled ? 'EXIT SHIP INTERIOR' : 'ENTER NOVA-01 BRIDGE';
   if (enabled) {
     camera.position.set(0, 3, 35);
     yaw = 0; pitch = 0;
@@ -273,6 +283,8 @@ function setBridgeMode(enabled) {
   } else {
     camera.position.set(0, 3, 12);
     yaw = 0; pitch = 0;
+    activeShipRoom = 'exterior';
+    if (interiorStatus) interiorStatus.textContent = 'EXTERIOR EXPLORATION';
   }
 }
 
@@ -285,6 +297,17 @@ function updateRoutePanel() {
   }
 }
 
+function enterShipRoom(roomId) {
+  if (!inBridge || !shipInterior.hasRoom(roomId)) return;
+  activeShipRoom = roomId;
+  shipBridge.visible = false;
+  shipInterior.setRoom(roomId);
+  const room = shipInterior.getRoomInfo(roomId);
+  if (interiorStatus) interiorStatus.textContent = `NOVA-01 · ${room.label} ONLINE`;
+  interiorButtons.forEach(button => button.classList.toggle('is-active', button.dataset.shipRoom === roomId));
+  showToast(`NOVA AI: ${room.label} access granted.`);
+}
+interiorButtons.forEach(button => button.addEventListener('click', () => enterShipRoom(button.dataset.shipRoom)));
 bridgeButton?.addEventListener('click', () => setBridgeMode(!inBridge));
 addEventListener('keydown', event => {
   if (event.code === 'KeyB' && started && dialogueBox.hidden) setBridgeMode(!inBridge);
@@ -459,8 +482,9 @@ function animate() {
     velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
     camera.position.addScaledVector(velocity, dt);
     camera.position.y = 3;
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, inBridge ? -10 : -180, inBridge ? 10 : 180);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, inBridge ? 31 : -280, inBridge ? 58 : 80);
+    const insideShip = inBridge;
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, insideShip ? -10 : -180, insideShip ? 10 : 180);
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, insideShip ? 31 : -280, insideShip ? 58 : 80);
   }
   renderer.render(scene, camera);
 }
