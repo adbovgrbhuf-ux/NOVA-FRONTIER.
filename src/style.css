@@ -24,3 +24,8 @@
 .campaign-panel li span{color:#6faec0}.campaign-panel li.is-complete{color:#79ddb7}.campaign-panel li.is-current{color:#fff}
 .save-status{display:block;margin-top:7px;color:#5e9bad;font:8px Orbitron;letter-spacing:1px}
 @media(max-width:650px){.campaign-dock{left:12px;bottom:118px;width:min(275px,calc(100vw - 24px));max-height:27vh}.campaign-panel{padding:9px 11px}.campaign-panel h2{font-size:13px}.campaign-panel details{padding:5px 0}.language-control{position:absolute;right:12px;top:58px}}
+
+.dialogue-box{position:absolute;z-index:6;left:50%;bottom:28px;transform:translateX(-50%);width:min(680px,calc(100% - 28px));padding:18px 20px;background:#061522ed;border:1px solid #62d5ef88;box-shadow:0 16px 60px #000a;backdrop-filter:blur(12px)}
+.dialogue-box[hidden]{display:none}.dialogue-box small{font:11px Orbitron;letter-spacing:2px;color:#66d9f2}.dialogue-box p{font-size:16px;line-height:1.55;color:#e2f1f7;margin:10px 0 16px}.dialogue-box button{border:0;background:#58d6ef;color:#06111a;padding:10px 18px;font:700 10px Orbitron;letter-spacing:1px;cursor:pointer}
+html[dir="rtl"] .dialogue-box{text-align:right}
+@media(max-width:650px){.dialogue-box{bottom:12px;padding:13px}.dialogue-box p{font-size:14px}}
