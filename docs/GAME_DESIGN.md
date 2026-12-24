@@ -91,3 +91,14 @@ These are foundations and initial playable interface systems, not a completed fu
 - Added Android landscape manifest metadata and runtime fullscreen/orientation-lock requests, with a portrait rotation notice fallback.
 
 These new data/system modules are foundations. The alien catalog and gate puzzle logic still need in-world scan targets, puzzle interfaces, animations, audio, and mission integration. Weather and gravity profiles still need to be connected to each planet's full gameplay scene and movement physics.
+
+
+## Playable interaction pass — 2026-12-24
+- The opening briefing now completes mission 01 and advances the saved campaign.
+- The signal beacon can be inspected with E / the mobile INTERACT control and completes mission 02.
+- A nearby glowing microfauna marker can be scanned into the xenobiology catalog.
+- The ancient archive marker completes mission 03; the nearby gate puzzle accepts the symbol-key sequence 3, 1, 2 and completes mission 04.
+- Weather visibility now affects scene fog density during the live scene.
+- Completing an interactive mission grants 25 credits. Credits and inventory are saved locally.
+- The ship operations HUD has a working Adrian survey assignment button and a structural-alloy purchase button. Trading is rejected until the player has enough mission credits.
+
