@@ -199,3 +199,5 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Rock placement leaves protected clearance around the main surface arrival area and the three major planetary facility entrances.
 - Interior locations (NOVA-01 bridge, Orison cave, Vesper relay, and Nacre observatory) bypass the surface collision pass and retain their existing movement bounds.
 - This is a lightweight 2D obstacle-avoidance layer, not full 3D physics, terrain deformation, wheel suspension, or collision against every decorative object. Physical Android testing remains outstanding.
+
+- Kepler Outpost's landing-zone rock field now also contributes collision footprints, with clear approach corridors around the signal beacon and ancient archive.
