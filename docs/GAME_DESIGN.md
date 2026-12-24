@@ -334,3 +334,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Each planet shows its recovered count and each deposit is marked RECOVERED or UNSEARCHED using the same persistent discovery IDs as the scanner.
 - The journal includes the overall recovery total and is rebuilt from the local save, so it remains consistent after reloads and planet travel.
 - This is a campaign-panel record only; scanner mechanics and resource rewards are unchanged.
+
+
+## Android APK packaging pipeline — 2026-12-25
+- Added Capacitor Android packaging configuration with application ID `com.kiteblend.novafrontier` and the Vite production output directory.
+- Added a GitHub Actions workflow that builds the web bundle, generates the Android project, synchronizes the bundled game, enforces landscape orientation, and assembles a debug APK.
+- The workflow uploads `app-debug.apk` as the `nova-frontier-android-apk` build artifact when the full Android build succeeds.
+- This is an APK-only delivery path; no Android App Bundle (AAB) or PC release is configured here.
+- The APK is not yet verified until the Android workflow completes successfully and its artifact is available. Physical-device installation and gameplay validation remain outstanding.
