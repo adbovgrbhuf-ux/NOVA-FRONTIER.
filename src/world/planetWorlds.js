@@ -12,6 +12,88 @@ function seeded(index, scale=1) {
   return (value - Math.floor(value)) * scale;
 }
 
+function addPlanetAtmosphere(group, planetId, palette) {
+  const skyColors = {
+    'vesper-9': { zenith: 0x171d2b, horizon: 0x9a573d, peak: 0xffa05a },
+    nacre: { zenith: 0x102d49, horizon: 0x79b9c8, peak: 0xe0f8ff },
+    orison: { zenith: 0x172b49, horizon: 0xa9cbdc, peak: 0xe6f7ff }
+  };
+  const colors = skyColors[planetId];
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(490, 32, 20),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        zenithColor: { value: new THREE.Color(colors.zenith) },
+        horizonColor: { value: new THREE.Color(colors.horizon) },
+        glowColor: { value: new THREE.Color(colors.peak) }
+      },
+      vertexShader: `
+        varying vec3 vDirection;
+        void main() {
+          vDirection = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 zenithColor;
+        uniform vec3 horizonColor;
+        uniform vec3 glowColor;
+        varying vec3 vDirection;
+        void main() {
+          float h = clamp(vDirection.y * 1.8 + 0.12, 0.0, 1.0);
+          vec3 base = mix(horizonColor, zenithColor, smoothstep(0.08, 0.82, h));
+          float horizonGlow = pow(1.0 - abs(vDirection.y), 7.0);
+          base = mix(base, glowColor, horizonGlow * 0.22);
+          gl_FragColor = vec4(base, 1.0);
+        }
+      `,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false
+    })
+  );
+  sky.name = planetId + ' atmospheric sky dome';
+  sky.renderOrder = -20;
+  group.add(sky);
+
+  // Distant mountain silhouettes create a readable planetary horizon.
+  const ridgeMaterial = new THREE.MeshStandardMaterial({
+    color: palette.rock,
+    roughness: 1,
+    metalness: 0,
+    fog: true
+  });
+  const ridgeCount = 42;
+  for (let index = 0; index < ridgeCount; index += 1) {
+    const angle = (index / ridgeCount) * Math.PI * 2;
+    const height = 24 + seeded(index + 3200, 38);
+    const width = 18 + seeded(index + 3300, 26);
+    const ridge = new THREE.Mesh(
+      new THREE.ConeGeometry(width, height, 5 + (index % 3)),
+      ridgeMaterial
+    );
+    const distance = 300 + seeded(index + 3400, 65);
+    ridge.position.set(Math.cos(angle) * distance, height * 0.46 - 2, Math.sin(angle) * distance - 25);
+    ridge.rotation.y = angle + seeded(index + 3500, 0.7);
+    ridge.scale.z = 0.58 + seeded(index + 3600, 0.5);
+    ridge.castShadow = false;
+    ridge.receiveShadow = true;
+    group.add(ridge);
+  }
+
+  // A soft planetary light source gives the skyline a strong visual focal point.
+  const sun = new THREE.Mesh(
+    new THREE.SphereGeometry(9, 20, 14),
+    new THREE.MeshBasicMaterial({ color: colors.peak, fog: false })
+  );
+  sun.name = planetId + ' distant sun';
+  sun.position.set(145, 112, -330);
+  group.add(sun);
+  const sunGlow = new THREE.PointLight(colors.peak, 1.1, 260);
+  sunGlow.position.copy(sun.position);
+  group.add(sunGlow);
+}
+
 function addResourceDepositMarkers(group, planetId, roughness) {
   const animatedMarkers = [];
   const styles = {
@@ -88,6 +170,7 @@ export function createPlanetWorlds(scene) {
     const group = new THREE.Group();
     group.name = id + ' surface biome';
     const collisionCircles = [];
+    addPlanetAtmosphere(group, id, p);
     const protectedZones = [
       { x: 0, z: 12, radius: 18 },
       ...(id === 'vesper-9' ? [{ x: -18, z: -42, radius: 16 }] : []),
