@@ -58,6 +58,8 @@ export function createShipBridge(scene) {
     }
   }
 
+  const telemetryBars = [];
+  const monitorIndicators = [];
   for (let i = 0; i < 5; i++) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.1, 0.45), hull);
     panel.position.set(-9 + i * 4.5, 2.3, -10.8);
@@ -73,11 +75,16 @@ export function createShipBridge(scene) {
         glow
       );
       telemetry.position.set(panel.position.x - 0.55 + width / 2, 2.83 - row * 0.27, -10.25);
+      telemetry.userData.baseScaleX = 1;
+      telemetry.userData.phase = i * 0.7 + row * 1.1;
+      telemetryBars.push(telemetry);
       bridge.add(telemetry);
     }
     for (let dot = 0; dot < 3; dot++) {
       const indicator = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), glow);
       indicator.position.set(panel.position.x - 0.52 + dot * 0.22, 2.08, -10.24);
+      indicator.userData.phase = i * 0.9 + dot * 1.4;
+      monitorIndicators.push(indicator);
       bridge.add(indicator);
     }
   }
@@ -153,6 +160,15 @@ export function createShipBridge(scene) {
   bridge.userData.update = (delta, elapsed) => {
     holoRing.rotation.z += delta * 0.18;
     holoPlanet.rotation.y += delta * 0.32;
+    telemetryBars.forEach((bar) => {
+      const pulse = 0.72 + (Math.sin(elapsed * 1.8 + bar.userData.phase) + 1) * 0.14;
+      bar.scale.x = pulse;
+    });
+    monitorIndicators.forEach((indicator) => {
+      const pulse = 0.55 + (Math.sin(elapsed * 2.4 + indicator.userData.phase) + 1) * 0.42;
+      indicator.material.emissiveIntensity = pulse;
+      indicator.scale.setScalar(0.82 + pulse * 0.18);
+    });
     bridge.children.forEach((object, index) => {
       if (object.geometry?.type === 'TorusGeometry' && object.position.y === 3.65) object.rotation.y += delta * (0.08 + index * 0.012);
     });
