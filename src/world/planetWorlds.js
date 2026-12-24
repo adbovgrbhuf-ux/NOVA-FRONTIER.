@@ -163,6 +163,73 @@ function addResourceDepositMarkers(group, planetId, roughness) {
   return animatedMarkers;
 }
 
+
+/**
+ * Dense biome micro-geometry built as instanced meshes.
+ * Adds visible ground breakup without hundreds of extra draw calls.
+ */
+function addSurfaceDetailInstances(group, planetId, protectedZones) {
+  const presets = planetId === 'vesper-9'
+    ? [
+        { geometry: new THREE.DodecahedronGeometry(0.72, 0), color: 0x302622, count: 84 },
+        { geometry: new THREE.TetrahedronGeometry(0.55, 0), color: 0x654438, count: 64 },
+        { geometry: new THREE.BoxGeometry(0.52, 0.22, 0.38), color: 0x9a5135, count: 48 }
+      ]
+    : planetId === 'nacre'
+    ? [
+        { geometry: new THREE.DodecahedronGeometry(0.62, 0), color: 0x8bb7c1, count: 84 },
+        { geometry: new THREE.IcosahedronGeometry(0.42, 0), color: 0xc1e2e8, count: 64 },
+        { geometry: new THREE.BoxGeometry(0.48, 0.18, 0.34), color: 0x547f8c, count: 48 }
+      ]
+    : [
+        { geometry: new THREE.ConeGeometry(0.42, 1.25, 5), color: 0xc9e1ed, count: 84 },
+        { geometry: new THREE.DodecahedronGeometry(0.56, 0), color: 0x8eaebf, count: 64 },
+        { geometry: new THREE.TetrahedronGeometry(0.48, 0), color: 0xe8f5fa, count: 48 }
+      ];
+
+  const dummy = new THREE.Object3D();
+  let seedOffset = planetId === 'vesper-9' ? 4100 : planetId === 'nacre' ? 5100 : 6100;
+  presets.forEach((preset, presetIndex) => {
+    const material = new THREE.MeshStandardMaterial({
+      color: preset.color,
+      roughness: planetId === 'nacre' ? 0.48 : 0.94,
+      metalness: planetId === 'nacre' ? 0.08 : 0.015
+    });
+    const instances = new THREE.InstancedMesh(preset.geometry, material, preset.count);
+    instances.name = planetId + ' instanced surface detail ' + presetIndex;
+    instances.frustumCulled = true;
+    instances.castShadow = false;
+    instances.receiveShadow = true;
+    let placed = 0;
+    let attempts = 0;
+    while (placed < preset.count && attempts < preset.count * 5) {
+      const index = attempts++;
+      const angle = seeded(seedOffset + index * 7 + presetIndex * 101) * Math.PI * 2;
+      const distance = 24 + seeded(seedOffset + index * 11 + 31) * 164;
+      const x = Math.cos(angle) * distance;
+      const z = Math.sin(angle) * distance - 42;
+      if (protectedZones.some(zone => Math.hypot(x - zone.x, z - zone.z) < zone.radius + 5)) continue;
+      const size = 0.35 + seeded(seedOffset + index * 13 + 61) * 1.15;
+      dummy.position.set(x, size * (planetId === 'orison' ? 0.42 : 0.24), z);
+      dummy.rotation.set(
+        seeded(seedOffset + index * 17 + 71) * 2.8,
+        seeded(seedOffset + index * 19 + 83) * Math.PI * 2,
+        seeded(seedOffset + index * 23 + 97) * 2.2
+      );
+      dummy.scale.set(
+        size * (0.72 + seeded(seedOffset + index * 29) * 0.65),
+        size * (0.45 + seeded(seedOffset + index * 31) * 0.8),
+        size * (0.72 + seeded(seedOffset + index * 37) * 0.65)
+      );
+      dummy.updateMatrix();
+      instances.setMatrixAt(placed++, dummy.matrix);
+    }
+    instances.count = placed;
+    instances.instanceMatrix.needsUpdate = true;
+    group.add(instances);
+  });
+}
+
 export function createPlanetWorlds(scene) {
   const worlds = {};
   for (const id of Object.keys(PALETTES)) {
@@ -198,6 +265,7 @@ export function createPlanetWorlds(scene) {
     ground.receiveShadow = true;
     group.add(ground);
     const resourceMarkers = addResourceDepositMarkers(group, id, terrainRoughness);
+    addSurfaceDetailInstances(group, id, protectedZones);
 
     for(let i=0;i<54;i++){
       const radius=1.5+seeded(i+3,5.5);
