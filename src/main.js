@@ -4,6 +4,8 @@ import { loadSave, writeSave } from './systems/saveManager.js';
 import { applyLanguage, translate } from './systems/localization.js';
 import { renderCampaignPanel } from './ui/campaignUI.js';
 import { getDialogue } from './data/storyDialogue.js';
+import { requestLandscapeMode, watchOrientation } from './systems/orientation.js';
+import { createLandingZone } from './world/landingZone.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -24,6 +26,11 @@ let saveState = loadSave();
 let language = applyLanguage(saveState.settings.language);
 languageSelect.value = language;
 renderCampaignPanel(campaignPanel, saveState, language);
+
+const orientationNotice = document.querySelector('#orientation-notice');
+watchOrientation(({ landscape, touch }) => {
+  orientationNotice?.classList.toggle('is-visible', touch && !landscape);
+});
 
 languageSelect.addEventListener('change', () => {
   language = applyLanguage(languageSelect.value);
@@ -93,6 +100,7 @@ const beam = new THREE.PointLight(0x39dfff, 22, 30);
 beam.position.y = 5;
 beacon.add(beam);
 scene.add(beacon);
+createLandingZone(scene);
 
 const keys = {};
 let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
