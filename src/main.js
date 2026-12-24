@@ -860,6 +860,8 @@ function animate() {
     if (roverDriving) {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
+      surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
+      camera.position.y = surveyRover.group.position.y + 5.2;
       camera.position.x -= Math.sin(yaw) * 3.2;
       camera.position.z += Math.cos(yaw) * 3.2;
     }
