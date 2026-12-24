@@ -42,3 +42,6 @@ export function getNearestGroundSignal(planetId, position, heading = 0, discover
 
 export const GROUND_SCANNER_RANGE = 48;
 export const GROUND_SCANNER_LOCK_RANGE = 15;
+export function getGroundSignalNodes(planetId) {
+  return (SCAN_NODES[planetId] ?? []).map(node => ({ ...node }));
+}
