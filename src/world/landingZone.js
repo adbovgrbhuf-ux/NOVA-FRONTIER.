@@ -7,6 +7,8 @@ export function createLandingZone(scene) {
     new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 1 }),
     new THREE.MeshStandardMaterial({ color: 0x424d50, roughness: 0.95 })
   ];
+  const collisionCircles = [];
+  const protectedZones = [{ x: 0, z: -24, radius: 15 }, { x: 24, z: -75, radius: 12 }];
 
   for (let i = 0; i < 64; i++) {
     const radius = 0.5 + Math.random() * 2.6;
@@ -14,7 +16,11 @@ export function createLandingZone(scene) {
     const rock = new THREE.Mesh(geometry, rockMaterials[i % rockMaterials.length]);
     const angle = Math.random() * Math.PI * 2;
     const distance = 13 + Math.random() * 115;
-    rock.position.set(Math.cos(angle) * distance, radius * 0.38, Math.sin(angle) * distance - 30);
+    const rockX = Math.cos(angle) * distance;
+    const rockZ = Math.sin(angle) * distance - 30;
+    if (protectedZones.some(zone => Math.hypot(rockX-zone.x, rockZ-zone.z) < zone.radius)) continue;
+    rock.position.set(rockX, radius * 0.38, rockZ);
+    collisionCircles.push({ x: rockX, z: rockZ, radius: radius * 1.25 + 1.1 });
     rock.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 2);
     rock.scale.y = 0.45 + Math.random() * 0.7;
     rock.castShadow = true;
@@ -47,6 +53,7 @@ export function createLandingZone(scene) {
   arch.rotation.y = -0.28;
   group.add(arch);
 
+  group.userData.collisionCircles = collisionCircles;
   scene.add(group);
   return group;
 }
