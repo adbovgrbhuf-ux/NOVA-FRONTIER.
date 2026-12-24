@@ -118,3 +118,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Vehicle Hangar console: deploys or recalls the Survey Rover and persists its deployed state in the local save.
 - Ship interior resource simulation uses sealed-ship oxygen consumption and room-specific power loads; exterior exploration uses the unsealed oxygen rate.
 - Android layout remains landscape-first. These are prototype systems and have not yet been validated on physical Android hardware.
+
+
+## Distinct planetary surface prototypes
+- Vesper-9 has volcanic rock fields, glowing thermal vents, and ash-toned terrain.
+- Nacre has a shallow ocean surface, translucent water layer, and coastal ice formations.
+- Orison has frozen ground, ice spires, and a cold ambient light feature.
+- Planet-specific surface groups are switched when the navigation system confirms arrival. Kepler Outpost retains its original beacon, archive, and ruin landmarks.
+- These are early procedural biome prototypes, not yet complete standalone planet maps; collision, mission placement, landing cinematics, and physical-device validation remain future work.
