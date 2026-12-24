@@ -215,3 +215,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Added a dedicated Space / X brake input and a touch BRAKE control shown only while driving the deployed rover.
 - Rover acceleration and coasting use separate response rates to make the vehicle feel heavier than on-foot movement.
 - This remains an arcade-style control model; it does not claim tire grip, drivetrain, or full vehicle physics simulation.
+
+## Survey Rover steering and camera response — 2026-12-25
+- Replaced rover lateral strafing with yaw-based steering. A/D and left/right touch controls now turn the rover rather than moving it sideways.
+- Steering response scales with current speed and reverses steering direction while backing up.
+- The front wheel assemblies pivot visually with steering input; the camera yaw follows the rover heading.
+- Throttle, reverse, boost, braking, collision handling, and terrain suspension remain integrated. This is still an arcade handling model, not a physically accurate vehicle simulation.
