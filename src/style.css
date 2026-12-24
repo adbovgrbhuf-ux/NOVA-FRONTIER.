@@ -74,3 +74,5 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 .destination-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.destination-grid button{padding:12px 6px;background:#0c2a3b;border:1px solid #55cfe477;color:#dffaff;font:9px Orbitron;cursor:pointer}.destination-grid button:active{background:#1c6074}
 @media(max-width:900px),(pointer:coarse){.bridge-toggle{right:12px;top:116px;padding:8px;font-size:8px}.bridge-panel{width:min(400px,calc(100vw - 26px));padding:14px}}
 @media(orientation:landscape) and (pointer:coarse){.bridge-toggle{top:62px;right:12px}.bridge-panel{top:53%;max-height:82vh;overflow:auto}}
+
+.bridge-panel #jump-button{padding:12px;background:#55d6ef;color:#06121b;border:0;font:700 10px Orbitron;letter-spacing:1.2px;cursor:pointer}.bridge-panel #jump-button:disabled{opacity:.35;cursor:not-allowed}
