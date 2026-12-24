@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getGroundSignalNodes } from '../systems/groundScanner.js';
 
 const PALETTES = {
   'vesper-9': { ground: 0x49372f, rock: 0x684338, glow: 0xff6b32, fog: 0x6b4638 },
@@ -9,6 +10,67 @@ const PALETTES = {
 function seeded(index, scale=1) {
   const value = Math.sin(index * 127.1 + 311.7) * 43758.5453;
   return (value - Math.floor(value)) * scale;
+}
+
+function addResourceDepositMarkers(group, planetId, roughness) {
+  const styles = {
+    alloy: { color: 0x9bd5e8, emissive: 0x24576b },
+    crystal: { color: 0x83fff0, emissive: 0x167c70 },
+    artifact: { color: 0xffd58a, emissive: 0x8d5517 }
+  };
+  for (const node of getGroundSignalNodes(planetId)) {
+    const style = styles[node.kind] ?? styles.alloy;
+    const marker = new THREE.Group();
+    marker.name = node.id + ' visible deposit marker';
+    marker.position.set(node.x, 0, node.z);
+    const broad = Math.sin(node.x * 0.075 + node.z * 0.035) * Math.cos(node.z * 0.06);
+    const fine = Math.sin(node.x * 0.21 - node.z * 0.16) * 0.32;
+    marker.position.y = (broad + fine) * roughness + 0.08;
+
+    const baseMaterial = new THREE.MeshStandardMaterial({
+      color: 0x263640, metalness: 0.68, roughness: 0.42
+    });
+    const ringMaterial = new THREE.MeshBasicMaterial({
+      color: style.color, transparent: true, opacity: 0.72
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.055, 8, 32), ringMaterial);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.08;
+    marker.add(ring);
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.35, 0.24, 12), baseMaterial);
+    base.position.y = 0.12;
+    marker.add(base);
+
+    const depositMaterial = new THREE.MeshStandardMaterial({
+      color: style.color, emissive: style.emissive, emissiveIntensity: 1.15,
+      metalness: node.kind === 'alloy' ? 0.72 : 0.22, roughness: 0.28
+    });
+    if (node.kind === 'artifact') {
+      const relic = new THREE.Mesh(new THREE.OctahedronGeometry(0.72, 1), depositMaterial);
+      relic.position.y = 1.05;
+      relic.rotation.set(0.22, 0.4, 0.18);
+      marker.add(relic);
+      const prongs = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.045, 8, 32), ringMaterial);
+      prongs.position.y = 1.02;
+      prongs.rotation.x = Math.PI / 2.7;
+      marker.add(prongs);
+    } else {
+      for (let index = 0; index < 3; index += 1) {
+        const height = 0.85 + index * 0.22;
+        const shard = new THREE.Mesh(
+          node.kind === 'crystal'
+            ? new THREE.ConeGeometry(0.34 + index * 0.07, height, 6)
+            : new THREE.DodecahedronGeometry(0.42 + index * 0.06, 0),
+          depositMaterial
+        );
+        shard.position.set((index - 1) * 0.48, 0.24 + height * 0.42, (index % 2) * 0.34 - 0.17);
+        if (node.kind === 'alloy') shard.rotation.set(0.25 * index, 0.6 * index, 0.18);
+        marker.add(shard);
+      }
+    }
+    group.add(marker);
+  }
 }
 
 export function createPlanetWorlds(scene) {
@@ -44,6 +106,7 @@ export function createPlanetWorlds(scene) {
     ground.position.y = -.12;
     ground.receiveShadow = true;
     group.add(ground);
+    addResourceDepositMarkers(group, id, terrainRoughness);
 
     for(let i=0;i<54;i++){
       const radius=1.5+seeded(i+3,5.5);
