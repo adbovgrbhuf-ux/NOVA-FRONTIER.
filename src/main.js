@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import './style.css';
-import { loadSave, writeSave } from './systems/saveManager.js';
+import { loadSave, writeSave, completeMission } from './systems/saveManager.js';
 import { applyLanguage, translate } from './systems/localization.js';
 import { renderCampaignPanel } from './ui/campaignUI.js';
 import { getDialogue } from './data/storyDialogue.js';
 import { requestLandscapeMode, watchOrientation } from './systems/orientation.js';
 import { createLandingZone } from './world/landingZone.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
+import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
+import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
+import { getEnvironment, advanceWeather } from './systems/planetEnvironment.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -30,6 +33,10 @@ let saveState = loadSave();
 let shipState = createShipState(saveState.resources);
 let saveAccumulator = 0;
 let lowResourceAlerted = false;
+let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item }));
+let gatePuzzle = createGatePuzzle([2, 0, 1]);
+let worldElapsed = 0;
+let currentWeather = getEnvironment('kepler-outpost');
 let language = applyLanguage(saveState.settings.language);
 languageSelect.value = language;
 renderCampaignPanel(campaignPanel, saveState, language);
@@ -103,6 +110,12 @@ beacon.add(base);
 const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 1), new THREE.MeshStandardMaterial({ color: 0x38dfff, emissive: 0x087b9d, emissiveIntensity: 2.2, metalness: .4, roughness: .2 }));
 core.position.y = 4;
 beacon.add(core);
+const lifeform = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 16), new THREE.MeshStandardMaterial({ color: 0x9cffd5, emissive: 0x1d805a, emissiveIntensity: 1.4, roughness: .3 }));
+lifeform.position.set(8, 0.8, -34);
+scene.add(lifeform);
+const archiveMarker = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 0.35), new THREE.MeshStandardMaterial({ color: 0x9b7848, metalness: .45, roughness: .5, emissive: 0x3b2408 }));
+archiveMarker.position.set(24, 1.2, -75);
+scene.add(archiveMarker);
 const beam = new THREE.PointLight(0x39dfff, 22, 30);
 beam.position.y = 5;
 beacon.add(beam);
@@ -117,7 +130,8 @@ const clock = new THREE.Clock();
 
 addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (e.code === 'KeyE' && started) inspectBeacon();
+  if (e.code === 'KeyE' && started && dialogueBox.hidden) interactNearby();
+  if (e.code.startsWith('Digit') && started && dialogueBox.hidden) enterGateSymbol(Number(e.code.slice(5)) - 1);
 });
 addEventListener('keyup', e => keys[e.code] = false);
 
@@ -134,7 +148,7 @@ document.querySelectorAll('[data-move]').forEach(button => {
   button.addEventListener('lostpointercapture', () => { keys[code] = false; });
 });
 document.querySelector('#touch-interact').addEventListener('click', () => {
-  if (started && !dialogueLines.length) inspectBeacon();
+  if (started && dialogueBox.hidden) interactNearby();
 });
 
 let touchLookPoint = null;
@@ -171,7 +185,7 @@ startButton.addEventListener('click', async () => {
   dialogueLines = getDialogue(language);
   dialogueIndex = 0;
   showDialogueLine();
-  hint.textContent = 'WASD / Arrow keys to move · E to interact';
+  hint.textContent = 'WASD / arrows move · E scan/interact · near gate use 3, 1, 2';
 });
 
 dialogueNext.addEventListener('click', () => {
@@ -179,6 +193,11 @@ dialogueNext.addEventListener('click', () => {
   if (dialogueIndex >= dialogueLines.length) {
     dialogueBox.hidden = true;
     dialogueLines = [];
+    if (!saveState.completedMissions.includes(1)) {
+      saveState = completeMission(saveState, 1);
+      writeSave(saveState);
+      renderCampaignPanel(campaignPanel, saveState, language);
+    }
     if (matchMedia('(pointer:fine)').matches) renderer.domElement.requestPointerLock?.();
     showToast('NOVA AI: Opening briefing complete. Awaiting your command.');
     return;
@@ -195,37 +214,69 @@ function showDialogueLine() {
   dialogueBox.hidden = false;
 }
 
-async function requestLandscapeMode() {
-  try {
-    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-      await document.documentElement.requestFullscreen();
-    }
-  } catch (error) {
-    console.info('Fullscreen is not available; continuing in browser mode.', error);
-  }
-  try {
-    if (screen.orientation?.lock) await screen.orientation.lock('landscape');
-  } catch (error) {
-    console.info('Landscape lock is not supported by this browser or launch mode.', error);
-  }
+
+function finishMission(missionId, message) {
+  if (saveState.completedMissions.includes(missionId)) return;
+  saveState = completeMission(saveState, missionId);
+  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen };
+  const result = writeSave(saveState);
+  renderCampaignPanel(campaignPanel, saveState, language);
+  objective.textContent = `Mission ${missionId} complete`;
+  hint.textContent = result.ok ? `Next: ${saveState.missionId <= 10 ? 'Mission ' + saveState.missionId : 'Campaign complete'}` : 'Save unavailable on this device';
+  showToast(message);
 }
 
-function inspectBeacon() {
-  if (inspected) {
-    showToast('NOVA AI: Signal data already stored in ship archive.');
+function interactNearby() {
+  const beaconDistance = camera.position.distanceTo(beacon.position);
+  const lifeformDistance = camera.position.distanceTo(lifeform.position);
+  const archiveDistance = camera.position.distanceTo(archiveMarker.position);
+  if (beaconDistance < 10) {
+    if (!inspected) {
+      inspected = true;
+      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'signal-beacon'])];
+      finishMission(2, 'NOVA AI: Signal recovered. Mission 02 complete.');
+    } else showToast('NOVA AI: Signal data is already stored in the ship archive.');
     return;
   }
-  if (camera.position.distanceTo(beacon.position) > 9) {
-    showToast(translate('outOfRange', language));
+  if (lifeformDistance < 8) {
+    const result = scanLifeform(lifeformCatalog, 'silica-crawler');
+    if (result.ok) {
+      lifeformCatalog = result.catalog;
+      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, result.entry.id])];
+      writeSave(saveState);
+      showToast('ELENA: Unknown microfauna scan stored in the xenobiology catalog.');
+    }
     return;
   }
-  inspected = true;
-  saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'signal-beacon'])];
-  const saved = writeSave(saveState);
-  objective.textContent = translate('signalRecovered', language);
-  hint.textContent = saved.ok ? translate('saveReady', language) : 'Progress could not be saved on this device';
-  renderCampaignPanel(campaignPanel, saveState, language);
-  showToast('NOVA AI: Unknown signal pattern recorded in the local ship archive.');
+  if (archiveDistance < 9) {
+    if (!saveState.completedMissions.includes(3)) {
+      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'ancient-archive-markings'])];
+      finishMission(3, 'KAREEM: Ancient markings documented. Mission 03 complete.');
+    } else {
+      showToast('KAREEM: The gate symbols are an ordered activation sequence. Use keys 3, 1, then 2.');
+    }
+    return;
+  }
+  if (camera.position.distanceTo(new THREE.Vector3(24, 0, -78)) < 14) {
+    showToast('KAREEM: Activate the gate symbols in sequence: 3, 1, 2.');
+    return;
+  }
+  showToast('NOVA AI: No interactive object in range. Move closer to the beacon, lifeform, or ancient archive.');
+}
+
+function enterGateSymbol(symbolIndex) {
+  if (camera.position.distanceTo(new THREE.Vector3(24, 0, -78)) > 14) return;
+  gatePuzzle = pressGateSymbol(gatePuzzle, symbolIndex);
+  if (gatePuzzle.solved) {
+    saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'ancient-star-map'])];
+    finishMission(4, 'NOVA AI: Ancient star map recovered. Mission 04 complete.');
+    return;
+  }
+  if (gatePuzzle.input.length === 0 && gatePuzzle.attempts > 0) {
+    showToast('GATE ACCESS DENIED. Sequence reset. Try 3, 1, 2.');
+  } else {
+    showToast(`GATE SYMBOL ${symbolIndex + 1} ACCEPTED · ${gatePuzzle.input.length}/3`);
+  }
 }
 
 function showToast(message) {
@@ -238,9 +289,14 @@ function showToast(message) {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
+  worldElapsed += dt;
+  currentWeather = advanceWeather(currentWeather, worldElapsed);
+  scene.fog.density = 0.0014 + (1 - currentWeather.visibility) * 0.0018;
   core.rotation.y += dt * .8;
   core.rotation.x += dt * .25;
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
+  lifeform.position.y = 0.8 + Math.sin(clock.elapsedTime * 2.2) * 0.18;
+  lifeform.rotation.y += dt * 0.6;
   if (started && dialogueBox.hidden) {
     shipState = simulateSuitAndShip(shipState, dt);
     if (oxygenReadout) oxygenReadout.textContent = `${Math.round(shipState.oxygen)}%`;
