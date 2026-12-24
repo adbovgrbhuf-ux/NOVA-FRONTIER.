@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createPlayerAvatar } from './world/playerAvatar.js';
 import './style.css';
 import { loadSave, writeSave, completeMission } from './systems/saveManager.js';
 import { applyLanguage, translate } from './systems/localization.js';
@@ -108,6 +109,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 mount.appendChild(renderer.domElement);
 
+const playerAvatar = createPlayerAvatar(scene);
 const shipBridge = createShipBridge(scene);
 shipBridge.position.set(0, 0, 45);
 const shipBridgeLight = new THREE.PointLight(0x54d9f2, 8, 80);
@@ -1051,6 +1053,7 @@ function animate() {
       camera.position.z += Math.cos(yaw) * 3.2;
     }
     if (!roverDriving) {
+      playerAvatar.update(camera.position, yaw, dt, velocity.length(), inBridge || inNacreObservatory || inVesperRelay || inOrisonCave);
       roverMotorTemperature = THREE.MathUtils.max(24, roverMotorTemperature - 4 * dt);
       if (inBridge && activeShipRoom === 'hangar' && roverDeployed) {
         roverBattery = THREE.MathUtils.clamp(roverBattery + 7 * dt, 0, 100);
