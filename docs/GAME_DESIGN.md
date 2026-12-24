@@ -256,3 +256,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Added a mechanical articulated arm on the rover's starboard rear quarter, with a shoulder joint, reinforced boom, hydraulic detail, elbow, forearm, drill housing, rotating drill bit, and a work light.
 - A successful ground-scanner recovery triggers a short deploy, drilling, and retract sequence. The arm animates through the rover update loop and returns to its stowed position when complete.
 - The extraction arm is a visual gameplay interaction prototype. It does not yet physically deform terrain, attach to a resource node, or implement force/kinematic simulation; Android device validation is still required.
+
+
+## Survey Rover six-wheel running gear — 2026-12-25
+- Updated the rover model from four wheel assemblies to a six-wheel layout with three axles.
+- Suspension terrain sampling now evaluates all six wheel positions, averages the left and right sides independently, and derives pitch from the front and rear axles.
+- Front axle steering pivots remain active; all six wheels receive individual terrain height adjustment and rolling animation.
+- This remains a procedural visual suspension approximation, not a full independent wheel physics simulation.
