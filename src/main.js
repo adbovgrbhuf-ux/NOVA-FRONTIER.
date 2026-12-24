@@ -234,8 +234,10 @@ function interactNearby() {
     if (!inspected) {
       inspected = true;
       saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'signal-beacon'])];
-      finishMission(2, 'NOVA AI: Signal recovered. Mission 02 complete.');
-    } else showToast('NOVA AI: Signal data is already stored in the ship archive.');
+      writeSave(saveState);
+    }
+    if (!saveState.completedMissions.includes(2)) finishMission(2, 'NOVA AI: Signal recovered. Mission 02 complete.');
+    else showToast('NOVA AI: Signal data is already stored in the ship archive.');
     return;
   }
   if (lifeformDistance < 8) {
