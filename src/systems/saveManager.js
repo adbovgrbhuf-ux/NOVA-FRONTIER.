@@ -7,7 +7,7 @@ const DEFAULT_SAVE = Object.freeze({
   discoveredEntries: [],
   resources: { credits: 0, researchData: 0, fuel: 100, shipPower: 100, oxygen: 100 },
   settings: { language: 'en', subtitles: true, voiceVolume: 0.8, musicVolume: 0.45, effectsVolume: 0.8, graphics: 'high', camera: 'first-person' },
-  updatedAt: null
+  navigation: { currentPlanet: 'kepler-outpost', destination: null, routeStatus: 'idle', visited: ['kepler-outpost'] },\n  updatedAt: null
 });
 
 const cloneDefault = () => JSON.parse(JSON.stringify(DEFAULT_SAVE));
@@ -22,7 +22,7 @@ export function loadSave() {
       ...cloneDefault(),
       ...parsed,
       resources: { ...DEFAULT_SAVE.resources, ...parsed.resources },
-      settings: { ...DEFAULT_SAVE.settings, ...parsed.settings },
+      settings: { ...DEFAULT_SAVE.settings, ...parsed.settings },\n    navigation: { ...DEFAULT_SAVE.navigation, ...parsed.navigation },\n      navigation: { ...DEFAULT_SAVE.navigation, ...parsed.navigation },
       completedMissions: Array.isArray(parsed.completedMissions) ? parsed.completedMissions : [],
       discoveredEntries: Array.isArray(parsed.discoveredEntries) ? parsed.discoveredEntries : []
     };
