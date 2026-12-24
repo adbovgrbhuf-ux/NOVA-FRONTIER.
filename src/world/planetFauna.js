@@ -91,7 +91,6 @@ export function createPlanetFauna(scene){
           targetX+=dx/length*retreat;
           targetZ+=dz/length*retreat;
         }
-        const smoothing=1-Math.exp(-delta*(1.1+alert*1.8));
         object.position.x=THREE.MathUtils.damp(object.position.x,targetX,1.1+alert*2,delta);
         object.position.z=THREE.MathUtils.damp(object.position.z,targetZ,1.1+alert*2,delta);
         const baseHeight=definition.kind==='drifter'?1.1:.25;
