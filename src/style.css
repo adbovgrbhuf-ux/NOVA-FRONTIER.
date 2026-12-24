@@ -84,3 +84,12 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 @media(orientation:landscape) and (pointer:coarse){.interior-panel{top:58%;max-height:76vh;overflow:auto}}
 
 .rover-drive-panel{position:absolute;z-index:4;left:50%;top:72px;transform:translateX(-50%);display:grid;gap:5px;justify-items:center;pointer-events:none}.rover-drive-panel button{pointer-events:auto;padding:10px 16px;background:#12364aee;border:1px solid #62dff4;color:#e4fbff;font:10px Orbitron;letter-spacing:1px}.rover-drive-panel button[hidden]{display:none}.rover-drive-panel small{font:8px Orbitron;letter-spacing:1px;color:#8bd9e8;text-shadow:0 1px 4px #000}@media(orientation:landscape) and (pointer:coarse){.rover-drive-panel{top:58px}}
+
+
+/* Proximity scanner feedback for planetary wildlife */
+.xenobiology-alert{position:absolute;z-index:5;left:50%;top:57%;transform:translate(-50%,-50%);min-width:230px;max-width:min(360px,78vw);padding:10px 15px;display:grid;gap:5px;text-align:center;background:#061722e8;border:1px solid #67e5d8aa;box-shadow:0 0 22px #38d9c544;pointer-events:none;backdrop-filter:blur(8px)}
+.xenobiology-alert[hidden]{display:none}
+.xenobiology-alert strong{font:700 10px Orbitron;letter-spacing:1.5px;color:#76f0d8}
+.xenobiology-alert span{font:12px Orbitron;letter-spacing:1px;color:#efffff}
+.xenobiology-alert small{font:8px Orbitron;letter-spacing:.8px;color:#9bc6d0;line-height:1.5}
+@media(orientation:landscape) and (pointer:coarse){.xenobiology-alert{top:55%;padding:8px 12px;min-width:205px}.xenobiology-alert strong{font-size:9px}.xenobiology-alert span{font-size:10px}}
