@@ -48,12 +48,15 @@ export function createSurveyRover(scene) {
   const wheelAnchors = [];
   for (const x of [-1.95, 1.95]) {
     for (const z of [-1.65, 1.65]) {
+      const steeringPivot = new THREE.Group();
+      steeringPivot.position.set(x, 0, z);
+      rover.add(steeringPivot);
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.72, .72, .42, 16), dark);
       wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(x, .78, z);
-      rover.add(wheel);
+      wheel.position.set(0, .78, 0);
+      steeringPivot.add(wheel);
       wheels.push(wheel);
-      wheelAnchors.push({ x, z, wheel });
+      wheelAnchors.push({ x, z, wheel, steeringPivot });
     }
   }
 
@@ -73,6 +76,11 @@ export function createSurveyRover(scene) {
     },
     roll(amount) {
       for (const wheel of wheels) wheel.rotation.x += amount;
+    },
+    setSteering(angle) {
+      for (const anchor of wheelAnchors) {
+        if (anchor.z > 0) anchor.steeringPivot.rotation.y = angle;
+      }
     },
     updateSuspension(elapsed, speed, terrainId) {
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
