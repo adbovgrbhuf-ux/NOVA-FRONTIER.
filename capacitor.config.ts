@@ -1,8 +1,7 @@
-import { defineConfig } from '@capacitor/cli';
-
-export default defineConfig({
+const config = {
   appId: 'com.kiteblend.novafrontier',
   appName: 'NOVA FRONTIER',
-  webDir: 'dist',
-  bundledWebRuntime: false
-});
+  webDir: 'dist'
+};
+
+export default config;
