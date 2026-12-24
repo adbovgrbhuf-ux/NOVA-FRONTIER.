@@ -13,6 +13,66 @@ function sampleTerrain(x, z, roughness) {
   return (broad + fine) * roughness;
 }
 
+
+export function createRoverExtractionEffect(scene, position, kind = 'alloy') {
+  const palette = {
+    alloy: { color: 0x9bd5e8, emissive: 0x347f9b },
+    crystal: { color: 0x8bfff0, emissive: 0x25b9a7 },
+    artifact: { color: 0xffd98a, emissive: 0xb87522 }
+  };
+  const tone = palette[kind] ?? palette.alloy;
+  const group = new THREE.Group();
+  group.position.set(position.x, 0.12, position.z);
+  const ringMaterial = new THREE.MeshBasicMaterial({ color: tone.color, transparent: true, opacity: 0.85 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.045, 8, 48), ringMaterial);
+  ring.rotation.x = -Math.PI / 2;
+  group.add(ring);
+  const coreMaterial = new THREE.MeshStandardMaterial({
+    color: tone.color, emissive: tone.emissive, emissiveIntensity: 2.2,
+    metalness: 0.25, roughness: 0.25, transparent: true, opacity: 0.95
+  });
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), coreMaterial);
+  core.position.y = 0.65;
+  group.add(core);
+  const fragments = [];
+  for (let index = 0; index < 9; index += 1) {
+    const fragment = new THREE.Mesh(new THREE.OctahedronGeometry(0.12 + (index % 3) * 0.035, 0), coreMaterial);
+    const angle = (index / 9) * Math.PI * 2;
+    fragment.position.set(Math.cos(angle) * 0.55, 0.25 + (index % 3) * 0.16, Math.sin(angle) * 0.55);
+    fragment.userData.velocity = new THREE.Vector3(Math.cos(angle) * (0.45 + (index % 2) * 0.2), 0.7 + (index % 3) * 0.15, Math.sin(angle) * (0.45 + (index % 2) * 0.2));
+    group.add(fragment);
+    fragments.push(fragment);
+  }
+  scene.add(group);
+  let elapsed = 0;
+  return {
+    update(delta) {
+      elapsed += delta;
+      const progress = Math.min(elapsed / 1.65, 1);
+      const pulse = 1 + progress * 3.2;
+      ring.scale.setScalar(pulse);
+      ringMaterial.opacity = 0.85 * (1 - progress);
+      core.rotation.y += delta * 2.8;
+      core.position.y = 0.65 + Math.sin(elapsed * 8) * 0.12;
+      coreMaterial.opacity = 0.95 * (1 - progress);
+      fragments.forEach(fragment => {
+        fragment.position.addScaledVector(fragment.userData.velocity, delta);
+        fragment.userData.velocity.y -= delta * 1.1;
+        fragment.scale.setScalar(Math.max(0.02, 1 - progress));
+      });
+      return elapsed < 1.7;
+    },
+    dispose() {
+      scene.remove(group);
+      ring.geometry.dispose();
+      ringMaterial.dispose();
+      core.geometry.dispose();
+      coreMaterial.dispose();
+      fragments.forEach(fragment => fragment.geometry.dispose());
+    }
+  };
+}
+
 export function createSurveyRover(scene) {
   const rover = new THREE.Group();
   rover.name = 'NOVA Survey Rover';
