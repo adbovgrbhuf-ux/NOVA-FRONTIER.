@@ -65,6 +65,21 @@ export function createShipBridge(scene) {
     const display = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.2), glow);
     display.position.set(panel.position.x, 2.5, -10.53);
     bridge.add(display);
+    // Layered telemetry bars make each bridge monitor read as an active instrument.
+    for (let row = 0; row < 3; row++) {
+      const width = 0.48 + ((i * 3 + row * 2) % 5) * 0.19;
+      const telemetry = new THREE.Mesh(
+        new THREE.BoxGeometry(width, 0.045, 0.035),
+        row === 2 ? keyMaterials[1] : glow
+      );
+      telemetry.position.set(panel.position.x - 0.55 + width / 2, 2.83 - row * 0.27, -10.25);
+      bridge.add(telemetry);
+    }
+    for (let dot = 0; dot < 3; dot++) {
+      const indicator = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), keyMaterials[(i + dot) % keyMaterials.length]);
+      indicator.position.set(panel.position.x - 0.52 + dot * 0.22, 2.08, -10.24);
+      bridge.add(indicator);
+    }
   }
 
   const chair = new THREE.Group();
