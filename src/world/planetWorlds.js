@@ -198,6 +198,13 @@ export function createPlanetWorlds(scene) {
     group.visible=false;
     scene.add(group); worlds[id]=group;
   }
+  const keplerDepositGroup = new THREE.Group();
+  keplerDepositGroup.name = 'Kepler Outpost visible resource deposits';
+  keplerDepositGroup.userData.resourceMarkers = addResourceDepositMarkers(keplerDepositGroup, 'kepler-outpost', 0.08);
+  keplerDepositGroup.visible = false;
+  scene.add(keplerDepositGroup);
+  worlds['kepler-outpost'] = keplerDepositGroup;
+
   return {
     setActive(id){ for(const [key,group] of Object.entries(worlds)) group.visible=key===id; },
     get(id){ return worlds[id] ?? null; },
