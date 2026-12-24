@@ -20,6 +20,7 @@ import { getEnvironment, advanceWeather } from './systems/planetEnvironment.js';
 import { createCrewState, assignCrewTask } from './systems/crewSystem.js';
 import { createInventory, trade } from './systems/economy.js';
 import { createShipBridge } from './world/shipBridge.js';
+import { createShipExterior } from './world/shipExterior.js';
 import { createShipInterior } from './world/shipInterior.js';
 import { createSurveyRover, createRoverExtractionEffect } from './world/surveyRover.js';
 import { createRoverScannerGuide } from './world/roverScannerGuide.js';
@@ -111,6 +112,7 @@ mount.appendChild(renderer.domElement);
 
 const playerAvatar = createPlayerAvatar(scene);
 const shipBridge = createShipBridge(scene);
+const shipExterior = createShipExterior(scene);
 shipBridge.position.set(0, 0, 45);
 const shipBridgeLight = new THREE.PointLight(0x54d9f2, 8, 80);
 shipBridgeLight.position.set(0, 8, 45);
@@ -222,7 +224,7 @@ planetFauna.setActive(navigation.currentPlanet);
 planetWorlds.setActive(navigation.currentPlanet);
 planetWorlds.setDiscoveredEntries(saveState.discoveredEntries);
 planetSites.setActive(navigation.currentPlanet);
-const keplerObjects = [ground, ridgeGroup, beacon, archiveMarker, landingZone];
+const keplerObjects = [ground, ridgeGroup, beacon, archiveMarker, landingZone, shipExterior];
 for (const object of keplerObjects) object.visible = navigation.currentPlanet === 'kepler-outpost';
 
 const keys = {};
