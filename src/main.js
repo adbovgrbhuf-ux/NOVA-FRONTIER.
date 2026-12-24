@@ -20,7 +20,7 @@ import { createCrewState, assignCrewTask } from './systems/crewSystem.js';
 import { createInventory, trade } from './systems/economy.js';
 import { createShipBridge } from './world/shipBridge.js';
 import { createShipInterior } from './world/shipInterior.js';
-import { createSurveyRover } from './world/surveyRover.js';
+import { createSurveyRover, createRoverExtractionEffect } from './world/surveyRover.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 import { resolveCircleCollisions } from './systems/worldCollision.js';
 import { getNearestGroundSignal, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
@@ -136,6 +136,7 @@ const groundScannerAlert = document.querySelector('#ground-scanner-alert');
 const groundScannerName = document.querySelector('#ground-scanner-name');
 const groundScannerStatus = document.querySelector('#ground-scanner-status');
 let scannerCooldown = 0;
+const roverExtractionEffects = [];
 if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
@@ -685,7 +686,7 @@ function interactNearby() {
       saveState.resources.credits = inventory.credits;
       persistShipState();
       renderCampaignPanel(campaignPanel, saveState, language);
-      playScanSound();
+      playExtractionSound(signal.kind);
       showToast(`ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
     }
     return;
@@ -795,6 +796,34 @@ function playScanSound() {
 }
 
 
+
+function playExtractionSound(kind) {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    scanAudioContext ??= new AudioContextClass();
+    if (scanAudioContext.state === 'suspended') scanAudioContext.resume();
+    const now = scanAudioContext.currentTime;
+    const notes = kind === 'artifact' ? [330, 495, 660] : kind === 'crystal' ? [440, 660, 880] : [220, 330, 440];
+    notes.forEach((frequency, index) => {
+      const oscillator = scanAudioContext.createOscillator();
+      const gain = scanAudioContext.createGain();
+      oscillator.type = index === 0 ? 'triangle' : 'sine';
+      oscillator.frequency.setValueAtTime(frequency, now + index * 0.075);
+      oscillator.frequency.exponentialRampToValueAtTime(frequency * 1.35, now + index * 0.075 + 0.24);
+      gain.gain.setValueAtTime(0.0001, now + index * 0.075);
+      gain.gain.exponentialRampToValueAtTime(0.075, now + index * 0.075 + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.075 + 0.3);
+      oscillator.connect(gain);
+      gain.connect(scanAudioContext.destination);
+      oscillator.start(now + index * 0.075);
+      oscillator.stop(now + index * 0.075 + 0.32);
+    });
+  } catch (error) {
+    console.warn('Resource extraction audio unavailable:', error);
+  }
+}
+
 function scanGroundResources() {
   if (!roverDriving) {
     showToast('GROUND SCANNER: Enter the Survey Rover to use this system.');
@@ -814,6 +843,7 @@ function scanGroundResources() {
     return;
   }
   saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, signal.id])];
+  roverExtractionEffects.push(createRoverExtractionEffect(scene, new THREE.Vector3(signal.x, 0, signal.z), signal.kind));
   if (signal.kind === 'alloy') {
     inventory = { ...inventory, items: { ...inventory.items, alloy: (inventory.items.alloy ?? 0) + 1 } };
     inventory.credits += 8;
@@ -871,6 +901,12 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
   scannerCooldown = Math.max(0, scannerCooldown - dt);
+  for (let index = roverExtractionEffects.length - 1; index >= 0; index -= 1) {
+    if (!roverExtractionEffects[index].update(dt)) {
+      roverExtractionEffects[index].dispose();
+      roverExtractionEffects.splice(index, 1);
+    }
+  }
   worldElapsed += dt;
   currentWeather = advanceWeather(currentWeather, worldElapsed);
   scene.fog.density = 0.0014 + (1 - currentWeather.visibility) * 0.0018;
