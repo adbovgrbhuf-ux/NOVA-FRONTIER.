@@ -162,6 +162,7 @@ dialogueNext.addEventListener('click', () => {
   dialogueIndex += 1;
   if (dialogueIndex >= dialogueLines.length) {
     dialogueBox.hidden = true;
+    dialogueLines = [];
     if (matchMedia('(pointer:fine)').matches) renderer.domElement.requestPointerLock?.();
     showToast('NOVA AI: Opening briefing complete. Awaiting your command.');
     return;
