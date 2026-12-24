@@ -1,0 +1,29 @@
+# NOVA FRONTIER — MISSION PROTOCOL
+
+A single-player science-fiction exploration game project for Android and PC.
+
+## Current status
+This repository starts with a playable **prototype foundation** built with Vite and Three.js. It is not the completed game. The current scene demonstrates basic movement, camera control, a planetary outpost, a beacon interaction, and a simple HUD.
+
+## Run locally
+- Install Node.js (18 or newer).
+- Run `npm install`.
+- Run `npm run dev`.
+- Open the local URL printed by Vite.
+
+## Controls
+- WASD: move
+- Mouse: look around (click the scene to capture the pointer)
+- Shift: move faster
+- E: inspect the beacon
+- Esc: release the pointer
+
+## Project direction
+- Platforms: Android and PC
+- Mode: single-player story missions
+- Visual target: realistic science-fiction presentation
+- Story: 10 missions across 6 chapters
+- Ship: NOVA-01
+- Crew: Abdullah (Commander), Adrian (Pilot), Elena (Scientist), Sarah (Security), Marcus (Chief Engineer), Kareem (Researcher), Hassan (Operations), and NOVA AI.
+
+Planned systems are documented in [GAME_DESIGN.md](docs/GAME_DESIGN.md). Features listed as planned are not represented as completed implementation.
