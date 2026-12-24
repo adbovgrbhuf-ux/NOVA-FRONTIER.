@@ -12,6 +12,8 @@ export function createShipInterior(scene) {
   const sharedHull = new THREE.MeshStandardMaterial({ color: 0x172a37, metalness: 0.72, roughness: 0.42 });
   const sharedTrim = new THREE.MeshStandardMaterial({ color: 0x385767, metalness: 0.78, roughness: 0.34 });
 
+  let surveyRover = null;
+
   function makeRoom(id, label, accentColor, details = 4) {
     const group = new THREE.Group();
     group.name = `NOVA-01 ${label}`;
@@ -50,6 +52,7 @@ export function createShipInterior(scene) {
       ring.rotation.x=Math.PI/2; ring.position.set(0,2.6,1); group.add(ring);
     } else if(id === 'hangar'){
       const vehicle = new THREE.Group();
+      surveyRover = vehicle;
       const body = new THREE.Mesh(new THREE.BoxGeometry(5,1.1,3),sharedTrim);
       const canopy = new THREE.Mesh(new THREE.BoxGeometry(2,1.1,1.8),accent);
       canopy.position.y=1;
@@ -72,6 +75,7 @@ export function createShipInterior(scene) {
   return {
     hasRoom(id){ return id==='bridge' || rooms.has(id); },
     setRoom(id){ for(const [key,group] of rooms) group.visible=key===id; },
-    getRoomInfo(id){ return ROOM_INFO[id] ?? ROOM_INFO.bridge; }
+    getRoomInfo(id){ return ROOM_INFO[id] ?? ROOM_INFO.bridge; },
+    setVehicleDeployed(deployed){ if (surveyRover) surveyRover.visible = !deployed; }
   };
 }
