@@ -136,3 +136,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Scans are stored in the local discovery journal and award one research-data point plus 10 credits once per site. Repeated scans do not award duplicate rewards.
 - Planet arrival resets the exterior landing position and activates the matching planetary site group.
 - These are initial exploration landmarks. Dedicated mission chains, complex cave interiors, underwater traversal, hazards with full gameplay effects, and final art remain future work.
+
+
+## Orison ice cave exploration prototype — 2026-12-24
+- Added a separate cave interior scene with an enclosed chamber, ice formations, ambient lights, a central ancient console, and a return portal.
+- The Orison cave entrance opens the interior when the commander interacts nearby. Movement is bounded inside the cave; the player can return to the surface through the portal.
+- The console accepts the symbol sequence 2, 3, 1 using the existing number-key puzzle input.
+- Solving it records the ancient ice-core discovery, adds 3 research-data points and 30 credits once, and persists the result in the local save.
+- This is a first interior-room prototype. Full cave networks, collision geometry, mission dialogue, sound, cinematic transitions, and device QA remain outstanding.
