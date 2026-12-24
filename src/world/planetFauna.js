@@ -2,9 +2,13 @@ import * as THREE from 'three';
 
 const FAUNA = [
   {id:'silica-crawler',planet:'kepler-outpost',name:'Silica Crawler',center:[10,0,-35],color:0xb7d7c9,glow:0x56e6bd,kind:'crawler',speed:.34,phase:.2},
+  {id:'silica-crawler',planet:'kepler-outpost',name:'Silica Crawler',center:[-24,0,-54],color:0xb7d7c9,glow:0x56e6bd,kind:'crawler',speed:.29,phase:2.4},
   {id:'vesper-spore',planet:'vesper-9',name:'Vesper Spore Colony',center:[-34,0,-34],color:0xb86b45,glow:0xff8a4c,kind:'spore',speed:.22,phase:1.7},
+  {id:'vesper-spore',planet:'vesper-9',name:'Vesper Spore Colony',center:[22,0,-48],color:0xb86b45,glow:0xff8a4c,kind:'spore',speed:.18,phase:3.8},
   {id:'nacre-drifter',planet:'nacre',name:'Nacre Drifter',center:[30,0,-37],color:0x73c8d8,glow:0x65f2ff,kind:'drifter',speed:.27,phase:3.1},
-  {id:'orison-lumen',planet:'orison',name:'Orison Lumen',center:[-30,0,-34],color:0xc9e7f3,glow:0x8cecff,kind:'lumen',speed:.19,phase:4.5}
+  {id:'nacre-drifter',planet:'nacre',name:'Nacre Drifter',center:[-28,0,-55],color:0x73c8d8,glow:0x65f2ff,kind:'drifter',speed:.23,phase:5.2},
+  {id:'orison-lumen',planet:'orison',name:'Orison Lumen',center:[-30,0,-34],color:0xc9e7f3,glow:0x8cecff,kind:'lumen',speed:.19,phase:4.5},
+  {id:'orison-lumen',planet:'orison',name:'Orison Lumen',center:[24,0,-52],color:0xc9e7f3,glow:0x8cecff,kind:'lumen',speed:.16,phase:6.1}
 ];
 
 function makeCreature(definition){
@@ -118,6 +122,6 @@ export function createPlanetFauna(scene){
         .filter(item=>item.distance<=maxDistance)
         .sort((a,b)=>a.distance-b.distance)[0]??null;
     },
-    getAll(){return FAUNA.map(({id,planet,name})=>({id,planet,name}));}
+    getAll(){return [...new Map(FAUNA.map(({id,planet,name})=>[id,{id,planet,name}])).values()];}
   };
 }
