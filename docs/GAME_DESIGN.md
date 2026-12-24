@@ -269,3 +269,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Planetary obstacle resolution now uses the rover's world center instead of the trailing camera position, preventing the collision proxy from being offset behind the vehicle.
 - The rover collision radius was increased to better approximate the six-wheel chassis footprint; on-foot collision retains its smaller radius.
 - Movement still slides around circular obstacle footprints using the lightweight multi-pass resolver. This is not full oriented-box or wheel-by-wheel collision physics and needs hands-on gameplay validation.
+
+
+## Procedural planetary ground elevation — 2026-12-25
+- Replaced the flat surface mesh on Vesper-9, Nacre, and Orison with a subdivided ground mesh carrying subtle deterministic height variation.
+- The vertex-height function uses the same broad and fine procedural sampling pattern and planet roughness values as the Survey Rover suspension prototype, keeping visible terrain variation aligned with wheel-height sampling.
+- Ground normals are recalculated after displacement for more natural lighting across the surface.
+- This is a lightweight height-field visual prototype; it does not add terrain deformation, cliff traversal, or full character-ground physics. Kepler Outpost retains its existing landing-zone terrain.
