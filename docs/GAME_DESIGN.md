@@ -110,3 +110,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Plotting a route checks fuel and reserves 5%; initiating the jump updates the current planet, saved navigation state, location label, and planetary environment palette/weather profile.
 - Fuel is displayed in the HUD and navigation state persists in local saves.
 - This is a playable prototype transition using shared terrain geometry and planet-specific environment profiles; unique handcrafted terrain, structures, missions, and landing cinematics for each destination remain in development.
+
+
+## NOVA-01 ship deck services
+- Engine Room console: consumes 1 Structural Alloy from the shared inventory to restore 25% ship power.
+- Crew Quarters console: replenishes 20% suit oxygen and 5% ship power while docked inside the ship.
+- Vehicle Hangar console: deploys or recalls the Survey Rover and persists its deployed state in the local save.
+- Ship interior resource simulation uses sealed-ship oxygen consumption and room-specific power loads; exterior exploration uses the unsealed oxygen rate.
+- Android layout remains landscape-first. These are prototype systems and have not yet been validated on physical Android hardware.
