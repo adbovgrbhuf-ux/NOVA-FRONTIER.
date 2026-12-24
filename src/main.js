@@ -119,6 +119,13 @@ shipInterior.setVehicleDeployed(roverDeployed);
 const surveyRover = createSurveyRover(scene);
 surveyRover.setDeployed(roverDeployed);
 let roverDriving = false;
+let roverMotorTemperature = 24;
+const roverDashboard = document.querySelector('#rover-dashboard');
+const roverSpeedReadout = document.querySelector('#rover-speed');
+const roverPowerReadout = document.querySelector('#rover-power');
+const roverTemperatureReadout = document.querySelector('#rover-temperature');
+const roverLightStatus = document.querySelector('#rover-light-status');
+const roverBrakeIndicator = document.querySelector('#rover-brake-indicator');
 const roverDriveButton = document.querySelector('#rover-drive-button');
 const roverDriveStatus = document.querySelector('#rover-drive-status');
 if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
@@ -389,6 +396,8 @@ function setRoverDriving(enabled) {
   if (roverDriveStatus) roverDriveStatus.textContent = roverDriving ? 'ROVER CONTROL ACTIVE · THROTTLE / BRAKE' : roverDeployed ? 'ROVER READY OUTSIDE SHIP' : 'ROVER DOCKED';
   const roverBrakeButton = document.querySelector('#rover-brake');
   if (roverBrakeButton) roverBrakeButton.hidden = !roverDriving;
+  if (roverDashboard) roverDashboard.hidden = !roverDriving;
+  surveyRover.setDriveEffects(roverDriving, false);
   if (roverDriving) {
     surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3), yaw);
     showToast('SURVEY ROVER: Drive controls engaged.');
@@ -884,10 +893,26 @@ function animate() {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
       surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
+      const brakingNow = keys.Space || keys.KeyX;
+      const boostingNow = keys.ShiftLeft || keys.ShiftRight;
+      roverMotorTemperature = THREE.MathUtils.clamp(
+        roverMotorTemperature + (boostingNow ? 7.5 : velocity.length() > 0.5 ? 2.1 : 0.35) * dt - (brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
+        20, 112
+      );
+      if (roverSpeedReadout) roverSpeedReadout.textContent = (velocity.length() * 3.6).toFixed(1);
+      if (roverPowerReadout) roverPowerReadout.textContent = Math.round(shipState.power);
+      if (roverTemperatureReadout) roverTemperatureReadout.textContent = Math.round(roverMotorTemperature);
+      if (roverLightStatus) roverLightStatus.textContent = 'HEADLAMPS ACTIVE';
+      if (roverBrakeIndicator) {
+        roverBrakeIndicator.textContent = brakingNow ? 'BRAKE ACTIVE' : boostingNow ? 'BOOST ACTIVE' : 'BRAKE OFF';
+        roverBrakeIndicator.classList.toggle('is-active', brakingNow);
+      }
+      surveyRover.setDriveEffects(true, brakingNow);
       camera.position.y = surveyRover.group.position.y + 5.2;
       camera.position.x -= Math.sin(yaw) * 3.2;
       camera.position.z += Math.cos(yaw) * 3.2;
     }
+    if (!roverDriving) roverMotorTemperature = THREE.MathUtils.max(24, roverMotorTemperature - 4 * dt);
     const insideShip = inBridge;
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, insideShip ? -10 : -180, insideShip ? 10 : 180);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, insideShip ? 31 : -280, insideShip ? 58 : 80);
