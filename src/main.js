@@ -110,6 +110,7 @@ surveyRover.setDeployed(roverDeployed);
 let roverDriving = false;
 const roverDriveButton = document.querySelector('#rover-drive-button');
 const roverDriveStatus = document.querySelector('#rover-drive-status');
+if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
 const sun = new THREE.DirectionalLight(0xffe4c2, 3.2);
