@@ -191,3 +191,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Scanning remains species-based: cataloguing one individual records that species, and scanning another individual of the same species does not award duplicate research or credits.
 - The xenobiology progress display remains four unique species, not eight individual creatures.
 - Population density is intentionally limited to keep the procedural prototype lightweight on mobile hardware.
+
+
+## Planetary surface collision prototype — 2026-12-24
+- Added lightweight circular collision footprints for procedural surface rocks on Vesper-9, Nacre, and Orison.
+- Commander movement is blocked by rock footprints while remaining able to slide along their edges; the Survey Rover uses a wider collision radius to account for its larger body.
+- Rock placement leaves protected clearance around the main surface arrival area and the three major planetary facility entrances.
+- Interior locations (NOVA-01 bridge, Orison cave, Vesper relay, and Nacre observatory) bypass the surface collision pass and retain their existing movement bounds.
+- This is a lightweight 2D obstacle-avoidance layer, not full 3D physics, terrain deformation, wheel suspension, or collision against every decorative object. Physical Android testing remains outstanding.
