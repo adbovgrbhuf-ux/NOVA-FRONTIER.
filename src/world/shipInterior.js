@@ -15,6 +15,7 @@ export function createShipInterior(scene) {
   function makeRoom(id, label, accentColor, details = 4) {
     const group = new THREE.Group();
     group.name = `NOVA-01 ${label}`;
+    group.position.set(0, 0, 45);
     const accent = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 1.1, metalness: 0.35, roughness: 0.28 });
     const floor = new THREE.Mesh(new THREE.BoxGeometry(25, 0.7, 25), sharedHull);
     floor.position.y = -0.35;
