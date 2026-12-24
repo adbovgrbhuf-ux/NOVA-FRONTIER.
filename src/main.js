@@ -24,7 +24,7 @@ import { createSurveyRover, createRoverExtractionEffect } from './world/surveyRo
 import { createRoverScannerGuide } from './world/roverScannerGuide.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 import { resolveCircleCollisions } from './systems/worldCollision.js';
-import { getNearestGroundSignal, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
+import { getNearestGroundSignal, getGroundScannerProgress, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -136,6 +136,7 @@ const roverScanButton = document.querySelector('#rover-scan');
 const groundScannerAlert = document.querySelector('#ground-scanner-alert');
 const groundScannerName = document.querySelector('#ground-scanner-name');
 const groundScannerStatus = document.querySelector('#ground-scanner-status');
+const groundScannerProgress = document.querySelector('#ground-scanner-progress');
 let scannerCooldown = 0;
 const roverExtractionEffects = [];
 if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
@@ -870,6 +871,8 @@ function scanGroundResources() {
 }
 
 function updateGroundScannerHUD() {
+  const progress = getGroundScannerProgress(navigation.currentPlanet, saveState.discoveredEntries);
+  if (groundScannerProgress) groundScannerProgress.textContent = `RECOVERED DEPOSITS · ${progress.recovered} / ${progress.total}`;
   if (!roverDriving) {
     roverScannerGuide.update(surveyRover.group.position, null, navigation.currentPlanet, false, worldElapsed);
     if (groundScannerAlert) groundScannerAlert.hidden = true;
