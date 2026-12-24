@@ -340,7 +340,9 @@ roomActionButton?.addEventListener('click', () => {
     roverDeployed = !roverDeployed;
     shipInterior.setVehicleDeployed(roverDeployed);
     surveyRover.setDeployed(roverDeployed);
+    if (roverDeployed) surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 5), yaw);
     if (!roverDeployed) setRoverDriving(false);
+    else if (roverDriveButton) roverDriveButton.hidden = inBridge;
     if (roomActionButton) roomActionButton.textContent = roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER';
     if (roomActionStatus) roomActionStatus.textContent = `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`;
     showToast(`HANGAR: Survey rover ${roverDeployed ? 'deployed' : 'recalled'}.`);
