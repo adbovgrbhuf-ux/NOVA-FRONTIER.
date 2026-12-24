@@ -315,3 +315,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Kepler's deposit group is activated by the existing planet visibility switch and participates in the shared beacon animation update.
 - The existing Kepler landing zone and terrain remain intact; this adds a separate marker group rather than replacing its ground mesh or scenery.
 - These are visual discovery landmarks only; scanning, rewards, and saved one-time collection behavior are unchanged. Runtime and Android visual validation remain outstanding.
+
+
+## Ground-scanner deposit collection state — 2026-12-25
+- Visible resource deposit markers now reflect the saved discovery journal: an uncollected alloy, crystal, or ancient-trace marker remains visible, while a deposit disappears from the surface after its first successful recovery.
+- The state is restored from the local save when the planetary world is initialized and refreshed immediately after a successful rover scan.
+- Scanner range, rewards, inventory, and one-time discovery rules are unchanged. This is a presentation-state improvement; physical mining and Android device validation remain outstanding.
