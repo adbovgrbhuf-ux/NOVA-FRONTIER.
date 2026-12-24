@@ -120,6 +120,8 @@ const surveyRover = createSurveyRover(scene);
 surveyRover.setDeployed(roverDeployed);
 let roverDriving = false;
 let roverMotorTemperature = 24;
+let roverBattery = THREE.MathUtils.clamp(Number(saveState.vehicle?.battery ?? 100), 0, 100);
+let roverBatteryAlerted = false;
 const roverDashboard = document.querySelector('#rover-dashboard');
 const roverSpeedReadout = document.querySelector('#rover-speed');
 const roverPowerReadout = document.querySelector('#rover-power');
@@ -311,7 +313,7 @@ function persistShipState() {
   saveState.navigation = navigation;
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
-  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed };
+  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery };
   writeSave(saveState);
 }
 
@@ -829,7 +831,7 @@ function animate() {
       saveAccumulator = 0;
       saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
       saveState.inventory = inventory;
-      saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed };
+      saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery };
       writeSave(saveState);
     }
     camera.rotation.order = 'YXZ';
@@ -847,7 +849,7 @@ function animate() {
     let response;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
-      speed = forwardInput < 0 ? 5 : boost ? 18 : 11;
+      speed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : boost ? 18 : 11;
       const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1);
       const steeringDirection = forwardInput < 0 ? -1 : 1;
       if (!braking && lateralInput !== 0) {
@@ -895,12 +897,17 @@ function animate() {
       surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
+      roverBattery = THREE.MathUtils.clamp(roverBattery - (boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009) * dt, 0, 100);
       roverMotorTemperature = THREE.MathUtils.clamp(
         roverMotorTemperature + (boostingNow ? 7.5 : velocity.length() > 0.5 ? 2.1 : 0.35) * dt - (brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
         20, 112
       );
       if (roverSpeedReadout) roverSpeedReadout.textContent = (velocity.length() * 3.6).toFixed(1);
-      if (roverPowerReadout) roverPowerReadout.textContent = Math.round(shipState.power);
+      if (roverPowerReadout) roverPowerReadout.textContent = Math.round(roverBattery);
+      if (roverBattery <= 0 && !roverBatteryAlerted) {
+        roverBatteryAlerted = true;
+        showToast('ROVER POWER EMPTY: Return to the NOVA-01 hangar to recharge.');
+      }
       if (roverTemperatureReadout) roverTemperatureReadout.textContent = Math.round(roverMotorTemperature);
       if (roverLightStatus) roverLightStatus.textContent = 'HEADLAMPS ACTIVE';
       if (roverBrakeIndicator) {
@@ -912,7 +919,13 @@ function animate() {
       camera.position.x -= Math.sin(yaw) * 3.2;
       camera.position.z += Math.cos(yaw) * 3.2;
     }
-    if (!roverDriving) roverMotorTemperature = THREE.MathUtils.max(24, roverMotorTemperature - 4 * dt);
+    if (!roverDriving) {
+      roverMotorTemperature = THREE.MathUtils.max(24, roverMotorTemperature - 4 * dt);
+      if (inBridge && activeShipRoom === 'hangar' && roverDeployed) {
+        roverBattery = THREE.MathUtils.clamp(roverBattery + 7 * dt, 0, 100);
+        if (roverBattery > 5) roverBatteryAlerted = false;
+      }
+    }
     const insideShip = inBridge;
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, insideShip ? -10 : -180, insideShip ? 10 : 180);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, insideShip ? 31 : -280, insideShip ? 58 : 80);
@@ -932,6 +945,6 @@ addEventListener('beforeunload', () => {
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
   saveState.navigation = navigation;
-  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed };
+  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery };
   writeSave(saveState);
 });
