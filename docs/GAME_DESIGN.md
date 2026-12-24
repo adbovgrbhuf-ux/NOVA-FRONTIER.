@@ -288,3 +288,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Formation placement is seeded for repeatable world layouts and skips protected landing/facility approach zones.
 - Each visible formation contributes a lightweight circular obstacle footprint so the commander and Survey Rover can navigate around the larger landmarks.
 - These are procedural environment props over the existing height-field surface, not destructible geology or a full terrain/physics simulation. Android performance and in-game navigation still require runtime testing.
+
+## Visible planetary resource deposits — 2026-12-25
+- Added visible 3D surface markers at the authored Survey Rover scanner coordinates on Vesper-9, Nacre, and Orison.
+- Structural Alloy sites use metallic fragments, Energy Crystal sites use luminous crystal clusters, and ancient signal traces use a distinct floating relic marker.
+- The marker coordinates are sourced from the same ground-scanner node catalog, so the visible deposit and the scanner's detected target share one location definition.
+- Markers are attached to their planet's surface group and therefore switch visibility with planetary arrival. They are visual landmarks; discovery rewards and one-time collection remain governed by the existing scanner save state.
+- Kepler Outpost scanner nodes remain functional but do not yet have these new visible deposit props. This pass does not add physical mining simulation or change scanner ranges.
