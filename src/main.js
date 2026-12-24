@@ -39,6 +39,8 @@ const locationLabel = document.querySelector('#location-name');
 const interiorPanel = document.querySelector('#interior-panel');
 const interiorStatus = document.querySelector('#interior-status');
 const interiorButtons = document.querySelectorAll('[data-ship-room]');
+const roomActionButton = document.querySelector('#room-action-button');
+const roomActionStatus = document.querySelector('#room-action-status');
 const languageSelect = document.querySelector('#language-select');
 const dialogueBox = document.querySelector('#dialogue-box');
 const dialogueSpeaker = document.querySelector('#dialogue-speaker');
@@ -99,6 +101,8 @@ shipBridgeLight.position.set(0, 8, 45);
 scene.add(shipBridgeLight);
 let inBridge = false;
 let activeShipRoom = 'bridge';
+let roverDeployed = Boolean(saveState.vehicle?.roverDeployed);
+shipInterior.setVehicleDeployed(roverDeployed);
 const shipInterior = createShipInterior(scene);
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
@@ -264,6 +268,7 @@ function persistShipState() {
   saveState.navigation = navigation;
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
+  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed };
   writeSave(saveState);
 }
 
@@ -304,10 +309,37 @@ function enterShipRoom(roomId) {
   shipInterior.setRoom(roomId === 'bridge' ? null : roomId);
   const room = shipInterior.getRoomInfo(roomId);
   if (interiorStatus) interiorStatus.textContent = `NOVA-01 · ${room.label} ONLINE`;
+  if (roomActionButton) {
+    const actions = { bridge: 'RUN BRIDGE DIAGNOSTICS', engine: 'CHARGE SHIP POWER · 1 CRYSTAL', quarters: 'RESTORE SUIT OXYGEN', hangar: roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER' };
+    roomActionButton.textContent = actions[roomId] ?? 'RUN ROOM SYSTEM';
+  }
+  if (roomActionStatus) roomActionStatus.textContent = roomId === 'hangar' ? `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}` : 'SYSTEMS READY · LOCAL SAVE ENABLED';
   interiorButtons.forEach(button => button.classList.toggle('is-active', button.dataset.shipRoom === roomId));
   showToast(`NOVA AI: ${room.label} access granted.`);
 }
 interiorButtons.forEach(button => button.addEventListener('click', () => enterShipRoom(button.dataset.shipRoom)));
+roomActionButton?.addEventListener('click', () => {
+  if (!inBridge) return;
+  if (activeShipRoom === 'engine') {
+    if ((inventory.items.crystal ?? 0) < 1) { showToast('ENGINE ROOM: One Energy Crystal is required.'); return; }
+    inventory = { ...inventory, items: { ...inventory.items, crystal: inventory.items.crystal - 1 } };
+    shipState.power = Math.min(100, shipState.power + 25);
+    showToast('ENGINE ROOM: Power core charged by 25%.');
+  } else if (activeShipRoom === 'quarters') {
+    shipState.oxygen = Math.min(100, shipState.oxygen + 20);
+    shipState.power = Math.min(100, shipState.power + 5);
+    showToast('CREW QUARTERS: Suit support systems replenished.');
+  } else if (activeShipRoom === 'hangar') {
+    roverDeployed = !roverDeployed;
+    shipInterior.setVehicleDeployed(roverDeployed);
+    if (roomActionButton) roomActionButton.textContent = roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER';
+    if (roomActionStatus) roomActionStatus.textContent = `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`;
+    showToast(`HANGAR: Survey rover ${roverDeployed ? 'deployed' : 'recalled'}.`);
+  } else {
+    showToast('COMMAND BRIDGE: Navigation and ship systems are online.');
+  }
+  persistShipState();
+});
 bridgeButton?.addEventListener('click', () => setBridgeMode(!inBridge));
 addEventListener('keydown', event => {
   if (event.code === 'KeyB' && started && dialogueBox.hidden) setBridgeMode(!inBridge);
@@ -450,7 +482,8 @@ function animate() {
   lifeform.position.y = 0.8 + Math.sin(clock.elapsedTime * 2.2) * 0.18;
   lifeform.rotation.y += dt * 0.6;
   if (started && dialogueBox.hidden) {
-    shipState = simulateSuitAndShip(shipState, dt);
+    const roomPowerLoad = activeShipRoom === 'quarters' ? 0.05 : activeShipRoom === 'engine' ? 0.18 : 0.12;
+    shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge, powerLoad: roomPowerLoad });
     if (oxygenReadout) oxygenReadout.textContent = `${Math.round(shipState.oxygen)}%`;
     if (powerReadout) powerReadout.textContent = `${Math.round(shipState.power)}%`;
     if (hudMeters[0]) hudMeters[0].style.width = `${shipState.oxygen}%`;
