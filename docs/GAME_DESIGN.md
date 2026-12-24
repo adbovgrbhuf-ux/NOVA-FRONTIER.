@@ -144,3 +144,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The console accepts the symbol sequence 2, 3, 1 using the existing number-key puzzle input.
 - Solving it records the ancient ice-core discovery, adds 3 research-data points and 30 credits once, and persists the result in the local save.
 - This is a first interior-room prototype. Full cave networks, collision geometry, mission dialogue, sound, cinematic transitions, and device QA remain outstanding.
+
+
+## Vesper-9 research relay interior prototype — 2026-12-24
+- Added a separate abandoned research relay interior with a sealed room, central analysis console, wall displays, storage crates, warning lights, and a visible entrance/exit marker.
+- The Vesper-9 relay surface landmark now opens the interior when the commander interacts nearby. The player can return to the volcanic surface through the entrance marker.
+- Three research terminals contain an evacuation log, thermal analysis, and an Elena field note. Each record is added to the local discovery journal once and grants 1 research-data plus 10 credits; repeat scans do not duplicate rewards.
+- The relay is an initial single-room exploration prototype. Multi-room facility traversal, voiced dialogue, cinematic transitions, advanced interactions, and physical Android QA remain future work.
