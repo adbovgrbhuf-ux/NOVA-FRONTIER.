@@ -276,3 +276,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The vertex-height function uses the same broad and fine procedural sampling pattern and planet roughness values as the Survey Rover suspension prototype, keeping visible terrain variation aligned with wheel-height sampling.
 - Ground normals are recalculated after displacement for more natural lighting across the surface.
 - This is a lightweight height-field visual prototype; it does not add terrain deformation, cliff traversal, or full character-ground physics. Kepler Outpost retains its existing landing-zone terrain.
+
+## Planetary landmark approach detailing — 2026-12-25
+- Expanded the Vesper-9 relay, Nacre observatory, and Orison cave entrance with six low-profile illuminated approach markers around each site.
+- Added small service crates, status lamps, and a subtle cable detail to give the facilities more environmental scale and make their entrances easier to identify.
+- Details are attached to each planet-specific site group, so they appear only when the matching planet is active and inherit the existing site's visibility behavior.
+- The additions are decorative set dressing; they do not change site interaction ranges, discovery rewards, collision, or interior transitions. Physical Android visual/performance testing remains outstanding.
