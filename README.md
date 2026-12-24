@@ -30,3 +30,7 @@ Planned systems are documented in [GAME_DESIGN.md](docs/GAME_DESIGN.md). Feature
 
 ## Current implementation
 The project currently contains a Three.js exploration prototype, the 10-mission / 6-chapter campaign data, crew roster, opening briefing dialogue in Arabic/English/Turkish, offline save foundation, campaign UI, initial planet catalog, ship resource and economy foundations, and Android touch controls. This is an in-progress prototype; see [the production roadmap](docs/GAME_DESIGN.md) for implemented and remaining systems.
+
+
+## Android landscape support
+The Android interface is designed for landscape play. The app includes an install manifest requesting landscape orientation and fullscreen display, attempts to request fullscreen and lock landscape after the player's start gesture where the browser allows it, and shows a rotate-device notice in portrait mode. Browser support varies; installing the web app may provide the most consistent launch behavior.
