@@ -234,3 +234,12 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The live instrument panel now reports rover battery rather than ship power, and the speed unit is explicitly km/h.
 - When the rover is deployed and the commander is inside the NOVA-01 hangar, the battery recharges gradually. An empty battery prevents further powered driving and displays a return-to-hangar warning.
 - This is a lightweight gameplay resource model; it is not an electrical engineering or battery-temperature simulation.
+
+
+## Survey Rover ground scanner — 2026-12-25
+- Added a rover-only planetary ground scanner with three authored signal nodes on each of the four current planetary surfaces: Structural Alloy deposits, Energy Crystal veins, and ancient signal traces.
+- While driving, the HUD reports the nearest undiscovered signal, its approximate compass direction, and distance. Signals are detected within 48 meters and can be recovered within 15 meters.
+- Desktop scanning uses R; the landscape touch HUD includes a dedicated SCAN button. A short 2.5-second cooldown prevents repeated rapid scans.
+- First-time recovery records the node in the local discovery journal. Alloy and crystal deposits add one matching existing inventory item; ancient traces add two research-data points. Each recovery also grants its configured credits and cannot be claimed twice.
+- Scanner signals are limited to the current planet and are hidden when the commander leaves rover control. The system reuses the existing inventory, credits, research-data, and local-save structures.
+- This is a lightweight proximity-based discovery prototype. Signal nodes are authored gameplay points rather than a geologically simulated resource field; direction is approximate, and physical Android touch/performance testing remains outstanding.
