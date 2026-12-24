@@ -107,6 +107,13 @@ export function createShipInterior(scene) {
           sharedTrim
         );
         group.add(conduit);
+        const coolantBead = new THREE.Mesh(
+          new THREE.SphereGeometry(0.19, 12, 10),
+          new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 2.4, metalness: 0.1, roughness: 0.2 })
+        );
+        coolantBead.position.copy(conduitCurve.getPoint(0));
+        group.add(coolantBead);
+        animatedEngineParts.push({ bead: coolantBead, curve: conduitCurve, phase: i * 0.23 });
       }
     } else if(id === 'hangar'){
       const vehicle = new THREE.Group();
@@ -223,6 +230,12 @@ export function createShipInterior(scene) {
           part.mesh.rotation.z += delta * part.speed * 0.62;
         }
         if (part.light) part.light.intensity = 14 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 5;
+        if (part.bead && part.curve) {
+          const flow = (elapsed * 0.22 + part.phase) % 1;
+          part.bead.position.copy(part.curve.getPoint(flow));
+          const pulse = 0.82 + Math.sin(elapsed * 5 + part.phase * 8) * 0.18;
+          part.bead.scale.setScalar(pulse);
+        }
       }
     }
   };
