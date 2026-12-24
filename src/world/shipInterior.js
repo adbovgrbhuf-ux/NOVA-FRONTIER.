@@ -63,6 +63,70 @@ export function createShipInterior(scene) {
         bunk.position.set(-7+i*7,1.1,2.5); group.add(bunk);
       }
     }
+    // Reinforced bulkhead ribs and ceiling service trusses.
+    const ribMat = sharedTrim;
+    for (const x of [-10.8, -6.8, 6.8, 10.8]) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.22, 8.1, 0.32), ribMat);
+      rib.position.set(x, 4.05, -0.2);
+      group.add(rib);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.8), sharedTrim);
+      foot.position.set(x, 0.08, -0.2);
+      group.add(foot);
+    }
+    for (const z of [-8, -3, 2, 7]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(22, 0.2, 0.28), sharedTrim);
+      beam.position.set(0, 8.15, z);
+      group.add(beam);
+      const lightBar = new THREE.Mesh(new THREE.BoxGeometry(id === 'hangar' ? 5.5 : 3.2, 0.09, 0.18), accent);
+      lightBar.position.set(0, 8.0, z);
+      group.add(lightBar);
+    }
+
+    // Floor guidance lanes and illuminated safety markers.
+    const laneMat = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 0.45, metalness: 0.25, roughness: 0.5 });
+    for (const x of [-8.5, 8.5]) {
+      const lane = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 18), laneMat);
+      lane.position.set(x, 0.025, 0);
+      group.add(lane);
+      for (let i = 0; i < 7; i++) {
+        const marker = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.045, 0.16), accent);
+        marker.position.set(x, 0.05, -8 + i * 2.6);
+        group.add(marker);
+      }
+    }
+
+    // Sealed access hatch with layered frame and status lights.
+    const hatchFrame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 6.4, 0.55), sharedTrim);
+    hatchFrame.position.set(0, 3.2, 11.25);
+    group.add(hatchFrame);
+    const hatchPanel = new THREE.Mesh(new THREE.BoxGeometry(3.9, 5.5, 0.22), sharedHull);
+    hatchPanel.position.set(0, 3.15, 10.92);
+    group.add(hatchPanel);
+    for (const x of [-2.15, 2.15]) {
+      const hatchLight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.8, 0.08), accent);
+      hatchLight.position.set(x, 3.2, 10.78);
+      group.add(hatchLight);
+    }
+    const hatchLabel = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.34, 0.12), accent);
+    hatchLabel.position.set(0, 6.25, 10.78);
+    group.add(hatchLabel);
+
+    // Exposed utility conduits and compact wall-mounted equipment.
+    for (const side of [-1, 1]) {
+      const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 15, 8), sharedTrim);
+      conduit.rotation.x = Math.PI / 2;
+      conduit.position.set(side * 11.25, 1.15, 0);
+      group.add(conduit);
+      for (let i = 0; i < 3; i++) {
+        const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.65, 0.72), i % 2 ? sharedHull : sharedTrim);
+        cabinet.position.set(side * 10.9, 2.0 + i * 2.0, -6 + i * 6);
+        group.add(cabinet);
+        const status = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.08), accent);
+        status.position.set(side * 10.9, 2.35 + i * 2.0, -5.58 + i * 6);
+        group.add(status);
+      }
+    }
+
     group.visible=false;
     scene.add(group);
     rooms.set(id,group);
