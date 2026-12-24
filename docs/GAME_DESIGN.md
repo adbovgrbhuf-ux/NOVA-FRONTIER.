@@ -301,3 +301,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Beacon rings rotate and pulse in scale/opacity; ancient relic markers rotate and float gently; mineral fragments receive restrained motion.
 - Animation updates use the existing frame delta and elapsed world time, and inactive planetary groups are skipped to limit unnecessary work.
 - The animation is presentation feedback only. Scanner range, discovery state, rewards, and saved inventory behavior remain unchanged.
+
+## Survey Rover 3D scanner bearing guide — 2026-12-25
+- Added a world-space guidance beam between the driven Survey Rover and its nearest undiscovered ground-scanner signal while the signal is inside the scanner's 48 m detection radius.
+- The destination is marked by a pulsing ground ring and a small vertical beacon; the existing HUD continues to provide the compass-sector label and exact approximate distance.
+- The guide is hidden when the player leaves rover-driving mode, no undiscovered signal is in range, or the rover changes to a state where the scanner HUD is not active.
+- The target marker uses the same deterministic terrain-height function and the same scanner node coordinates as the visible planetary deposits.
+- This is a visual navigation aid only; it does not change scan range, resource rewards, collision, or discovery persistence. Mobile runtime and visual validation remain outstanding.
