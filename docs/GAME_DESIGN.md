@@ -102,3 +102,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Completing an interactive mission grants 25 credits. Credits and inventory are saved locally.
 - The ship operations HUD has a working Adrian survey assignment button and a structural-alloy purchase button. Trading is rejected until the player has enough mission credits.
 
+
+
+## NOVA-01 bridge and navigation prototype
+- Added a 3D command bridge interior that can be entered/exited with the bridge button or B key.
+- Added a navigation console with four selectable destinations.
+- Plotting a route checks fuel and reserves 5%; initiating the jump updates the current planet, saved navigation state, location label, and planetary environment palette/weather profile.
+- Fuel is displayed in the HUD and navigation state persists in local saves.
+- This is a playable prototype transition using shared terrain geometry and planet-specific environment profiles; unique handcrafted terrain, structures, missions, and landing cinematics for each destination remain in development.
