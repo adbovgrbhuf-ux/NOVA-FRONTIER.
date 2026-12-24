@@ -10,6 +10,8 @@ import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
 import { getEnvironment, advanceWeather } from './systems/planetEnvironment.js';
+import { createCrewState, assignCrewTask } from './systems/crewSystem.js';
+import { createInventory, trade } from './systems/economy.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -21,6 +23,9 @@ const hudMeters = document.querySelectorAll('.hud-card .meter i');
 const hint = document.querySelector('#hint');
 const toast = document.querySelector('#toast');
 const campaignPanel = document.querySelector('#campaign-panel');
+const crewTaskButton = document.querySelector('#crew-task-button');
+const tradeButton = document.querySelector('#trade-button');
+const systemsStatus = document.querySelector('#systems-status');
 const languageSelect = document.querySelector('#language-select');
 const dialogueBox = document.querySelector('#dialogue-box');
 const dialogueSpeaker = document.querySelector('#dialogue-speaker');
@@ -37,6 +42,9 @@ let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item }));
 let gatePuzzle = createGatePuzzle([2, 0, 1]);
 let worldElapsed = 0;
 let currentWeather = getEnvironment('kepler-outpost');
+let crewState = createCrewState();
+let inventory = saveState.inventory ?? createInventory();
+inventory.credits = saveState.resources.credits ?? inventory.credits;
 let language = applyLanguage(saveState.settings.language);
 languageSelect.value = language;
 renderCampaignPanel(campaignPanel, saveState, language);
@@ -218,7 +226,7 @@ function showDialogueLine() {
 function finishMission(missionId, message) {
   if (saveState.completedMissions.includes(missionId)) return;
   saveState = completeMission(saveState, missionId);
-  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen };
+  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };\n  saveState.inventory = inventory;
   const result = writeSave(saveState);
   renderCampaignPanel(campaignPanel, saveState, language);
   objective.textContent = `Mission ${missionId} complete`;
@@ -226,7 +234,7 @@ function finishMission(missionId, message) {
   showToast(message);
 }
 
-function interactNearby() {
+crewTaskButton?.addEventListener('click', () => {\n  crewState = assignCrewTask(crewState, 'adrian', 'survey-kepler-landing-zone');\n  if (systemsStatus) systemsStatus.textContent = `ADRIAN ASSIGNED · CREDITS ${inventory.credits}`;\n  showToast('ADRIAN: Survey assignment accepted.');\n});\n\ntradeButton?.addEventListener('click', () => {\n  const result = trade(inventory, 'alloy', 1, 'buy');\n  if (!result.ok) { showToast('TRADE DENIED: Complete a mission to earn credits first.'); return; }\n  inventory = result.inventory;\n  saveState.inventory = inventory;\n  saveState.resources.credits = inventory.credits;\n  writeSave(saveState);\n  if (systemsStatus) systemsStatus.textContent = `CREDITS ${inventory.credits} · ALLOY ${inventory.items.alloy}`;\n  showToast('TRADE COMPLETE: 1 structural alloy added to NOVA-01 inventory.');\n});\n\nfunction interactNearby() {
   const beaconDistance = camera.position.distanceTo(beacon.position);
   const lifeformDistance = camera.position.distanceTo(lifeform.position);
   const archiveDistance = camera.position.distanceTo(archiveMarker.position);
@@ -312,7 +320,7 @@ function animate() {
     saveAccumulator += dt;
     if (saveAccumulator >= 15) {
       saveAccumulator = 0;
-      saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen };
+      saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };\n      saveState.inventory = inventory;
       writeSave(saveState);
     }
     camera.rotation.order = 'YXZ';
