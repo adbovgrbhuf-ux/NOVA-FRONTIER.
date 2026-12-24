@@ -48,6 +48,15 @@
       </aside>
       <div class="reticle" aria-hidden="true">+</div>
       <aside class="rover-drive-panel"><button id="rover-drive-button" type="button" hidden>DRIVE SURVEY ROVER</button><small id="rover-drive-status">ROVER DOCKED</small></aside>
+      <aside id="rover-dashboard" class="rover-dashboard" hidden aria-live="polite">
+        <div class="rover-dashboard-heading"><strong>NOVA ROVER SYSTEMS</strong><span id="rover-light-status">LIGHTS ACTIVE</span></div>
+        <div class="rover-readouts">
+          <div><small>SPEED</small><strong id="rover-speed">0.0</strong><span>m/s</span></div>
+          <div><small>POWER</small><strong id="rover-power">100</strong><span>%</span></div>
+          <div><small>MOTOR TEMP</small><strong id="rover-temperature">24</strong><span>°C</span></div>
+        </div>
+        <div class="rover-dashboard-lights"><i></i><span>HEADLAMPS</span><b id="rover-brake-indicator">BRAKE OFF</b></div>
+      </aside>
       <nav id="touch-controls" class="touch-controls" aria-label="Touch movement controls">
         <div class="touch-pad">
           <button type="button" data-move="KeyW" aria-label="Move forward">▲</button>
