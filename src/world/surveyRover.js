@@ -83,8 +83,8 @@ export function createSurveyRover(scene) {
       });
 
       const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-      const left = (samples[0] + samples[2]) * 0.5;
-      const right = (samples[1] + samples[3]) * 0.5;
+      const left = (samples[0] + samples[1]) * 0.5;
+      const right = (samples[2] + samples[3]) * 0.5;
       const front = (samples[1] + samples[3]) * 0.5;
       const rear = (samples[0] + samples[2]) * 0.5;
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
