@@ -8,6 +8,7 @@ import { requestLandscapeMode, watchOrientation } from './systems/orientation.js
 import { createLandingZone } from './world/landingZone.js';
 import { createPlanetWorlds } from './world/planetWorlds.js';
 import { createPlanetSites } from './world/planetSites.js';
+import { createOrisonCave } from './world/orisonCave.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
@@ -183,12 +184,15 @@ scene.add(beacon);
 const landingZone = createLandingZone(scene);
 const planetWorlds = createPlanetWorlds(scene);
 const planetSites = createPlanetSites(scene);
+const orisonCave = createOrisonCave(scene);
 planetWorlds.setActive(navigation.currentPlanet);
 planetSites.setActive(navigation.currentPlanet);
 const keplerObjects = [ground, ridgeGroup, beacon, lifeform, archiveMarker, landingZone];
 for (const object of keplerObjects) object.visible = navigation.currentPlanet === 'kepler-outpost';
 
 const keys = {};
+let inOrisonCave = false;
+let cavePuzzle = createGatePuzzle([1, 2, 0]);
 let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
 const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
@@ -375,7 +379,7 @@ function setRoverDriving(enabled) {
 }
 roverDriveButton?.addEventListener('click', () => setRoverDriving(!roverDriving));
 addEventListener('keydown', event => {
-  if (event.code === 'KeyB' && started && dialogueBox.hidden) setBridgeMode(!inBridge);
+  if (event.code === 'KeyB' && started && dialogueBox.hidden && !inOrisonCave) setBridgeMode(!inBridge);
 });
 routeButtons.forEach(button => button.addEventListener('click', () => {
   const result = plotRoute(navigation, button.dataset.destination, shipState.fuel);
@@ -403,6 +407,8 @@ jumpButton?.addEventListener('click', () => {
   planet.material.color.set(palette.planet);
   planetWorlds.setActive(navigation.currentPlanet);
   planetSites.setActive(navigation.currentPlanet);
+  orisonCave.setVisible(false);
+  inOrisonCave = false;
   camera.position.set(0, 3, 12);
   yaw = 0; pitch = 0;
   const onKepler = navigation.currentPlanet === 'kepler-outpost';
@@ -448,7 +454,47 @@ tradeButton?.addEventListener('click', () => {
   showToast('TRADE COMPLETE: 1 structural alloy added to NOVA-01 inventory.');
 });
 
+function enterOrisonCave() {
+  if (navigation.currentPlanet !== 'orison' || inOrisonCave || inBridge || roverDriving) return;
+  inOrisonCave = true;
+  planetWorlds.setActive('__none__');
+  planetSites.setActive('__none__');
+  for (const object of keplerObjects) object.visible = false;
+  ground.visible = false;
+  planet.visible = false;
+  surveyRover.setDeployed(false);
+  orisonCave.setVisible(true);
+  camera.position.set(0, 3, 9);
+  yaw = 0; pitch = 0;
+  objective.textContent = 'Explore the Orison ice cave';
+  hint.textContent = 'Find the ancient console · E / INTERACT';
+  showToast('NOVA AI: Cave interior mapped. Unknown energy signature detected.');
+}
+
+function leaveOrisonCave() {
+  inOrisonCave = false;
+  orisonCave.setVisible(false);
+  planetWorlds.setActive(navigation.currentPlanet);
+  planetSites.setActive(navigation.currentPlanet);
+  ground.visible = false;
+  planet.visible = true;
+  camera.position.set(-20, 3, -39);
+  yaw = 0; pitch = 0;
+  objective.textContent = 'Survey the Orison ice cave entrance';
+  hint.textContent = 'Planetary surface exploration resumed';
+  showToast('NOVA AI: Returned to the Orison surface.');
+}
+
 function interactNearby() {
+  if (inOrisonCave) {
+    if (camera.position.distanceTo(orisonCave.getExitPosition()) < 7) { leaveOrisonCave(); return; }
+    if (camera.position.distanceTo(orisonCave.getPuzzlePosition()) < 7) {
+      showToast('KAREEM: Ancient console detected. Activate symbols 2, 3, then 1.');
+      return;
+    }
+    showToast('NOVA AI: Explore the cave chamber. The exit is behind you.');
+    return;
+  }
   const beaconDistance = camera.position.distanceTo(beacon.position);
   const lifeformDistance = camera.position.distanceTo(lifeform.position);
   const archiveDistance = camera.position.distanceTo(archiveMarker.position);
@@ -483,6 +529,10 @@ function interactNearby() {
   }
   const activeSite = planetSites.getTargets().find(site => site.planetId === navigation.currentPlanet && camera.position.distanceTo(site.position) < site.radius);
   if (activeSite) {
+    if (activeSite.id === 'orison-cave') {
+      enterOrisonCave();
+      return;
+    }
     if (saveState.discoveredEntries.includes(activeSite.discovery)) {
       showToast(`NOVA AI: ${activeSite.label} has already been documented.`);
     } else {
@@ -504,6 +554,26 @@ function interactNearby() {
 }
 
 function enterGateSymbol(symbolIndex) {
+  if (inOrisonCave) {
+    if (camera.position.distanceTo(orisonCave.getPuzzlePosition()) > 8) return;
+    cavePuzzle = pressGateSymbol(cavePuzzle, symbolIndex);
+    if (cavePuzzle.solved) {
+      if (!saveState.discoveredEntries.includes('orison-ancient-core')) {
+        saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'orison-ancient-core'])];
+        saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 3;
+        inventory.credits += 30;
+        saveState.resources.credits = inventory.credits;
+        persistShipState();
+        renderCampaignPanel(campaignPanel, saveState, language);
+      }
+      showToast('ELENA: Ancient ice-core data recovered. Research +3 · Credits +30.');
+    } else if (cavePuzzle.input.length === 0 && cavePuzzle.attempts > 0) {
+      showToast('CONSOLE ACCESS DENIED. Try symbols 2, 3, 1.');
+    } else {
+      showToast(`CAVE SYMBOL ${symbolIndex + 1} ACCEPTED · ${cavePuzzle.input.length}/3`);
+    }
+    return;
+  }
   if (camera.position.distanceTo(new THREE.Vector3(24, 0, -78)) > 14) return;
   gatePuzzle = pressGateSymbol(gatePuzzle, symbolIndex);
   if (gatePuzzle.solved) {
@@ -571,6 +641,11 @@ function animate() {
     velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
     camera.position.addScaledVector(velocity, dt);
     camera.position.y = roverDriving ? 5.2 : 3;
+    if (inOrisonCave) {
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -20, 20);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -17, 18);
+      camera.position.y = 3;
+    }
     if (roverDriving) {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
