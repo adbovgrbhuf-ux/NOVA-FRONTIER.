@@ -7,6 +7,7 @@ import { getDialogue } from './data/storyDialogue.js';
 import { requestLandscapeMode, watchOrientation } from './systems/orientation.js';
 import { createLandingZone } from './world/landingZone.js';
 import { createPlanetWorlds } from './world/planetWorlds.js';
+import { createPlanetSites } from './world/planetSites.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
@@ -181,7 +182,9 @@ beacon.add(beam);
 scene.add(beacon);
 const landingZone = createLandingZone(scene);
 const planetWorlds = createPlanetWorlds(scene);
+const planetSites = createPlanetSites(scene);
 planetWorlds.setActive(navigation.currentPlanet);
+planetSites.setActive(navigation.currentPlanet);
 const keplerObjects = [ground, ridgeGroup, beacon, lifeform, archiveMarker, landingZone];
 for (const object of keplerObjects) object.visible = navigation.currentPlanet === 'kepler-outpost';
 
@@ -399,6 +402,9 @@ jumpButton?.addEventListener('click', () => {
   ground.material.color.set(palette.ground);
   planet.material.color.set(palette.planet);
   planetWorlds.setActive(navigation.currentPlanet);
+  planetSites.setActive(navigation.currentPlanet);
+  camera.position.set(0, 3, 12);
+  yaw = 0; pitch = 0;
   const onKepler = navigation.currentPlanet === 'kepler-outpost';
   for (const object of keplerObjects) object.visible = onKepler;
   planet.visible = true;
@@ -475,11 +481,26 @@ function interactNearby() {
     }
     return;
   }
+  const activeSite = planetSites.getTargets().find(site => site.planetId === navigation.currentPlanet && camera.position.distanceTo(site.position) < site.radius);
+  if (activeSite) {
+    if (saveState.discoveredEntries.includes(activeSite.discovery)) {
+      showToast(`NOVA AI: ${activeSite.label} has already been documented.`);
+    } else {
+      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, activeSite.discovery])];
+      saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 1;
+      inventory.credits += 10;
+      saveState.resources.credits = inventory.credits;
+      persistShipState();
+      renderCampaignPanel(campaignPanel, saveState, language);
+      showToast(`ELENA: ${activeSite.label} scanned. Research data +1 · Credits +10.`);
+    }
+    return;
+  }
   if (camera.position.distanceTo(new THREE.Vector3(24, 0, -78)) < 14) {
     showToast('KAREEM: Activate the gate symbols in sequence: 3, 1, 2.');
     return;
   }
-  showToast('NOVA AI: No interactive object in range. Move closer to the beacon, lifeform, or ancient archive.');
+  showToast('NOVA AI: No interactive object in range. Move closer to a local discovery site or mission object.');
 }
 
 function enterGateSymbol(symbolIndex) {
