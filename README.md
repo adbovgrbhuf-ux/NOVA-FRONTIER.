@@ -52,3 +52,9 @@ The current prototype includes a 3D NOVA-01 command bridge, fuel-aware route plo
 - Use the DRIVE SURVEY ROVER control to switch into rover driving mode; WASD or the on-screen directional pad controls movement, and the view follows the rover.
 - The rover is sealed for suit-resource simulation and its deployed state is stored in the local save.
 - This is an early driving prototype; terrain collision, suspension physics, and real-device gameplay testing remain future work.
+
+
+## Android APK build
+- Android delivery is configured as APK only, using Capacitor.
+- The GitHub Actions workflow `.github/workflows/android-apk.yml` builds a landscape-oriented debug APK and uploads it as the `nova-frontier-android-apk` artifact.
+- The APK is available only after the Android workflow completes successfully. This repository does not currently provide an AAB or PC release.
