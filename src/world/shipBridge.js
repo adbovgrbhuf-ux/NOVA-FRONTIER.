@@ -57,9 +57,72 @@ export function createShipBridge(scene) {
   chair.position.set(0, 0, 1.2);
   bridge.add(chair);
 
+  // Command hologram table with a rotating planetary projection.
+  const holoBase = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.55, 1.8, 16), trim);
+  holoBase.position.set(0, 0.95, -1.0);
+  bridge.add(holoBase);
+  const holoColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 2.4, 12), glow);
+  holoColumn.position.set(0, 2.75, -1.0);
+  bridge.add(holoColumn);
+  const holoRing = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.075, 10, 64), glow);
+  holoRing.rotation.x = Math.PI / 2;
+  holoRing.position.set(0, 3.65, -1.0);
+  bridge.add(holoRing);
+  const holoPlanet = new THREE.Mesh(
+    new THREE.SphereGeometry(1.45, 24, 16),
+    new THREE.MeshStandardMaterial({ color: 0x3aa9c7, emissive: 0x07506a, emissiveIntensity: 1.15, wireframe: true, transparent: true, opacity: 0.72 })
+  );
+  holoPlanet.position.set(0, 3.65, -1.0);
+  bridge.add(holoPlanet);
+  for (let i = 0; i < 4; i++) {
+    const orbit = new THREE.Mesh(new THREE.TorusGeometry(1.85 + i * 0.32, 0.025, 6, 48), glow);
+    orbit.rotation.set(Math.PI / 2 + i * 0.22, i * 0.55, i * 0.34);
+    orbit.position.set(0, 3.65, -1.0);
+    bridge.add(orbit);
+  }
+
+  // Two staffed navigation stations with articulated control arms and seats.
+  for (const side of [-1, 1]) {
+    const station = new THREE.Group();
+    station.position.set(side * 7.2, 0, 2.4);
+    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.7, 2.2), hull);
+    pedestal.position.y = 1.0;
+    station.add(pedestal);
+    const surface = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.14, 2.0), trim);
+    surface.position.set(0, 1.92, -0.05);
+    station.add(surface);
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 1.05), glow);
+    display.position.set(0, 2.03, -0.55);
+    display.rotation.x = -0.28;
+    station.add(display);
+    const seatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 0.28, 16), trim);
+    seatBase.position.set(0, 0.8, 2.1);
+    station.add(seatBase);
+    const seatPad = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.42, 1.5), hull);
+    seatPad.position.set(0, 1.1, 2.1);
+    station.add(seatPad);
+    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.7, 0.32), trim);
+    seatBack.position.set(0, 1.95, 2.75);
+    station.add(seatBack);
+    const controlStem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.75, 8), trim);
+    controlStem.position.set(side * 0.9, 2.28, 0.55);
+    station.add(controlStem);
+    const controlGrip = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), glow);
+    controlGrip.position.set(side * 0.9, 2.68, 0.55);
+    station.add(controlGrip);
+    bridge.add(station);
+  }
+
   const light = new THREE.PointLight(0x42ccee, 30, 30);
   light.position.set(0, 7, 0);
   bridge.add(light);
+  bridge.userData.update = (delta, elapsed) => {
+    holoRing.rotation.z += delta * 0.18;
+    holoPlanet.rotation.y += delta * 0.32;
+    bridge.children.forEach((object, index) => {
+      if (object.geometry?.type === 'TorusGeometry' && object.position.y === 3.65) object.rotation.y += delta * (0.08 + index * 0.012);
+    });
+  };
   bridge.visible = false;
   scene.add(bridge);
   return bridge;
