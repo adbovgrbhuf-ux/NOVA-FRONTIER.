@@ -983,16 +983,22 @@ function animate() {
     const previousPosition = camera.position.clone();
     camera.position.addScaledVector(velocity, dt);
     if (!inBridge && !inNacreObservatory && !inVesperRelay && !inOrisonCave) {
-      const collisionRadius = roverDriving ? 2.4 : 0.85;
+      const collisionRadius = roverDriving ? 3.15 : 0.85;
       const surfaceColliders = navigation.currentPlanet === 'kepler-outpost'
         ? (landingZone.userData.collisionCircles ?? [])
         : planetWorlds.getCollisionCircles(navigation.currentPlanet);
-      camera.position.copy(resolveCircleCollisions(
-        previousPosition,
-        camera.position,
-        surfaceColliders,
-        collisionRadius
-      ));
+      if (roverDriving) {
+        // Resolve around the rover center rather than the trailing camera position.
+        const previousRoverPosition = previousPosition.clone();
+        const desiredRoverPosition = camera.position.clone();
+        previousRoverPosition.z -= 3.4;
+        desiredRoverPosition.z -= 3.4;
+        const resolvedRoverPosition = resolveCircleCollisions(previousRoverPosition, desiredRoverPosition, surfaceColliders, collisionRadius);
+        camera.position.x = resolvedRoverPosition.x;
+        camera.position.z = resolvedRoverPosition.z + 3.4;
+      } else {
+        camera.position.copy(resolveCircleCollisions(previousPosition, camera.position, surfaceColliders, collisionRadius));
+      }
     }
     camera.position.y = roverDriving ? 5.2 : 3;
     if (inNacreObservatory || inVesperRelay || inOrisonCave) {
@@ -1009,7 +1015,7 @@ function animate() {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
       surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
-    surveyRover.updateExtractionArm(dt);
+      surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
       roverBattery = THREE.MathUtils.clamp(roverBattery - (boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009) * dt, 0, 100);
