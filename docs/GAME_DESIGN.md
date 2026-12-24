@@ -282,3 +282,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Added small service crates, status lamps, and a subtle cable detail to give the facilities more environmental scale and make their entrances easier to identify.
 - Details are attached to each planet-specific site group, so they appear only when the matching planet is active and inherit the existing site's visibility behavior.
 - The additions are decorative set dressing; they do not change site interaction ranges, discovery rewards, collision, or interior transitions. Physical Android visual/performance testing remains outstanding.
+
+## Planetary geological landmark pass — 2026-12-25
+- Added sixteen deterministic candidate formations to each procedural surface biome, with planet-specific silhouettes: dark volcanic outcrops on Vesper-9, layered mineral pillars on Nacre, and tall ice spires on Orison.
+- Formation placement is seeded for repeatable world layouts and skips protected landing/facility approach zones.
+- Each visible formation contributes a lightweight circular obstacle footprint so the commander and Survey Rover can navigate around the larger landmarks.
+- These are procedural environment props over the existing height-field surface, not destructible geology or a full terrain/physics simulation. Android performance and in-game navigation still require runtime testing.
