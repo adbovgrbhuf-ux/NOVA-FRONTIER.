@@ -21,6 +21,7 @@ import { createInventory, trade } from './systems/economy.js';
 import { createShipBridge } from './world/shipBridge.js';
 import { createShipInterior } from './world/shipInterior.js';
 import { createSurveyRover, createRoverExtractionEffect } from './world/surveyRover.js';
+import { createRoverScannerGuide } from './world/roverScannerGuide.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 import { resolveCircleCollisions } from './systems/worldCollision.js';
 import { getNearestGroundSignal, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
@@ -208,6 +209,7 @@ beacon.add(beam);
 scene.add(beacon);
 const landingZone = createLandingZone(scene);
 const planetWorlds = createPlanetWorlds(scene);
+const roverScannerGuide = createRoverScannerGuide(scene);
 const planetSites = createPlanetSites(scene);
 const orisonCave = createOrisonCave(scene);
 const vesperResearchRelay = createVesperResearchRelay(scene);
@@ -867,10 +869,12 @@ function scanGroundResources() {
 
 function updateGroundScannerHUD() {
   if (!roverDriving) {
+    roverScannerGuide.update(surveyRover.group.position, null, navigation.currentPlanet, false, worldElapsed);
     if (groundScannerAlert) groundScannerAlert.hidden = true;
     return;
   }
   const signal = getNearestGroundSignal(navigation.currentPlanet, surveyRover.group.position, yaw, saveState.discoveredEntries);
+  roverScannerGuide.update(surveyRover.group.position, signal, navigation.currentPlanet, Boolean(signal && signal.distance <= GROUND_SCANNER_RANGE), worldElapsed);
   const inRange = Boolean(signal && signal.distance <= GROUND_SCANNER_RANGE);
   if (groundScannerAlert) groundScannerAlert.hidden = !inRange;
   if (roverScanButton) {
