@@ -33,6 +33,8 @@ const bridgePanel = document.querySelector('#bridge-panel');
 const bridgeStatus = document.querySelector('#bridge-status');
 const routeButtons = document.querySelectorAll('[data-destination]');
 const routeFuel = document.querySelector('#route-fuel');
+const jumpButton = document.querySelector('#jump-button');
+const locationLabel = document.querySelector('#location-name');
 const languageSelect = document.querySelector('#language-select');
 const dialogueBox = document.querySelector('#dialogue-box');
 const dialogueSpeaker = document.querySelector('#dialogue-speaker');
@@ -263,6 +265,7 @@ function setBridgeMode(enabled) {
 
 function updateRoutePanel() {
   if (routeFuel) routeFuel.textContent = `FUEL ${Math.floor(shipState.fuel)}% · ${navigation.routeStatus.toUpperCase()}`;
+  if (jumpButton) jumpButton.disabled = !navigation.destination;
   if (bridgeStatus) {
     const destination = navigation.destination ? navigation.destination.toUpperCase() : 'NO DESTINATION';
     bridgeStatus.textContent = `CURRENT ${navigation.currentPlanet.toUpperCase()} · ROUTE ${destination}`;
@@ -286,6 +289,24 @@ routeButtons.forEach(button => button.addEventListener('click', () => {
   updateRoutePanel();
   showToast(`NAV COMPUTER: Route plotted for ${result.target.name}. 5% fuel reserved.`);
 }));
+
+jumpButton?.addEventListener('click', () => {
+  if (!navigation.destination) return;
+  navigation = arriveAtDestination(navigation);
+  currentWeather = getEnvironment(navigation.currentPlanet);
+  worldElapsed = 0;
+  scene.fog.color.set(navigation.currentPlanet === 'vesper-9' ? 0x6b4638 : navigation.currentPlanet === 'nacre' ? 0x526b78 : navigation.currentPlanet === 'orison' ? 0x9db8c9 : 0x879aa5);
+  scene.background = scene.fog.color.clone();
+  ground.material.color.set(navigation.currentPlanet === 'vesper-9' ? 0x6b5148 : navigation.currentPlanet === 'nacre' ? 0x536a70 : navigation.currentPlanet === 'orison' ? 0xb4c4cc : 0x777d78);
+  planet.material.color.set(navigation.currentPlanet === 'vesper-9' ? 0x9a5e42 : navigation.currentPlanet === 'nacre' ? 0x397e99 : navigation.currentPlanet === 'orison' ? 0xc5dce8 : 0x9c9b91);
+  const planetNames = { 'kepler-outpost': 'KEPLER OUTPOST', 'vesper-9': 'VESPER-9', nacre: 'NACRE', orison: 'ORISON' };
+  if (locationLabel) locationLabel.textContent = planetNames[navigation.currentPlanet] ?? navigation.currentPlanet.toUpperCase();
+  objective.textContent = `Arrived at ${planetNames[navigation.currentPlanet] ?? navigation.currentPlanet}`;
+  persistShipState();
+  updateRoutePanel();
+  setBridgeMode(false);
+  showToast(`NOVA AI: Arrival confirmed at ${planetNames[navigation.currentPlanet]}. Planetary environment updated.`);
+});
 
 function finishMission(missionId, message) {
   if (saveState.completedMissions.includes(missionId)) return;
@@ -399,6 +420,7 @@ function animate() {
     if (hudMeters[1]) hudMeters[1].style.width = `${shipState.power}%`;
     const fuelReadout = document.querySelector('#fuel');
     if (fuelReadout) fuelReadout.textContent = `${Math.round(shipState.fuel)}%`;
+    if (hudMeters[2]) hudMeters[2].style.width = `${shipState.fuel}%`;
     if (shipState.alert === 'warning' && !lowResourceAlerted) {
       lowResourceAlerted = true;
       showToast('SUIT WARNING: Resource levels are low. Return to a safe area.');
