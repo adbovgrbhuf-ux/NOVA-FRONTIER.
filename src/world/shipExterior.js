@@ -91,11 +91,20 @@ export function createShipExterior(scene) {
   }
   addBox(5.6,0.42,0.12,dark,0,7.6,5.0);
   addBox(4.6,0.12,0.1,cyan,0,7.85,4.95);
+  const enginePlumes = [];
+  const navLights = [];
   for (const side of [-1,1]) {
     const nav = new THREE.PointLight(0x48dafa,5,18);
     nav.position.set(side*14.8,7.1,1.2); ship.add(nav);
+    navLights.push(nav);
     const rear = new THREE.PointLight(0xff7c43,4,12);
     rear.position.set(side*4.6,5.4,24.5); ship.add(rear);
+    const plumeMaterial = new THREE.MeshBasicMaterial({ color: 0x42dfff, transparent: true, opacity: 0.32, depthWrite: false });
+    const plume = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.92,4.2,16,1,true),plumeMaterial);
+    plume.rotation.x = Math.PI / 2;
+    plume.position.set(side*4.6,5.4,27.0);
+    ship.add(plume);
+    enginePlumes.push({ mesh: plume, material: plumeMaterial, light: rear });
   }
 
   // Landing pad and perimeter beacons beneath the vessel.
@@ -108,6 +117,16 @@ export function createShipExterior(scene) {
     const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.28,0.55),i%3===0?amber:cyan);
     beacon.position.set(Math.cos(a)*17.1,0.48,1+Math.sin(a)*17.1); ship.add(beacon);
   }
+  ship.userData.update = (delta, elapsed) => {
+    const pulse = 0.82 + Math.sin(elapsed * 4.2) * 0.12 + Math.sin(elapsed * 9.1) * 0.045;
+    enginePlumes.forEach(({ mesh, material, light }) => {
+      mesh.scale.set(0.82 + pulse * 0.18, pulse, 0.82 + pulse * 0.18);
+      material.opacity = 0.24 + pulse * 0.12;
+      light.intensity = 3.2 + pulse * 1.4;
+    });
+    const blink = 0.35 + Math.max(0, Math.sin(elapsed * 2.8)) * 0.65;
+    navLights.forEach(light => { light.intensity = 2.2 + blink * 3.0; });
+  };
   scene.add(ship);
   return ship;
 }
