@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#07111b" />
     <meta name="description" content="NOVA FRONTIER — MISSION PROTOCOL" />
     <title>NOVA FRONTIER — MISSION PROTOCOL</title>
@@ -13,13 +13,20 @@
       <header class="topbar">
         <div class="brand"><span class="brand-mark">N</span><div><strong>NOVA FRONTIER</strong><small>MISSION PROTOCOL</small></div></div>
         <div class="chapter">CHAPTER 01 <span> / </span> THE FIRST SIGNAL</div>
+        <label class="language-control" aria-label="Interface language">
+          <span>LANG</span>
+          <select id="language-select">
+            <option value="en">EN</option><option value="ar">AR</option><option value="tr">TR</option>
+          </select>
+        </label>
       </header>
       <section class="hud">
         <div class="hud-card"><small>SUIT OXYGEN</small><strong id="oxygen">98%</strong><div class="meter"><i style="width:98%"></i></div></div>
         <div class="hud-card"><small>SUIT POWER</small><strong>87%</strong><div class="meter"><i style="width:87%"></i></div></div>
         <div class="hud-card location"><small>LOCATION</small><strong>KEPLER OUTPOST</strong><span>SECTOR 07 · UNKNOWN WORLD</span></div>
       </section>
-      <aside class="objective"><small>ACTIVE OBJECTIVE</small><strong id="objective">Reach the signal beacon</strong><span id="hint">Move with WASD · Look with mouse</span></aside>
+      <aside class="objective"><small data-i18n="objective">ACTIVE OBJECTIVE</small><strong id="objective">Reach the signal beacon</strong><span id="hint">Move with WASD · Look with mouse</span></aside>
+      <aside id="campaign-panel" class="campaign-dock"></aside>
       <div class="reticle" aria-hidden="true">+</div>
       <div id="start-screen" class="start-screen">
         <div class="start-panel">
@@ -27,7 +34,7 @@
           <h1>NOVA FRONTIER</h1>
           <p class="subtitle">MISSION PROTOCOL</p>
           <p class="intro">A signal has awakened beyond the edge of mapped space. Your mission begins here, Commander.</p>
-          <button id="start-button">ENTER THE FRONTIER</button>
+          <button id="start-button" data-i18n="start">ENTER THE FRONTIER</button>
           <small>WASD MOVE · MOUSE LOOK · E INTERACT</small>
         </div>
       </div>
