@@ -6,11 +6,15 @@ import { renderCampaignPanel } from './ui/campaignUI.js';
 import { getDialogue } from './data/storyDialogue.js';
 import { requestLandscapeMode, watchOrientation } from './systems/orientation.js';
 import { createLandingZone } from './world/landingZone.js';
+import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
 const startButton = document.querySelector('#start-button');
 const objective = document.querySelector('#objective');
+const oxygenReadout = document.querySelector('#oxygen');
+const powerReadout = document.querySelector('#suit-power');
+const hudMeters = document.querySelectorAll('.hud-card .meter i');
 const hint = document.querySelector('#hint');
 const toast = document.querySelector('#toast');
 const campaignPanel = document.querySelector('#campaign-panel');
@@ -23,6 +27,9 @@ let dialogueLines = [];
 let dialogueIndex = 0;
 
 let saveState = loadSave();
+let shipState = createShipState(saveState.resources);
+let saveAccumulator = 0;
+let lowResourceAlerted = false;
 let language = applyLanguage(saveState.settings.language);
 languageSelect.value = language;
 renderCampaignPanel(campaignPanel, saveState, language);
@@ -234,7 +241,22 @@ function animate() {
   core.rotation.y += dt * .8;
   core.rotation.x += dt * .25;
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
-  if (started) {
+  if (started && dialogueBox.hidden) {
+    shipState = simulateSuitAndShip(shipState, dt);
+    if (oxygenReadout) oxygenReadout.textContent = `${Math.round(shipState.oxygen)}%`;
+    if (powerReadout) powerReadout.textContent = `${Math.round(shipState.power)}%`;
+    if (hudMeters[0]) hudMeters[0].style.width = `${shipState.oxygen}%`;
+    if (hudMeters[1]) hudMeters[1].style.width = `${shipState.power}%`;
+    if (shipState.alert === 'warning' && !lowResourceAlerted) {
+      lowResourceAlerted = true;
+      showToast('SUIT WARNING: Resource levels are low. Return to a safe area.');
+    }
+    saveAccumulator += dt;
+    if (saveAccumulator >= 15) {
+      saveAccumulator = 0;
+      saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen };
+      writeSave(saveState);
+    }
     camera.rotation.order = 'YXZ';
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
@@ -262,4 +284,7 @@ addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 });
 
-addEventListener('beforeunload', () => writeSave(saveState));
+addEventListener('beforeunload', () => {
+  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen };
+  writeSave(saveState);
+});
