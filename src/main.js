@@ -22,6 +22,7 @@ import { createShipBridge } from './world/shipBridge.js';
 import { createShipInterior } from './world/shipInterior.js';
 import { createSurveyRover } from './world/surveyRover.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
+import { resolveCircleCollisions } from './systems/worldCollision.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -831,7 +832,17 @@ function animate() {
     direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     const speed = roverDriving ? (keys.ShiftLeft ? 22 : 14) : (keys.ShiftLeft ? 15 : 8);
     velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
+    const previousPosition = camera.position.clone();
     camera.position.addScaledVector(velocity, dt);
+    if (!inBridge && !inNacreObservatory && !inVesperRelay && !inOrisonCave) {
+      const collisionRadius = roverDriving ? 2.4 : 0.85;
+      camera.position.copy(resolveCircleCollisions(
+        previousPosition,
+        camera.position,
+        planetWorlds.getCollisionCircles(navigation.currentPlanet),
+        collisionRadius
+      ));
+    }
     camera.position.y = roverDriving ? 5.2 : 3;
     if (inNacreObservatory || inVesperRelay || inOrisonCave) {
       camera.position.x = THREE.MathUtils.clamp(camera.position.x, -20, 20);
