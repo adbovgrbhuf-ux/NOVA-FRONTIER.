@@ -149,8 +149,9 @@ addEventListener('mousemove', e => {
   pitch -= e.movementY * .002;
   pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
 });
-startButton.addEventListener('click', () => {
+startButton.addEventListener('click', async () => {
   started = true;
+  await requestLandscapeMode();
   startScreen.style.display = 'none';
   dialogueLines = getDialogue(language);
   dialogueIndex = 0;
@@ -177,6 +178,21 @@ function showDialogueLine() {
   dialogueText.textContent = line.text;
   dialogueNext.textContent = dialogueIndex === dialogueLines.length - 1 ? 'BEGIN MISSION' : 'CONTINUE';
   dialogueBox.hidden = false;
+}
+
+async function requestLandscapeMode() {
+  try {
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch (error) {
+    console.info('Fullscreen is not available; continuing in browser mode.', error);
+  }
+  try {
+    if (screen.orientation?.lock) await screen.orientation.lock('landscape');
+  } catch (error) {
+    console.info('Landscape lock is not supported by this browser or launch mode.', error);
+  }
 }
 
 function inspectBeacon() {
