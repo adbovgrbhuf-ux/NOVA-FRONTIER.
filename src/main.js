@@ -6,6 +6,7 @@ import { renderCampaignPanel } from './ui/campaignUI.js';
 import { getDialogue } from './data/storyDialogue.js';
 import { requestLandscapeMode, watchOrientation } from './systems/orientation.js';
 import { createLandingZone } from './world/landingZone.js';
+import { createPlanetWorlds } from './world/planetWorlds.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
@@ -144,6 +145,8 @@ const planetPalettes = {
   orison: { fog: 0x9db8c9, ground: 0xb4c4cc, planet: 0xc5dce8 }
 };
 const initialPalette = planetPalettes[navigation.currentPlanet] ?? planetPalettes['kepler-outpost'];
+planetWorlds.setActive(navigation.currentPlanet);
+const keplerObjects = [ground, ...scene.children.filter(child => child !== ground && child !== planet && child !== shipBridge && child !== shipInterior && child !== starsGeo && child !== shipBridgeLight && child !== sun && child !== landingZone && child !== surveyRover)];
 scene.fog.color.set(initialPalette.fog);
 scene.background = scene.fog.color.clone();
 ground.material.color.set(initialPalette.ground);
@@ -176,7 +179,8 @@ const beam = new THREE.PointLight(0x39dfff, 22, 30);
 beam.position.y = 5;
 beacon.add(beam);
 scene.add(beacon);
-createLandingZone(scene);
+const landingZone = createLandingZone(scene);
+const planetWorlds = createPlanetWorlds(scene);
 
 const keys = {};
 let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
@@ -391,6 +395,11 @@ jumpButton?.addEventListener('click', () => {
   scene.background = scene.fog.color.clone();
   ground.material.color.set(palette.ground);
   planet.material.color.set(palette.planet);
+  planetWorlds.setActive(navigation.currentPlanet);
+  const onKepler = navigation.currentPlanet === 'kepler-outpost';
+  ground.visible = onKepler;
+  for (const object of keplerObjects) if (object !== ground && object !== planet && object !== shipBridge && object !== shipInterior && object !== shipBridgeLight && object !== sun) object.visible = onKepler;
+  planet.visible = true;
   const planetNames = { 'kepler-outpost': 'KEPLER OUTPOST', 'vesper-9': 'VESPER-9', nacre: 'NACRE', orison: 'ORISON' };
   if (locationLabel) locationLabel.textContent = planetNames[navigation.currentPlanet] ?? navigation.currentPlanet.toUpperCase();
   objective.textContent = `Arrived at ${planetNames[navigation.currentPlanet] ?? navigation.currentPlanet}`;
