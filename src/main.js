@@ -844,6 +844,7 @@ function scanGroundResources() {
   }
   saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, signal.id])];
   roverExtractionEffects.push(createRoverExtractionEffect(scene, new THREE.Vector3(signal.x, 0, signal.z), signal.kind));
+  surveyRover.triggerExtraction();
   if (signal.kind === 'alloy') {
     inventory = { ...inventory, items: { ...inventory.items, alloy: (inventory.items.alloy ?? 0) + 1 } };
     inventory.credits += 8;
@@ -1008,6 +1009,7 @@ function animate() {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
       surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
+    surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
       roverBattery = THREE.MathUtils.clamp(roverBattery - (boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009) * dt, 0, 100);
