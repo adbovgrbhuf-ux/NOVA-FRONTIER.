@@ -961,7 +961,7 @@ function animate() {
       writeSave(saveState);
     }
     camera.rotation.order = 'YXZ';
-    camera.rotation.x = pitch;
+    camera.rotation.x = pitch - 0.22;
     direction.set(0, 0, 0);
     if (keys.KeyW || keys.ArrowUp) direction.z -= 1;
     if (keys.KeyS || keys.ArrowDown) direction.z += 1;
@@ -1052,8 +1052,8 @@ function animate() {
       camera.position.x -= Math.sin(yaw) * 3.2;
       camera.position.z += Math.cos(yaw) * 3.2;
     }
+    playerAvatar.update(camera.position, yaw, dt, velocity.length(), roverDriving || inBridge || inNacreObservatory || inVesperRelay || inOrisonCave);
     if (!roverDriving) {
-      playerAvatar.update(camera.position, yaw, dt, velocity.length(), inBridge || inNacreObservatory || inVesperRelay || inOrisonCave);
       roverMotorTemperature = THREE.MathUtils.max(24, roverMotorTemperature - 4 * dt);
       if (inBridge && activeShipRoom === 'hangar' && roverDeployed) {
         roverBattery = THREE.MathUtils.clamp(roverBattery + 7 * dt, 0, 100);
