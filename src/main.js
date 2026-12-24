@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import './style.css';
+import { loadSave, writeSave } from './systems/saveManager.js';
+import { applyLanguage, translate } from './systems/localization.js';
+import { renderCampaignPanel } from './ui/campaignUI.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -7,6 +10,21 @@ const startButton = document.querySelector('#start-button');
 const objective = document.querySelector('#objective');
 const hint = document.querySelector('#hint');
 const toast = document.querySelector('#toast');
+const campaignPanel = document.querySelector('#campaign-panel');
+const languageSelect = document.querySelector('#language-select');
+
+let saveState = loadSave();
+let language = applyLanguage(saveState.settings.language);
+languageSelect.value = language;
+renderCampaignPanel(campaignPanel, saveState, language);
+
+languageSelect.addEventListener('change', () => {
+  language = applyLanguage(languageSelect.value);
+  saveState.settings.language = language;
+  const saved = writeSave(saveState);
+  renderCampaignPanel(campaignPanel, saveState, language);
+  showToast(saved.ok ? translate('saveReady', language) : 'LOCAL SAVE UNAVAILABLE');
+});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x879aa5);
@@ -70,7 +88,7 @@ beacon.add(beam);
 scene.add(beacon);
 
 const keys = {};
-let yaw = 0, pitch = 0, started = false, inspected = false;
+let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
 const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const clock = new THREE.Clock();
@@ -95,21 +113,30 @@ startButton.addEventListener('click', () => {
   renderer.domElement.requestPointerLock?.();
   hint.textContent = 'Press E when near the signal beacon';
 });
+
 function inspectBeacon() {
-  if (inspected) return;
+  if (inspected) {
+    showToast('NOVA AI: Signal data already stored in ship archive.');
+    return;
+  }
   if (camera.position.distanceTo(beacon.position) > 9) {
-    showToast('SIGNAL BEACON OUT OF RANGE');
+    showToast(translate('outOfRange', language));
     return;
   }
   inspected = true;
-  objective.textContent = 'Signal data recovered';
-  hint.textContent = 'Prototype objective complete';
-  showToast('NOVA AI: Unknown signal pattern recorded.');
+  saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'signal-beacon'])];
+  const saved = writeSave(saveState);
+  objective.textContent = translate('signalRecovered', language);
+  hint.textContent = saved.ok ? translate('saveReady', language) : 'Progress could not be saved on this device';
+  renderCampaignPanel(campaignPanel, saveState, language);
+  showToast('NOVA AI: Unknown signal pattern recorded in the local ship archive.');
 }
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2600);
+  clearTimeout(showToast.timeout);
+  showToast.timeout = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
 function animate() {
@@ -123,10 +150,10 @@ function animate() {
     camera.rotation.y = yaw;
     camera.rotation.x = pitch;
     direction.set(0, 0, 0);
-    if (keys.KeyW) direction.z -= 1;
-    if (keys.KeyS) direction.z += 1;
-    if (keys.KeyA) direction.x -= 1;
-    if (keys.KeyD) direction.x += 1;
+    if (keys.KeyW || keys.ArrowUp) direction.z -= 1;
+    if (keys.KeyS || keys.ArrowDown) direction.z += 1;
+    if (keys.KeyA || keys.ArrowLeft) direction.x -= 1;
+    if (keys.KeyD || keys.ArrowRight) direction.x += 1;
     direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     const speed = keys.ShiftLeft ? 15 : 8;
     velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
@@ -145,3 +172,5 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 });
+
+addEventListener('beforeunload', () => writeSave(saveState));
