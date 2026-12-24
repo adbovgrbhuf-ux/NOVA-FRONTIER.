@@ -14,6 +14,7 @@ export function createShipInterior(scene) {
   const sharedTrim = new THREE.MeshStandardMaterial({ color: 0x385767, metalness: 0.78, roughness: 0.34 });
 
   let surveyRover = null;
+  const animatedEngineParts = [];
 
   function makeRoom(id, label, accentColor, details = 4) {
     const group = new THREE.Group();
@@ -49,8 +50,20 @@ export function createShipInterior(scene) {
       const core = new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,5,16),sharedTrim);
       core.position.set(0,2.5,1);
       group.add(core);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(3.1,.18,10,48),accent);
-      ring.rotation.x=Math.PI/2; ring.position.set(0,2.6,1); group.add(ring);
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(2.65 + i * 0.48, 0.11 + i * 0.025, 10, 56),
+          accent
+        );
+        ring.rotation.set(Math.PI / 2 + i * 0.34, i * 0.48, i * 0.22);
+        ring.position.set(0, 2.6, 1);
+        group.add(ring);
+        animatedEngineParts.push({ mesh: ring, speed: 0.22 + i * 0.16, phase: i * 1.4 });
+      }
+      const coreLight = new THREE.PointLight(accentColor, 18, 16);
+      coreLight.position.set(0, 3.2, 1);
+      group.add(coreLight);
+      animatedEngineParts.push({ light: coreLight, phase: 0.5 });
     } else if(id === 'hangar'){
       const vehicle = new THREE.Group();
       surveyRover = vehicle;
@@ -158,6 +171,15 @@ export function createShipInterior(scene) {
     hasRoom(id){ return id==='bridge' || rooms.has(id); },
     setRoom(id){ for(const [key,group] of rooms) group.visible=key===id; },
     getRoomInfo(id){ return ROOM_INFO[id] ?? ROOM_INFO.bridge; },
-    setVehicleDeployed(deployed){ if (surveyRover) surveyRover.visible = !deployed; }
+    setVehicleDeployed(deployed){ if (surveyRover) surveyRover.visible = !deployed; },
+    update(delta, elapsed) {
+      for (const part of animatedEngineParts) {
+        if (part.mesh) {
+          part.mesh.rotation.y += delta * part.speed;
+          part.mesh.rotation.z += delta * part.speed * 0.62;
+        }
+        if (part.light) part.light.intensity = 14 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 5;
+      }
+    }
   };
 }
