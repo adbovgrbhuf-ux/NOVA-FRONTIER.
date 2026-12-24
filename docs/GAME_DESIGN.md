@@ -263,3 +263,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Suspension terrain sampling now evaluates all six wheel positions, averages the left and right sides independently, and derives pitch from the front and rear axles.
 - Front axle steering pivots remain active; all six wheels receive individual terrain height adjustment and rolling animation.
 - This remains a procedural visual suspension approximation, not a full independent wheel physics simulation.
+
+
+## Survey Rover obstacle footprint alignment — 2026-12-25
+- Planetary obstacle resolution now uses the rover's world center instead of the trailing camera position, preventing the collision proxy from being offset behind the vehicle.
+- The rover collision radius was increased to better approximate the six-wheel chassis footprint; on-foot collision retains its smaller radius.
+- Movement still slides around circular obstacle footprints using the lightweight multi-pass resolver. This is not full oriented-box or wheel-by-wheel collision physics and needs hands-on gameplay validation.
