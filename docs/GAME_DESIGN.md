@@ -295,3 +295,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The marker coordinates are sourced from the same ground-scanner node catalog, so the visible deposit and the scanner's detected target share one location definition.
 - Markers are attached to their planet's surface group and therefore switch visibility with planetary arrival. They are visual landmarks; discovery rewards and one-time collection remain governed by the existing scanner save state.
 - Kepler Outpost scanner nodes remain functional but do not yet have these new visible deposit props. This pass does not add physical mining simulation or change scanner ranges.
+
+## Animated planetary resource beacons — 2026-12-25
+- Resource deposit landmarks now provide a subtle live signal animation while their planetary surface is active.
+- Beacon rings rotate and pulse in scale/opacity; ancient relic markers rotate and float gently; mineral fragments receive restrained motion.
+- Animation updates use the existing frame delta and elapsed world time, and inactive planetary groups are skipped to limit unnecessary work.
+- The animation is presentation feedback only. Scanner range, discovery state, rewards, and saved inventory behavior remain unchanged.
