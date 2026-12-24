@@ -209,6 +209,14 @@ export function createPlanetWorlds(scene) {
     setActive(id){ for(const [key,group] of Object.entries(worlds)) group.visible=key===id; },
     get(id){ return worlds[id] ?? null; },
     getCollisionCircles(id){ return worlds[id]?.userData.collisionCircles ?? []; },
+    setDiscoveredEntries(entries = []) {
+      const discovered = new Set(entries);
+      for (const group of Object.values(worlds)) {
+        for (const entry of group.userData.resourceMarkers ?? []) {
+          entry.marker.visible = !discovered.has(entry.marker.name.replace(' visible deposit marker', ''));
+        }
+      }
+    },
     update(delta, elapsed) {
       for (const group of Object.values(worlds)) {
         if (!group.visible) continue;
