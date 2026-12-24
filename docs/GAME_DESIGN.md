@@ -201,3 +201,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - This is a lightweight 2D obstacle-avoidance layer, not full 3D physics, terrain deformation, wheel suspension, or collision against every decorative object. Physical Android testing remains outstanding.
 
 - Kepler Outpost's landing-zone rock field now also contributes collision footprints, with clear approach corridors around the signal beacon and ancient archive.
+
+
+## Survey Rover terrain response prototype — 2026-12-24
+- Reorganized the rover model into a sprung body and four independently positioned wheel meshes.
+- Added lightweight planet-specific procedural surface sampling. Wheel heights respond independently to the sampled surface while the chassis pitches and rolls gently across uneven ground.
+- Added a speed-scaled body bounce and retained wheel rotation, rover steering, and the existing wider rock-collision radius.
+- The terrain response is a visual suspension approximation over the current procedural surface; it is not a full suspension solver, tire-contact simulation, or deformable terrain system.
+- Desktop and physical Android runtime testing are still required to validate handling, camera comfort, and performance.
