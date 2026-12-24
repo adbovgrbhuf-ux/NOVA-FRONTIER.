@@ -183,3 +183,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The scanner HUD is suppressed inside the ship bridge, Orison cave, Vesper relay, and Nacre observatory.
 - Creatures now turn to watch the commander at medium range before smoothly retreating at close range. This is a simple awareness response, not a full perception or pathfinding system.
 - The interface is styled for the Android landscape HUD. Physical device readability and touch testing remain outstanding.
+
+
+## Expanded planetary wildlife populations — 2026-12-24
+- Increased the surface fauna population from one to two individuals per species across Kepler Outpost, Vesper-9, Nacre, and Orison.
+- Individuals of the same species use separate home locations, movement phases, and slightly different movement speeds so the habitats feel less like a single looping marker.
+- Scanning remains species-based: cataloguing one individual records that species, and scanning another individual of the same species does not award duplicate research or credits.
+- The xenobiology progress display remains four unique species, not eight individual creatures.
+- Population density is intentionally limited to keep the procedural prototype lightweight on mobile hardware.
