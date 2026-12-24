@@ -64,22 +64,29 @@ function addPlanetAtmosphere(group, planetId, palette) {
     fog: true
   });
   const ridgeCount = 42;
+  const ridgeGeometry = new THREE.ConeGeometry(1, 1, 6);
+  const ridgeInstances = new THREE.InstancedMesh(ridgeGeometry, ridgeMaterial, ridgeCount);
+  ridgeInstances.name = planetId + ' distant mountain ridge instances';
+  ridgeInstances.castShadow = false;
+  ridgeInstances.receiveShadow = true;
+  const ridgeDummy = new THREE.Object3D();
   for (let index = 0; index < ridgeCount; index += 1) {
     const angle = (index / ridgeCount) * Math.PI * 2;
     const height = 24 + seeded(index + 3200, 38);
     const width = 18 + seeded(index + 3300, 26);
-    const ridge = new THREE.Mesh(
-      new THREE.ConeGeometry(width, height, 5 + (index % 3)),
-      ridgeMaterial
-    );
     const distance = 300 + seeded(index + 3400, 65);
-    ridge.position.set(Math.cos(angle) * distance, height * 0.46 - 2, Math.sin(angle) * distance - 25);
-    ridge.rotation.y = angle + seeded(index + 3500, 0.7);
-    ridge.scale.z = 0.58 + seeded(index + 3600, 0.5);
-    ridge.castShadow = false;
-    ridge.receiveShadow = true;
-    group.add(ridge);
+    ridgeDummy.position.set(
+      Math.cos(angle) * distance,
+      height * 0.46 - 2,
+      Math.sin(angle) * distance - 25
+    );
+    ridgeDummy.rotation.set(0, angle + seeded(index + 3500, 0.7), 0);
+    ridgeDummy.scale.set(width, height, width * (0.58 + seeded(index + 3600, 0.5)));
+    ridgeDummy.updateMatrix();
+    ridgeInstances.setMatrixAt(index, ridgeDummy.matrix);
   }
+  ridgeInstances.instanceMatrix.needsUpdate = true;
+  group.add(ridgeInstances);
 
   // A soft planetary light source gives the skyline a strong visual focal point.
   const sun = new THREE.Mesh(
