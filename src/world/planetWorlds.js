@@ -13,6 +13,7 @@ function seeded(index, scale=1) {
 }
 
 function addResourceDepositMarkers(group, planetId, roughness) {
+  const animatedMarkers = [];
   const styles = {
     alloy: { color: 0x9bd5e8, emissive: 0x24576b },
     crystal: { color: 0x83fff0, emissive: 0x167c70 },
@@ -21,6 +22,7 @@ function addResourceDepositMarkers(group, planetId, roughness) {
   for (const node of getGroundSignalNodes(planetId)) {
     const style = styles[node.kind] ?? styles.alloy;
     const marker = new THREE.Group();
+    const animatedParts = [];
     marker.name = node.id + ' visible deposit marker';
     marker.position.set(node.x, 0, node.z);
     const broad = Math.sin(node.x * 0.075 + node.z * 0.035) * Math.cos(node.z * 0.06);
@@ -37,6 +39,7 @@ function addResourceDepositMarkers(group, planetId, roughness) {
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.08;
     marker.add(ring);
+    animatedParts.push({ object: ring, type: 'ring', material: ringMaterial });
 
     const base = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.35, 0.24, 12), baseMaterial);
     base.position.y = 0.12;
@@ -51,10 +54,12 @@ function addResourceDepositMarkers(group, planetId, roughness) {
       relic.position.y = 1.05;
       relic.rotation.set(0.22, 0.4, 0.18);
       marker.add(relic);
+      animatedParts.push({ object: relic, type: 'relic' });
       const prongs = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.045, 8, 32), ringMaterial);
       prongs.position.y = 1.02;
       prongs.rotation.x = Math.PI / 2.7;
       marker.add(prongs);
+      animatedParts.push({ object: prongs, type: 'prongs' });
     } else {
       for (let index = 0; index < 3; index += 1) {
         const height = 0.85 + index * 0.22;
@@ -67,10 +72,13 @@ function addResourceDepositMarkers(group, planetId, roughness) {
         shard.position.set((index - 1) * 0.48, 0.24 + height * 0.42, (index % 2) * 0.34 - 0.17);
         if (node.kind === 'alloy') shard.rotation.set(0.25 * index, 0.6 * index, 0.18);
         marker.add(shard);
+        animatedParts.push({ object: shard, type: 'shard', baseY: shard.position.y, phase: index * 0.9 });
       }
     }
     group.add(marker);
+    animatedMarkers.push({ marker, parts: animatedParts, phase: node.x * 0.07 + node.z * 0.03 });
   }
+  return animatedMarkers;
 }
 
 export function createPlanetWorlds(scene) {
@@ -106,7 +114,7 @@ export function createPlanetWorlds(scene) {
     ground.position.y = -.12;
     ground.receiveShadow = true;
     group.add(ground);
-    addResourceDepositMarkers(group, id, terrainRoughness);
+    const resourceMarkers = addResourceDepositMarkers(group, id, terrainRoughness);
 
     for(let i=0;i<54;i++){
       const radius=1.5+seeded(i+3,5.5);
@@ -186,12 +194,37 @@ export function createPlanetWorlds(scene) {
       const moonGlow=new THREE.PointLight(0xb4dfff,1.2,220);moonGlow.position.set(20,40,-90);group.add(moonGlow);
     }
     group.userData.collisionCircles = collisionCircles;
+    group.userData.resourceMarkers = resourceMarkers;
     group.visible=false;
     scene.add(group); worlds[id]=group;
   }
   return {
     setActive(id){ for(const [key,group] of Object.entries(worlds)) group.visible=key===id; },
     get(id){ return worlds[id] ?? null; },
-    getCollisionCircles(id){ return worlds[id]?.userData.collisionCircles ?? []; }
+    getCollisionCircles(id){ return worlds[id]?.userData.collisionCircles ?? []; },
+    update(delta, elapsed) {
+      for (const group of Object.values(worlds)) {
+        if (!group.visible) continue;
+        for (const entry of group.userData.resourceMarkers ?? []) {
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.1 + entry.phase);
+          for (const part of entry.parts) {
+            if (part.type === 'ring') {
+              part.object.rotation.z += delta * 0.22;
+              const scale = 0.94 + pulse * 0.13;
+              part.object.scale.setScalar(scale);
+              part.material.opacity = 0.42 + pulse * 0.42;
+            } else if (part.type === 'relic') {
+              part.object.rotation.y += delta * 0.42;
+              part.object.position.y = 1.02 + pulse * 0.12;
+            } else if (part.type === 'prongs') {
+              part.object.rotation.y -= delta * 0.28;
+            } else if (part.type === 'shard') {
+              part.object.rotation.y += delta * 0.12;
+              part.object.position.y = part.baseY + Math.sin(elapsed * 1.4 + part.phase + entry.phase) * 0.035;
+            }
+          }
+        }
+      }
+    }
   };
 }
