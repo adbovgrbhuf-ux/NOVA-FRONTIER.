@@ -226,7 +226,10 @@ function showDialogueLine() {
 function finishMission(missionId, message) {
   if (saveState.completedMissions.includes(missionId)) return;
   saveState = completeMission(saveState, missionId);
-  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };\n  saveState.inventory = inventory;
+  inventory.credits += 25;
+  saveState.resources.credits = inventory.credits;
+  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
+  saveState.inventory = inventory;
   const result = writeSave(saveState);
   renderCampaignPanel(campaignPanel, saveState, language);
   objective.textContent = `Mission ${missionId} complete`;
@@ -234,7 +237,24 @@ function finishMission(missionId, message) {
   showToast(message);
 }
 
-crewTaskButton?.addEventListener('click', () => {\n  crewState = assignCrewTask(crewState, 'adrian', 'survey-kepler-landing-zone');\n  if (systemsStatus) systemsStatus.textContent = `ADRIAN ASSIGNED · CREDITS ${inventory.credits}`;\n  showToast('ADRIAN: Survey assignment accepted.');\n});\n\ntradeButton?.addEventListener('click', () => {\n  const result = trade(inventory, 'alloy', 1, 'buy');\n  if (!result.ok) { showToast('TRADE DENIED: Complete a mission to earn credits first.'); return; }\n  inventory = result.inventory;\n  saveState.inventory = inventory;\n  saveState.resources.credits = inventory.credits;\n  writeSave(saveState);\n  if (systemsStatus) systemsStatus.textContent = `CREDITS ${inventory.credits} · ALLOY ${inventory.items.alloy}`;\n  showToast('TRADE COMPLETE: 1 structural alloy added to NOVA-01 inventory.');\n});\n\nfunction interactNearby() {
+crewTaskButton?.addEventListener('click', () => {
+  crewState = assignCrewTask(crewState, 'adrian', 'survey-kepler-landing-zone');
+  if (systemsStatus) systemsStatus.textContent = `ADRIAN ASSIGNED · CREDITS ${inventory.credits}`;
+  showToast('ADRIAN: Survey assignment accepted.');
+});
+
+tradeButton?.addEventListener('click', () => {
+  const result = trade(inventory, 'alloy', 1, 'buy');
+  if (!result.ok) { showToast('TRADE DENIED: Complete a mission to earn credits first.'); return; }
+  inventory = result.inventory;
+  saveState.inventory = inventory;
+  saveState.resources.credits = inventory.credits;
+  writeSave(saveState);
+  if (systemsStatus) systemsStatus.textContent = `CREDITS ${inventory.credits} · ALLOY ${inventory.items.alloy}`;
+  showToast('TRADE COMPLETE: 1 structural alloy added to NOVA-01 inventory.');
+});
+
+function interactNearby() {
   const beaconDistance = camera.position.distanceTo(beacon.position);
   const lifeformDistance = camera.position.distanceTo(lifeform.position);
   const archiveDistance = camera.position.distanceTo(archiveMarker.position);
@@ -320,7 +340,8 @@ function animate() {
     saveAccumulator += dt;
     if (saveAccumulator >= 15) {
       saveAccumulator = 0;
-      saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };\n      saveState.inventory = inventory;
+      saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
+      saveState.inventory = inventory;
       writeSave(saveState);
     }
     camera.rotation.order = 'YXZ';
@@ -351,6 +372,7 @@ addEventListener('resize', () => {
 });
 
 addEventListener('beforeunload', () => {
-  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen };
+  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
+  saveState.inventory = inventory;
   writeSave(saveState);
 });
