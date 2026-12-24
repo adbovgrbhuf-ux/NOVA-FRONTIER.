@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+import './style.css';
+
+const mount = document.querySelector('#scene');
+const startScreen = document.querySelector('#start-screen');
+const startButton = document.querySelector('#start-button');
+const objective = document.querySelector('#objective');
+const hint = document.querySelector('#hint');
+const toast = document.querySelector('#toast');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x879aa5);
+scene.fog = new THREE.FogExp2(0x879aa5, 0.0018);
+
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1400);
+camera.position.set(0, 3, 12);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+mount.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
+const sun = new THREE.DirectionalLight(0xffe4c2, 3.2);
+sun.position.set(-90, 140, 70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ color: 0x777d78, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x59666b, roughness: 1 });
+for (let i = 0; i < 34; i++) {
+  const h = 12 + Math.random() * 35;
+  const mesh = new THREE.Mesh(new THREE.ConeGeometry(12 + Math.random() * 18, h, 5), ridgeMat);
+  mesh.position.set((Math.random() - .5) * 420, h / 2 - 3, -90 - Math.random() * 230);
+  mesh.rotation.y = Math.random() * Math.PI;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+const planet = new THREE.Mesh(new THREE.SphereGeometry(28, 48, 48), new THREE.MeshStandardMaterial({ color: 0x9c9b91, roughness: 1 }));
+planet.position.set(105, 70, -250);
+scene.add(planet);
+
+const starPositions = [];
+for (let i = 0; i < 1800; i++) starPositions.push((Math.random() - .5) * 900, 40 + Math.random() * 360, -120 - Math.random() * 650);
+const starsGeo = new THREE.BufferGeometry();
+starsGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: 0xd9efff, size: 1.1 })));
+
+const beacon = new THREE.Group();
+beacon.position.set(0, 0, -24);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.8, 3, 8), new THREE.MeshStandardMaterial({ color: 0x303d46, metalness: .7, roughness: .35 }));
+base.position.y = 1.5;
+base.castShadow = true;
+beacon.add(base);
+const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 1), new THREE.MeshStandardMaterial({ color: 0x38dfff, emissive: 0x087b9d, emissiveIntensity: 2.2, metalness: .4, roughness: .2 }));
+core.position.y = 4;
+beacon.add(core);
+const beam = new THREE.PointLight(0x39dfff, 22, 30);
+beam.position.y = 5;
+beacon.add(beam);
+scene.add(beacon);
+
+const keys = {};
+let yaw = 0, pitch = 0, started = false, inspected = false;
+const velocity = new THREE.Vector3();
+const direction = new THREE.Vector3();
+const clock = new THREE.Clock();
+
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE' && started) inspectBeacon();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+renderer.domElement.addEventListener('click', () => {
+  if (started && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.();
+});
+addEventListener('mousemove', e => {
+  if (!started || document.pointerLockElement !== renderer.domElement) return;
+  yaw -= e.movementX * .002;
+  pitch -= e.movementY * .002;
+  pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
+});
+startButton.addEventListener('click', () => {
+  started = true;
+  startScreen.style.display = 'none';
+  renderer.domElement.requestPointerLock?.();
+  hint.textContent = 'Press E when near the signal beacon';
+});
+function inspectBeacon() {
+  if (inspected) return;
+  if (camera.position.distanceTo(beacon.position) > 9) {
+    showToast('SIGNAL BEACON OUT OF RANGE');
+    return;
+  }
+  inspected = true;
+  objective.textContent = 'Signal data recovered';
+  hint.textContent = 'Prototype objective complete';
+  showToast('NOVA AI: Unknown signal pattern recorded.');
+}
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), .05);
+  core.rotation.y += dt * .8;
+  core.rotation.x += dt * .25;
+  beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
+  if (started) {
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+    direction.set(0, 0, 0);
+    if (keys.KeyW) direction.z -= 1;
+    if (keys.KeyS) direction.z += 1;
+    if (keys.KeyA) direction.x -= 1;
+    if (keys.KeyD) direction.x += 1;
+    direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    const speed = keys.ShiftLeft ? 15 : 8;
+    velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
+    camera.position.addScaledVector(velocity, dt);
+    camera.position.y = 3;
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -180, 180);
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -280, 80);
+  }
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+});
