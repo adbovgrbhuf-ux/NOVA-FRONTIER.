@@ -321,3 +321,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Visible resource deposit markers now reflect the saved discovery journal: an uncollected alloy, crystal, or ancient-trace marker remains visible, while a deposit disappears from the surface after its first successful recovery.
 - The state is restored from the local save when the planetary world is initialized and refreshed immediately after a successful rover scan.
 - Scanner range, rewards, inventory, and one-time discovery rules are unchanged. This is a presentation-state improvement; physical mining and Android device validation remain outstanding.
+
+
+## Planetary deposit recovery progress HUD — 2026-12-25
+- Added a per-planet recovery counter to the Survey Rover ground-scanner panel, showing recovered deposits against the total authored scanner nodes on the active world.
+- The counter is derived from the same scanner node catalog and the saved discovery-entry IDs used by one-time resource recovery, so it updates immediately after a successful scan and restores after loading a local save.
+- The readout remains visible in the rover scanner panel while driving; it does not change scanner range, resource rewards, or discovery rules.
