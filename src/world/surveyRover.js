@@ -178,7 +178,7 @@ export function createSurveyRover(scene) {
   const wheels = [];
   const wheelAnchors = [];
   for (const x of [-1.95, 1.95]) {
-    for (const z of [-1.65, 1.65]) {
+    for (const z of [-1.85, 0, 1.85]) {
       const steeringPivot = new THREE.Group();
       steeringPivot.position.set(x, 0, z);
       rover.add(steeringPivot);
@@ -261,10 +261,12 @@ export function createSurveyRover(scene) {
       });
 
       const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-      const left = (samples[0] + samples[1]) * 0.5;
-      const right = (samples[2] + samples[3]) * 0.5;
-      const front = (samples[1] + samples[3]) * 0.5;
-      const rear = (samples[0] + samples[2]) * 0.5;
+      const left = samples.slice(0, 3).reduce((sum, value) => sum + value, 0) / 3;
+      const right = samples.slice(3, 6).reduce((sum, value) => sum + value, 0) / 3;
+      const frontSamples = samples.filter((value, index) => wheelAnchors[index].z > 0);
+      const rearSamples = samples.filter((value, index) => wheelAnchors[index].z < 0);
+      const front = frontSamples.reduce((sum, value) => sum + value, 0) / frontSamples.length;
+      const rear = rearSamples.reduce((sum, value) => sum + value, 0) / rearSamples.length;
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
 
       rover.position.y = average + bounce;
