@@ -15,6 +15,7 @@ export function createShipInterior(scene) {
 
   let surveyRover = null;
   const animatedEngineParts = [];
+  const animatedHangarParts = [];
 
   function makeRoom(id, label, accentColor, details = 4) {
     const group = new THREE.Group();
@@ -122,6 +123,34 @@ export function createShipInterior(scene) {
       const canopy = new THREE.Mesh(new THREE.BoxGeometry(2,1.1,1.8),accent);
       canopy.position.y=1;
       vehicle.add(body,canopy); vehicle.position.set(0,1.2,1); group.add(vehicle);
+      // Overhead service gantry with a slowly traversing maintenance trolley.
+      const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 18), sharedTrim);
+      gantryRail.position.set(0, 7.35, -1.5);
+      group.add(gantryRail);
+      for (const x of [-0.48, 0.48]) {
+        const railEdge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 18), accent);
+        railEdge.position.set(x, 7.55, -1.5);
+        group.add(railEdge);
+      }
+      const trolley = new THREE.Group();
+      trolley.position.set(0, 7.0, -1.5);
+      const trolleyBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.48, 1.7), sharedTrim);
+      trolley.add(trolleyBody);
+      for (const x of [-0.72, 0.72]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 12), accent);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, 0.28, 0);
+        trolley.add(wheel);
+      }
+      const hoistCable = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.8, 8), sharedTrim);
+      hoistCable.position.y = -1.62;
+      trolley.add(hoistCable);
+      const hoistHook = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 8, 18, Math.PI * 1.55), accent);
+      hoistHook.rotation.z = Math.PI;
+      hoistHook.position.set(0, -3.05, 0);
+      trolley.add(hoistHook);
+      group.add(trolley);
+      animatedHangarParts.push({ trolley, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -235,6 +264,12 @@ export function createShipInterior(scene) {
           part.bead.position.copy(part.curve.getPoint(flow));
           const pulse = 0.82 + Math.sin(elapsed * 5 + part.phase * 8) * 0.18;
           part.bead.scale.setScalar(pulse);
+        }
+      }
+      for (const part of animatedHangarParts) {
+        if (part.trolley) {
+          part.trolley.position.x = Math.sin(elapsed * 0.24 + part.phase) * 2.4;
+          part.trolley.rotation.z = Math.sin(elapsed * 0.24 + part.phase) * 0.025;
         }
       }
     }
