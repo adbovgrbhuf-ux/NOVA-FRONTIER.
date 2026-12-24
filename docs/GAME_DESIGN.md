@@ -227,3 +227,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Added paired forward spotlights that activate during rover control and rear brake lamps that brighten while braking.
 - Motor temperature is a lightweight gameplay estimate that rises under acceleration/boost and cools while stopped or braking; it is not a measured thermal simulation.
 - Dashboard visibility follows rover driving mode and is laid out for the landscape HUD. Device readability and physical Android lighting/performance checks remain outstanding.
+
+## Survey Rover battery and hangar charging — 2026-12-25
+- Added a persistent rover battery level, saved with the vehicle state and restored on the next session.
+- Battery consumption increases under boost, is lower during ordinary travel, and continues at a small rate while the active rover systems are on.
+- The live instrument panel now reports rover battery rather than ship power, and the speed unit is explicitly km/h.
+- When the rover is deployed and the commander is inside the NOVA-01 hangar, the battery recharges gradually. An empty battery prevents further powered driving and displays a return-to-hangar warning.
+- This is a lightweight gameplay resource model; it is not an electrical engineering or battery-temperature simulation.
