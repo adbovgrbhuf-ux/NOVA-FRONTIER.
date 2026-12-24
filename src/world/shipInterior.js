@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadRealModel, fitModelToSize } from './realAssetLoader.js';
 
 const ROOM_INFO = {
   bridge: { label: 'COMMAND BRIDGE', accent: 0x45dafa },
@@ -57,6 +58,23 @@ export function createShipInterior(scene) {
       const canopy = new THREE.Mesh(new THREE.BoxGeometry(2,1.1,1.8),accent);
       canopy.position.y=1;
       vehicle.add(body,canopy); vehicle.position.set(0,1.2,1); group.add(vehicle);
+      // Load the bundled NASA Opportunity rover in the hangar; retain the
+      // lightweight placeholder if the offline asset cannot be decoded.
+      loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
+        fitModelToSize(model, 5.4);
+        model.name = 'NASA Mars Exploration Rover Opportunity - Hangar Display';
+        model.traverse(object => {
+          if (!object.isMesh) return;
+          object.castShadow = true;
+          object.receiveShadow = true;
+        });
+        vehicle.add(model);
+        body.visible = false;
+        canopy.visible = false;
+        vehicle.userData.realRoverLoaded = true;
+      }).catch(error => {
+        console.warn('Hangar rover asset unavailable; using the procedural display.', error);
+      });
     } else if(id === 'quarters'){
       for(let i=0;i<3;i++){
         const bunk = new THREE.Mesh(new THREE.BoxGeometry(3.8,1.1,1.8),sharedTrim);
