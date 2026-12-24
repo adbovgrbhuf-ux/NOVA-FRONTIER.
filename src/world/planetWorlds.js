@@ -1,0 +1,71 @@
+import * as THREE from 'three';
+
+const PALETTES = {
+  'vesper-9': { ground: 0x49372f, rock: 0x684338, glow: 0xff6b32, fog: 0x6b4638 },
+  nacre: { ground: 0x315967, rock: 0x668b95, glow: 0x5ddcff, fog: 0x526b78 },
+  orison: { ground: 0x9db8c8, rock: 0xd5e7ef, glow: 0x8be7ff, fog: 0x9db8c9 }
+};
+
+function seeded(index, scale=1) {
+  const value = Math.sin(index * 127.1 + 311.7) * 43758.5453;
+  return (value - Math.floor(value)) * scale;
+}
+
+export function createPlanetWorlds(scene) {
+  const worlds = {};
+  for (const id of Object.keys(PALETTES)) {
+    const p = PALETTES[id];
+    const group = new THREE.Group();
+    group.name = id + ' surface biome';
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(1000,1000,48,48),
+      new THREE.MeshStandardMaterial({ color:p.ground, roughness:id==='nacre'?.32:.96, metalness:id==='nacre'?.12:0 })
+    );
+    ground.rotation.x = -Math.PI/2;
+    ground.position.y = -.12;
+    ground.receiveShadow = true;
+    group.add(ground);
+
+    for(let i=0;i<54;i++){
+      const radius=1.5+seeded(i+3,5.5);
+      let mesh;
+      if(id==='orison') mesh=new THREE.Mesh(new THREE.ConeGeometry(radius,5+seeded(i+80,12),5),new THREE.MeshStandardMaterial({color:p.rock,roughness:.82}));
+      else if(id==='nacre') mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,1),new THREE.MeshStandardMaterial({color:i%3===0?0x8cb5bd:p.rock,roughness:.5}));
+      else mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,0),new THREE.MeshStandardMaterial({color:p.rock,roughness:.95}));
+      const angle=seeded(i+200)*Math.PI*2, distance=18+seeded(i+400)*135;
+      mesh.position.set(Math.cos(angle)*distance,radius*.35,Math.sin(angle)*distance-42);
+      mesh.rotation.set(seeded(i+500)*2,seeded(i+600)*3,seeded(i+700)*2);
+      mesh.scale.y=id==='orison'?1.8:.55+seeded(i+800);
+      mesh.castShadow=true; mesh.receiveShadow=true; group.add(mesh);
+    }
+
+    if(id==='vesper-9'){
+      for(let i=0;i<7;i++){
+        const vent=new THREE.Mesh(new THREE.ConeGeometry(2.8,5+i%3,7),new THREE.MeshStandardMaterial({color:0x292321,roughness:1}));
+        vent.position.set(-34+i*11,2.2,-72-(i%2)*12); group.add(vent);
+        const lava=new THREE.Mesh(new THREE.CircleGeometry(.9,16),new THREE.MeshBasicMaterial({color:p.glow}));
+        lava.rotation.x=-Math.PI/2; lava.position.set(vent.position.x,4.1,vent.position.z); group.add(lava);
+        const light=new THREE.PointLight(p.glow,1.4,18);light.position.copy(lava.position);group.add(light);
+      }
+    } else if(id==='nacre'){
+      const water=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshPhysicalMaterial({color:0x287c9a,roughness:.2,metalness:.08,transparent:true,opacity:.48,clearcoat:.8}));
+      water.rotation.x=-Math.PI/2;water.position.y=.08;group.add(water);
+      for(let i=0;i<8;i++){
+        const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
+        ice.position.set(-55+i*15,2.5,-90-seeded(i+950,35));group.add(ice);
+      }
+    } else {
+      for(let i=0;i<18;i++){
+        const shard=new THREE.Mesh(new THREE.ConeGeometry(1.2+seeded(i+1000,2),6+seeded(i+1100,12),5),new THREE.MeshStandardMaterial({color:0xe3f5fb,roughness:.25,metalness:.08}));
+        shard.position.set(-65+seeded(i+1200,130),2.8,-35-seeded(i+1300,130));shard.rotation.z=(seeded(i+1400)-.5)*.25;group.add(shard);
+      }
+      const moonGlow=new THREE.PointLight(0xb4dfff,1.2,220);moonGlow.position.set(20,40,-90);group.add(moonGlow);
+    }
+    group.visible=false;
+    scene.add(group); worlds[id]=group;
+  }
+  return {
+    setActive(id){ for(const [key,group] of Object.entries(worlds)) group.visible=key===id; },
+    get(id){ return worlds[id] ?? null; }
+  };
+}
