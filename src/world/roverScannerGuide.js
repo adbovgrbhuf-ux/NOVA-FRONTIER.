@@ -10,12 +10,10 @@ export function createRoverScannerGuide(scene) {
   const beamGeometry = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(), new THREE.Vector3(0, 1, 0)
   ]);
-  const beamMaterial = new THREE.LineDashedMaterial({
-    color: 0x70f4d0, dashSize: 1.2, gapSize: 0.65,
-    transparent: true, opacity: 0.72, depthWrite: false
+  const beamMaterial = new THREE.LineBasicMaterial({
+    color: 0x70f4d0, transparent: true, opacity: 0.72, depthWrite: false
   });
   const beam = new THREE.Line(beamGeometry, beamMaterial);
-  beam.computeLineDistances();
   group.add(beam);
 
   const ringMaterial = new THREE.MeshBasicMaterial({
@@ -53,7 +51,6 @@ export function createRoverScannerGuide(scene) {
       const start = new THREE.Vector3(roverPosition.x, roverPosition.y + 1.25, roverPosition.z);
       const end = new THREE.Vector3(signal.x, targetY + 0.35, signal.z);
       beam.geometry.setFromPoints([start, end]);
-      beam.computeLineDistances();
       ring.position.set(signal.x, targetY + 0.12, signal.z);
       const pulse = 0.92 + (0.5 + 0.5 * Math.sin(elapsed * 3.2)) * 0.18;
       ring.scale.setScalar(pulse);
