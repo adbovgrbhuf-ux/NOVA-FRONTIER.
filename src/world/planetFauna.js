@@ -96,7 +96,11 @@ export function createPlanetFauna(scene){
         const baseHeight=definition.kind==='drifter'?1.1:.25;
         const targetHeight=baseHeight+Math.sin(t*2.1)*.18+(definition.kind==='drifter'?Math.sin(t*2)*.55:0)+alert*(definition.kind==='drifter'?1.4:.18);
         object.position.y=THREE.MathUtils.damp(object.position.y,targetHeight,2.2,delta);
-        const heading=Math.atan2(targetX-object.position.x,targetZ-object.position.z);
+        const heading=distance<15
+          ? Math.atan2(targetX-object.position.x,targetZ-object.position.z)
+          : distance<24
+            ? Math.atan2(observerPosition.x-object.position.x,observerPosition.z-object.position.z)
+            : Math.atan2(targetX-object.position.x,targetZ-object.position.z);
         object.rotation.y=THREE.MathUtils.damp(object.rotation.y,heading,2.4,delta);
         object.rotation.z=definition.kind==='drifter'?Math.sin(t*1.7)*.16:Math.sin(t)*.07;
         object.traverse(part=>{
