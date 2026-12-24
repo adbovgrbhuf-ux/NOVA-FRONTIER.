@@ -48,6 +48,11 @@
       </aside>
       <div class="reticle" aria-hidden="true">+</div>
       <aside class="rover-drive-panel"><button id="rover-drive-button" type="button" hidden>DRIVE SURVEY ROVER</button><small id="rover-drive-status">ROVER DOCKED</small></aside>
+      <aside id="ground-scanner-alert" class="ground-scanner-alert" hidden aria-live="polite">
+        <strong>GROUND SCANNER</strong>
+        <span id="ground-scanner-name">SEARCHING PLANETARY SURFACE</span>
+        <small id="ground-scanner-status">NO SIGNAL · DRIVE TO EXPLORE</small>
+      </aside>
       <aside id="rover-dashboard" class="rover-dashboard" hidden aria-live="polite">
         <div class="rover-dashboard-heading"><strong>NOVA ROVER SYSTEMS</strong><span id="rover-light-status">LIGHTS ACTIVE</span></div>
         <div class="rover-readouts">
@@ -62,7 +67,7 @@
           <button type="button" data-move="KeyW" aria-label="Move forward">▲</button>
           <div><button type="button" data-move="KeyA" aria-label="Move left">◀</button><button type="button" data-move="KeyS" aria-label="Move backward">▼</button><button type="button" data-move="KeyD" aria-label="Move right">▶</button></div>
         </div>
-        <div class="touch-actions"><button type="button" id="rover-brake" data-move="Space" hidden>BRAKE</button><button type="button" id="touch-interact" class="touch-interact">INTERACT</button></div>
+        <div class="touch-actions"><button type="button" id="rover-brake" data-move="Space" hidden>BRAKE</button><button type="button" id="rover-scan" hidden>SCAN</button><button type="button" id="touch-interact" class="touch-interact">INTERACT</button></div>
       </nav>
       <div id="start-screen" class="start-screen">
         <div class="start-panel">
