@@ -81,3 +81,13 @@ These are foundations and initial playable interface systems, not a completed fu
 - Android landscape install preference, fullscreen/landscape request after the start gesture, and a portrait rotation notice.
 - Expanded Kepler landing zone with scattered rock formations, ruined pillars, and a large ancient arch.
 - Live suit oxygen and power readouts with gradual resource consumption, low-resource warning, and periodic offline save.
+
+## Exploration systems foundation — 2026-12-24
+- Added a planetary landing-zone environment with rock fields, ruined pillars, and an ancient arch.
+- Added a planet environment model with gravity, temperature, weather type, wind, visibility, and a time-varying weather state helper.
+- Added a xenobiology discovery catalog and scan-state functions for several possible lifeform discoveries.
+- Added a reusable ancient gate puzzle state machine with sequence validation and attempt tracking.
+- Integrated suit oxygen and power drain into the live HUD and periodic local save.
+- Added Android landscape manifest metadata and runtime fullscreen/orientation-lock requests, with a portrait rotation notice fallback.
+
+These new data/system modules are foundations. The alien catalog and gate puzzle logic still need in-world scan targets, puzzle interfaces, animations, audio, and mission integration. Weather and gravity profiles still need to be connected to each planet's full gameplay scene and movement physics.
