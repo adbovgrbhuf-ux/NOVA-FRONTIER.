@@ -9,6 +9,7 @@ import { createLandingZone } from './world/landingZone.js';
 import { createPlanetWorlds } from './world/planetWorlds.js';
 import { createPlanetSites } from './world/planetSites.js';
 import { createOrisonCave } from './world/orisonCave.js';
+import { createVesperResearchRelay } from './world/vesperResearchRelay.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
@@ -185,6 +186,7 @@ const landingZone = createLandingZone(scene);
 const planetWorlds = createPlanetWorlds(scene);
 const planetSites = createPlanetSites(scene);
 const orisonCave = createOrisonCave(scene);
+const vesperResearchRelay = createVesperResearchRelay(scene);
 planetWorlds.setActive(navigation.currentPlanet);
 planetSites.setActive(navigation.currentPlanet);
 const keplerObjects = [ground, ridgeGroup, beacon, lifeform, archiveMarker, landingZone];
@@ -192,6 +194,7 @@ for (const object of keplerObjects) object.visible = navigation.currentPlanet ==
 
 const keys = {};
 let inOrisonCave = false;
+let inVesperRelay = false;
 let cavePuzzle = createGatePuzzle([1, 2, 0]);
 let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
 const velocity = new THREE.Vector3();
@@ -379,7 +382,7 @@ function setRoverDriving(enabled) {
 }
 roverDriveButton?.addEventListener('click', () => setRoverDriving(!roverDriving));
 addEventListener('keydown', event => {
-  if (event.code === 'KeyB' && started && dialogueBox.hidden && !inOrisonCave) setBridgeMode(!inBridge);
+  if (event.code === 'KeyB' && started && dialogueBox.hidden && !inOrisonCave && !inVesperRelay) setBridgeMode(!inBridge);
 });
 routeButtons.forEach(button => button.addEventListener('click', () => {
   const result = plotRoute(navigation, button.dataset.destination, shipState.fuel);
@@ -454,6 +457,59 @@ tradeButton?.addEventListener('click', () => {
   showToast('TRADE COMPLETE: 1 structural alloy added to NOVA-01 inventory.');
 });
 
+function enterVesperRelay() {
+  if (navigation.currentPlanet !== 'vesper-9' || inVesperRelay || inOrisonCave || inBridge || roverDriving) return;
+  inVesperRelay = true;
+  planetWorlds.setActive('__none__');
+  planetSites.setActive('__none__');
+  for (const object of keplerObjects) object.visible = false;
+  ground.visible = false;
+  planet.visible = false;
+  vesperResearchRelay.setVisible(true);
+  camera.position.set(0, 3, 10);
+  yaw = 0; pitch = 0;
+  objective.textContent = 'Investigate the abandoned Vesper-9 research relay';
+  hint.textContent = 'Inspect the three research terminals · E / INTERACT · exit through the entrance';
+  showToast('NOVA AI: Relay interior powered. Three archived research records detected.');
+}
+
+function leaveVesperRelay() {
+  inVesperRelay = false;
+  vesperResearchRelay.setVisible(false);
+  planetWorlds.setActive(navigation.currentPlanet);
+  planetSites.setActive(navigation.currentPlanet);
+  ground.visible = false;
+  planet.visible = true;
+  camera.position.set(-18, 3, -50);
+  yaw = 0; pitch = 0;
+  objective.textContent = 'Survey the Vesper-9 research relay';
+  hint.textContent = 'Planetary surface exploration resumed';
+  showToast('NOVA AI: Returned to the Vesper-9 surface.');
+}
+
+function inspectVesperRelayRecord() {
+  const records = vesperResearchRelay.getRecords();
+  const nearby = records
+    .map(record => ({...record, distance: camera.position.distanceTo(record.position)}))
+    .filter(record => record.distance < 6)
+    .sort((a,b) => a.distance-b.distance)[0];
+  if (!nearby) {
+    showToast('NOVA AI: Move closer to a highlighted research terminal.');
+    return;
+  }
+  if (saveState.discoveredEntries.includes(nearby.id)) {
+    showToast(`ARCHIVE: ${nearby.title} is already stored in the mission journal.`);
+    return;
+  }
+  saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, nearby.id])];
+  saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 1;
+  inventory.credits += 10;
+  saveState.resources.credits = inventory.credits;
+  persistShipState();
+  renderCampaignPanel(campaignPanel, saveState, language);
+  showToast(nearby.text + ' · RESEARCH +1 · CREDITS +10');
+}
+
 function enterOrisonCave() {
   if (navigation.currentPlanet !== 'orison' || inOrisonCave || inBridge || roverDriving) return;
   inOrisonCave = true;
@@ -485,6 +541,11 @@ function leaveOrisonCave() {
 }
 
 function interactNearby() {
+  if (inVesperRelay) {
+    if (camera.position.distanceTo(vesperResearchRelay.getExitPosition()) < 7) { leaveVesperRelay(); return; }
+    inspectVesperRelayRecord();
+    return;
+  }
   if (inOrisonCave) {
     if (camera.position.distanceTo(orisonCave.getExitPosition()) < 7) { leaveOrisonCave(); return; }
     if (camera.position.distanceTo(orisonCave.getPuzzlePosition()) < 7) {
@@ -530,6 +591,10 @@ function interactNearby() {
   if (activeSite) {
     if (activeSite.id === 'orison-cave') {
       enterOrisonCave();
+      return;
+    }
+    if (activeSite.id === 'vesper-relay') {
+      enterVesperRelay();
       return;
     }
     if (saveState.discoveredEntries.includes(activeSite.discovery)) {
