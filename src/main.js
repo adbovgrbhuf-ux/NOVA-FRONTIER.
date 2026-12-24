@@ -914,6 +914,7 @@ function animate() {
   core.rotation.y += dt * .8;
   core.rotation.x += dt * .25;
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
+  planetWorlds.update(dt, worldElapsed);
   planetFauna.update(dt, worldElapsed, camera.position);
   const scannerBlocked = inBridge || inOrisonCave || inVesperRelay || inNacreObservatory;
   const faunaContact = started && !scannerBlocked ? planetFauna.getNearby(camera.position, 22) : null;
