@@ -243,3 +243,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - First-time recovery records the node in the local discovery journal. Alloy and crystal deposits add one matching existing inventory item; ancient traces add two research-data points. Each recovery also grants its configured credits and cannot be claimed twice.
 - Scanner signals are limited to the current planet and are hidden when the commander leaves rover control. The system reuses the existing inventory, credits, research-data, and local-save structures.
 - This is a lightweight proximity-based discovery prototype. Signal nodes are authored gameplay points rather than a geologically simulated resource field; direction is approximate, and physical Android touch/performance testing remains outstanding.
+
+
+## Survey Rover resource extraction feedback — 2026-12-25
+- Successful recovery of an undiscovered ground-scanner deposit now creates a short 3D extraction burst at the deposit location. The effect uses a pulsing ground ring, a glowing resource core, and rising fragments; its tint differs for alloy, crystal, and ancient-trace discoveries.
+- Added synthesized confirmation tones with distinct note patterns for alloy, crystal, and artifact recovery. Audio is created only after the player's scan interaction, using the browser Web Audio API; no external audio assets are required.
+- Effects self-expire and dispose their temporary geometries and materials to limit accumulated scene resources.
+- This is a visual/audio feedback prototype rather than a full drilling animation or persistent physical deposit model. It still requires runtime and Android device testing.
