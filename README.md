@@ -37,3 +37,11 @@ The Android interface is designed for landscape play. The app includes an instal
 
 
 The current prototype includes a 3D NOVA-01 command bridge, fuel-aware route plotting, jump initiation, and saved planet selection. Destination jumps currently switch environment profiles on the shared prototype terrain; unique destination worlds are still being built.
+
+
+## NOVA-01 ship deck services
+- Engine Room console: consumes 1 Structural Alloy from the shared inventory to restore 25% ship power.
+- Crew Quarters console: replenishes 20% suit oxygen and 5% ship power while docked inside the ship.
+- Vehicle Hangar console: deploys or recalls the Survey Rover and persists its deployed state in the local save.
+- Ship interior resource simulation uses sealed-ship oxygen consumption and room-specific power loads; exterior exploration uses the unsealed oxygen rate.
+- Android layout remains landscape-first. These are prototype systems and have not yet been validated on physical Android hardware.
