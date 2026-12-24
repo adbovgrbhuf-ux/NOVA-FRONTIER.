@@ -11,6 +11,7 @@ import { createPlanetSites } from './world/planetSites.js';
 import { createOrisonCave } from './world/orisonCave.js';
 import { createVesperResearchRelay } from './world/vesperResearchRelay.js';
 import { createNacreObservatory } from './world/nacreObservatory.js';
+import { createPlanetFauna } from './world/planetFauna.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
@@ -59,7 +60,7 @@ let saveState = loadSave();
 let shipState = createShipState(saveState.resources);
 let saveAccumulator = 0;
 let lowResourceAlerted = false;
-let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item }));
+let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item, scanStatus: saveState.discoveredEntries.includes(item.id) ? 'scanned' : 'unknown' }));
 let gatePuzzle = createGatePuzzle([2, 0, 1]);
 let worldElapsed = 0;
 let currentWeather;
@@ -175,6 +176,7 @@ core.position.y = 4;
 beacon.add(core);
 const lifeform = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 16), new THREE.MeshStandardMaterial({ color: 0x9cffd5, emissive: 0x1d805a, emissiveIntensity: 1.4, roughness: .3 }));
 lifeform.position.set(8, 0.8, -34);
+lifeform.visible = false;
 scene.add(lifeform);
 const archiveMarker = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 0.35), new THREE.MeshStandardMaterial({ color: 0x9b7848, metalness: .45, roughness: .5, emissive: 0x3b2408 }));
 archiveMarker.position.set(24, 1.2, -75);
@@ -189,9 +191,11 @@ const planetSites = createPlanetSites(scene);
 const orisonCave = createOrisonCave(scene);
 const vesperResearchRelay = createVesperResearchRelay(scene);
 const nacreObservatory = createNacreObservatory(scene);
+const planetFauna = createPlanetFauna(scene);
+planetFauna.setActive(navigation.currentPlanet);
 planetWorlds.setActive(navigation.currentPlanet);
 planetSites.setActive(navigation.currentPlanet);
-const keplerObjects = [ground, ridgeGroup, beacon, lifeform, archiveMarker, landingZone];
+const keplerObjects = [ground, ridgeGroup, beacon, archiveMarker, landingZone];
 for (const object of keplerObjects) object.visible = navigation.currentPlanet === 'kepler-outpost';
 
 const keys = {};
@@ -413,6 +417,7 @@ jumpButton?.addEventListener('click', () => {
   planet.material.color.set(palette.planet);
   planetWorlds.setActive(navigation.currentPlanet);
   planetSites.setActive(navigation.currentPlanet);
+  planetFauna.setActive(navigation.currentPlanet);
   orisonCave.setVisible(false);
   inOrisonCave = false;
   vesperResearchRelay.setVisible(false);
@@ -469,6 +474,7 @@ function enterNacreObservatory() {
   inNacreObservatory = true;
   planetWorlds.setActive('__none__');
   planetSites.setActive('__none__');
+  planetFauna.setActive('__none__');
   for (const object of keplerObjects) object.visible = false;
   ground.visible = false;
   planet.visible = false;
@@ -485,6 +491,7 @@ function leaveNacreObservatory() {
   nacreObservatory.setVisible(false);
   planetWorlds.setActive(navigation.currentPlanet);
   planetSites.setActive(navigation.currentPlanet);
+  planetFauna.setActive(navigation.currentPlanet);
   ground.visible = false;
   planet.visible = true;
   camera.position.set(22, 3, -50);
@@ -620,7 +627,6 @@ function interactNearby() {
     return;
   }
   const beaconDistance = camera.position.distanceTo(beacon.position);
-  const lifeformDistance = camera.position.distanceTo(lifeform.position);
   const archiveDistance = camera.position.distanceTo(archiveMarker.position);
   if (beaconDistance < 10) {
     if (!inspected) {
@@ -632,13 +638,22 @@ function interactNearby() {
     else showToast('NOVA AI: Signal data is already stored in the ship archive.');
     return;
   }
-  if (lifeformDistance < 8) {
-    const result = scanLifeform(lifeformCatalog, 'silica-crawler');
+  const nearbyFauna = planetFauna.getNearby(camera.position, 10);
+  if (nearbyFauna) {
+    if (saveState.discoveredEntries.includes(nearbyFauna.id)) {
+      showToast(`XENOBIOLOGY: ${nearbyFauna.name} is already catalogued.`);
+      return;
+    }
+    const result = scanLifeform(lifeformCatalog, nearbyFauna.id);
     if (result.ok) {
       lifeformCatalog = result.catalog;
       saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, result.entry.id])];
-      writeSave(saveState);
-      showToast('ELENA: Unknown microfauna scan stored in the xenobiology catalog.');
+      saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 1;
+      inventory.credits += 10;
+      saveState.resources.credits = inventory.credits;
+      persistShipState();
+      renderCampaignPanel(campaignPanel, saveState, language);
+      showToast(`ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
     }
     return;
   }
@@ -736,8 +751,7 @@ function animate() {
   core.rotation.y += dt * .8;
   core.rotation.x += dt * .25;
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
-  lifeform.position.y = 0.8 + Math.sin(clock.elapsedTime * 2.2) * 0.18;
-  lifeform.rotation.y += dt * 0.6;
+  planetFauna.update(dt, worldElapsed);
   if (started && dialogueBox.hidden) {
     const roomPowerLoad = activeShipRoom === 'quarters' ? 0.05 : activeShipRoom === 'engine' ? 0.18 : 0.12;
     shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge || roverDriving, powerLoad: roverDriving ? 0.2 : roomPowerLoad });
