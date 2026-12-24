@@ -39,6 +39,25 @@ export function createShipBridge(scene) {
   consoleScreen.position.set(0, 1.75, -4.5);
   bridge.add(consoleScreen);
 
+  // Physical command keys and status indicators around the central navigation display.
+  const keyMaterials = [
+    new THREE.MeshStandardMaterial({ color: 0x163b4a, emissive: 0x087b9d, emissiveIntensity: 0.9, metalness: 0.55, roughness: 0.3 }),
+    new THREE.MeshStandardMaterial({ color: 0x4a3218, emissive: 0x9b5b12, emissiveIntensity: 0.8, metalness: 0.45, roughness: 0.35 }),
+    new THREE.MeshStandardMaterial({ color: 0x183b2c, emissive: 0x087b43, emissiveIntensity: 0.8, metalness: 0.45, roughness: 0.35 })
+  ];
+  for (let i = 0; i < 10; i++) {
+    const key = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.1, 0.34), keyMaterials[i % keyMaterials.length]);
+    key.position.set(-2.7 + i * 0.6, 1.76, -3.02);
+    bridge.add(key);
+  }
+  for (let side = -1; side <= 1; side += 2) {
+    for (let i = 0; i < 3; i++) {
+      const status = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), keyMaterials[(i + (side > 0 ? 1 : 0)) % keyMaterials.length]);
+      status.position.set(side * (3.35 + i * 0.22), 1.79, -5.75);
+      bridge.add(status);
+    }
+  }
+
   for (let i = 0; i < 5; i++) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.1, 0.45), hull);
     panel.position.set(-9 + i * 4.5, 2.3, -10.8);
