@@ -824,7 +824,6 @@ function animate() {
       writeSave(saveState);
     }
     camera.rotation.order = 'YXZ';
-    camera.rotation.y = yaw;
     camera.rotation.x = pitch;
     direction.set(0, 0, 0);
     if (keys.KeyW || keys.ArrowUp) direction.z -= 1;
@@ -840,15 +839,21 @@ function animate() {
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
       speed = forwardInput < 0 ? 5 : boost ? 18 : 11;
-      response = braking ? 1 - Math.exp(-13 * dt) : 1 - Math.exp(-(direction.lengthSq() > 0 ? 4.2 : 5.8) * dt);
+      const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1);
+      const steeringDirection = forwardInput < 0 ? -1 : 1;
+      if (!braking && lateralInput !== 0) {
+        yaw += lateralInput * 1.15 * steeringScale * steeringDirection * dt;
+      }
       if (braking) direction.set(0, 0, 0);
-      else if (forwardInput === 0 && lateralInput === 0) direction.set(0, 0, 0);
-      else direction.set(lateralInput, 0, -forwardInput).normalize();
+      else direction.set(0, 0, -forwardInput);
+      response = braking ? 1 - Math.exp(-15 * dt) : 1 - Math.exp(-(forwardInput !== 0 ? 4.2 : 2.6) * dt);
+      surveyRover.setSteering(lateralInput * 0.42);
     } else {
       speed = keys.ShiftLeft ? 15 : 8;
       response = 1 - Math.exp(-10 * dt);
     }
     direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    camera.rotation.y = yaw;
     velocity.lerp(direction.multiplyScalar(speed), response);
     const previousPosition = camera.position.clone();
     camera.position.addScaledVector(velocity, dt);
