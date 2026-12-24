@@ -27,3 +27,6 @@ This repository starts with a playable **prototype foundation** built with Vite 
 - Crew: Abdullah (Commander), Adrian (Pilot), Elena (Scientist), Sarah (Security), Marcus (Chief Engineer), Kareem (Researcher), Hassan (Operations), and NOVA AI.
 
 Planned systems are documented in [GAME_DESIGN.md](docs/GAME_DESIGN.md). Features listed as planned are not represented as completed implementation.
+
+## Current implementation
+The project currently contains a Three.js exploration prototype, the 10-mission / 6-chapter campaign data, crew roster, opening briefing dialogue in Arabic/English/Turkish, offline save foundation, campaign UI, initial planet catalog, ship resource and economy foundations, and Android touch controls. This is an in-progress prototype; see [the production roadmap](docs/GAME_DESIGN.md) for implemented and remaining systems.
