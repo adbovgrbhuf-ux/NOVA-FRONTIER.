@@ -1,0 +1,44 @@
+const SCAN_NODES = {
+  'kepler-outpost': [
+    { id: 'kepler-alloy-vein', kind: 'alloy', label: 'STRUCTURAL ALLOY DEPOSIT', x: 34, z: -48 },
+    { id: 'kepler-crystal-seam', kind: 'crystal', label: 'ENERGY CRYSTAL VEIN', x: -42, z: -112 },
+    { id: 'kepler-ancient-trace', kind: 'artifact', label: 'ANCIENT SIGNAL TRACE', x: 52, z: -96 }
+  ],
+  'vesper-9': [
+    { id: 'vesper-alloy-vein', kind: 'alloy', label: 'STRUCTURAL ALLOY DEPOSIT', x: 34, z: -30 },
+    { id: 'vesper-crystal-seam', kind: 'crystal', label: 'ENERGY CRYSTAL VEIN', x: -48, z: -108 },
+    { id: 'vesper-ancient-trace', kind: 'artifact', label: 'ANCIENT SIGNAL TRACE', x: 48, z: -142 }
+  ],
+  nacre: [
+    { id: 'nacre-alloy-vein', kind: 'alloy', label: 'STRUCTURAL ALLOY DEPOSIT', x: -44, z: -34 },
+    { id: 'nacre-crystal-seam', kind: 'crystal', label: 'ENERGY CRYSTAL VEIN', x: 48, z: -116 },
+    { id: 'nacre-ancient-trace', kind: 'artifact', label: 'ANCIENT SIGNAL TRACE', x: -58, z: -142 }
+  ],
+  orison: [
+    { id: 'orison-alloy-vein', kind: 'alloy', label: 'STRUCTURAL ALLOY DEPOSIT', x: 38, z: -32 },
+    { id: 'orison-crystal-seam', kind: 'crystal', label: 'ENERGY CRYSTAL VEIN', x: -44, z: -108 },
+    { id: 'orison-ancient-trace', kind: 'artifact', label: 'ANCIENT SIGNAL TRACE', x: 48, z: -142 }
+  ]
+};
+
+const DIRECTIONS = ['FRONT', 'FRONT RIGHT', 'RIGHT', 'BACK RIGHT', 'BACK', 'BACK LEFT', 'LEFT', 'FRONT LEFT'];
+
+export function getNearestGroundSignal(planetId, position, heading = 0, discoveredEntries = []) {
+  const discovered = new Set(discoveredEntries);
+  const candidates = (SCAN_NODES[planetId] ?? [])
+    .filter(node => !discovered.has(node.id))
+    .map(node => {
+      const dx = node.x - position.x;
+      const dz = node.z - position.z;
+      const distance = Math.hypot(dx, dz);
+      let relative = Math.atan2(dx, -dz) - heading;
+      relative = ((relative + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const sector = Math.round(relative / (Math.PI / 4) + 8) % 8;
+      return { ...node, distance, direction: DIRECTIONS[sector] };
+    })
+    .sort((a, b) => a.distance - b.distance);
+  return candidates[0] ?? null;
+}
+
+export const GROUND_SCANNER_RANGE = 48;
+export const GROUND_SCANNER_LOCK_RANGE = 15;
