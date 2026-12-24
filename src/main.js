@@ -32,6 +32,10 @@ const powerReadout = document.querySelector('#suit-power');
 const hudMeters = document.querySelectorAll('.hud-card .meter i');
 const hint = document.querySelector('#hint');
 const toast = document.querySelector('#toast');
+const xenobiologyAlert = document.querySelector('#xenobiology-alert');
+const xenobiologyAlertTitle = document.querySelector('#xenobiology-alert-title');
+const xenobiologyAlertName = document.querySelector('#xenobiology-alert-name');
+const xenobiologyAlertStatus = document.querySelector('#xenobiology-alert-status');
 const campaignPanel = document.querySelector('#campaign-panel');
 const crewTaskButton = document.querySelector('#crew-task-button');
 const tradeButton = document.querySelector('#trade-button');
@@ -783,6 +787,17 @@ function animate() {
   core.rotation.x += dt * .25;
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
   planetFauna.update(dt, worldElapsed, camera.position);
+  const scannerBlocked = inBridge || inOrisonCave || inVesperRelay || inNacreObservatory;
+  const faunaContact = started && !scannerBlocked ? planetFauna.getNearby(camera.position, 22) : null;
+  if (xenobiologyAlert) {
+    xenobiologyAlert.hidden = !faunaContact;
+    if (faunaContact) {
+      const alreadyScanned = saveState.discoveredEntries.includes(faunaContact.id);
+      xenobiologyAlertTitle.textContent = alreadyScanned ? 'LIFEFORM CATALOGUED' : 'LIFEFORM DETECTED';
+      xenobiologyAlertName.textContent = faunaContact.name.toUpperCase();
+      xenobiologyAlertStatus.textContent = alreadyScanned ? 'SPECIMEN DATA ALREADY STORED' : 'PRESS E / INTERACT TO RUN XENOBIOLOGY SCAN';
+    }
+  }
   if (started && dialogueBox.hidden) {
     const roomPowerLoad = activeShipRoom === 'quarters' ? 0.05 : activeShipRoom === 'engine' ? 0.18 : 0.12;
     shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge || roverDriving, powerLoad: roverDriving ? 0.2 : roomPowerLoad });
