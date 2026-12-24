@@ -217,6 +217,7 @@ const nacreObservatory = createNacreObservatory(scene);
 const planetFauna = createPlanetFauna(scene);
 planetFauna.setActive(navigation.currentPlanet);
 planetWorlds.setActive(navigation.currentPlanet);
+planetWorlds.setDiscoveredEntries(saveState.discoveredEntries);
 planetSites.setActive(navigation.currentPlanet);
 const keplerObjects = [ground, ridgeGroup, beacon, archiveMarker, landingZone];
 for (const object of keplerObjects) object.visible = navigation.currentPlanet === 'kepler-outpost';
@@ -845,6 +846,7 @@ function scanGroundResources() {
     return;
   }
   saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, signal.id])];
+  planetWorlds.setDiscoveredEntries(saveState.discoveredEntries);
   roverExtractionEffects.push(createRoverExtractionEffect(scene, new THREE.Vector3(signal.x, 0, signal.z), signal.kind));
   surveyRover.triggerExtraction();
   if (signal.kind === 'alloy') {
