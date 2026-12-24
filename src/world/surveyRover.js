@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadRealModel, fitModelToSize } from './realAssetLoader.js';
 
 const TERRAIN_ROUGHNESS = {
   'kepler-outpost': 0.07,
@@ -195,6 +196,28 @@ export function createSurveyRover(scene) {
   rover.visible = false;
   scene.add(rover);
 
+  let realRoverModel = null;
+  loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
+    fitModelToSize(model, 5.4);
+    model.name = 'Mars Exploration Rover Opportunity - detailed 3D asset';
+    model.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+    });
+    const armPosition = armRoot.position.clone();
+    body.remove(armRoot);
+    rover.add(armRoot);
+    armRoot.position.copy(armPosition);
+    body.visible = false;
+    wheelAnchors.forEach(({ steeringPivot }) => { steeringPivot.visible = false; });
+    rover.add(model);
+    realRoverModel = model;
+    rover.userData.realRoverLoaded = true;
+  }).catch(error => {
+    console.warn('Bundled NASA rover unavailable; keeping the procedural rover.', error);
+  });
+
   return {
     group: rover,
     wheels,
@@ -273,6 +296,10 @@ export function createSurveyRover(scene) {
       body.position.y = 0;
       body.rotation.x = THREE.MathUtils.clamp((front - rear) * 0.045, -0.11, 0.11);
       body.rotation.z = THREE.MathUtils.clamp((left - right) * 0.055, -0.1, 0.1);
+      if (realRoverModel) {
+        realRoverModel.rotation.x = body.rotation.x;
+        realRoverModel.rotation.z = body.rotation.z;
+      }
 
       wheelAnchors.forEach(({ wheel }, index) => {
         wheel.position.y = .78 + (samples[index] - average) * 0.8;

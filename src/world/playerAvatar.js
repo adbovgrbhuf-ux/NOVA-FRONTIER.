@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadRealModel, fitModelToSize } from './realAssetLoader.js';
 
 /**
  * Procedural third-person EVA explorer with articulated limbs.
@@ -110,6 +111,29 @@ export function createPlayerAvatar(scene) {
   shadow.rotation.x = -Math.PI / 2;
   scene.add(root);
 
+  let realSuit = null;
+  loadRealModel('/assets/models/nasa-astronaut.glb').then(model => {
+    fitModelToSize(model, 2.58);
+    model.name = 'Textured EVA explorer suit - NASA 3D Resources';
+    model.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      if (object.material) {
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        materials.forEach(material => { material.needsUpdate = true; });
+      }
+    });
+    for (const child of root.children) {
+      if (child !== shadow) child.visible = false;
+    }
+    root.add(model);
+    realSuit = model;
+    root.userData.realSuitLoaded = true;
+  }).catch(error => {
+    console.warn('Bundled EVA model unavailable; keeping the articulated fallback suit.', error);
+  });
+
   let walkTime = 0;
   return {
     group: root,
@@ -137,6 +161,7 @@ export function createPlayerAvatar(scene) {
       }
       root.position.y = Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
       root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
+      if (realSuit) realSuit.rotation.y = Math.sin(walkTime * 0.35) * 0.012;
     }
   };
 }
