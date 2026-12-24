@@ -466,7 +466,7 @@ function enterVesperRelay() {
   ground.visible = false;
   planet.visible = false;
   vesperResearchRelay.setVisible(true);
-  camera.position.set(0, 3, 10);
+  camera.position.set(0, 3, 6);
   yaw = 0; pitch = 0;
   objective.textContent = 'Investigate the abandoned Vesper-9 research relay';
   hint.textContent = 'Inspect the three research terminals · E / INTERACT · exit through the entrance';
@@ -480,7 +480,7 @@ function leaveVesperRelay() {
   planetSites.setActive(navigation.currentPlanet);
   ground.visible = false;
   planet.visible = true;
-  camera.position.set(-18, 3, -50);
+  camera.position.set(-18, 3, -42);
   yaw = 0; pitch = 0;
   objective.textContent = 'Survey the Vesper-9 research relay';
   hint.textContent = 'Planetary surface exploration resumed';
