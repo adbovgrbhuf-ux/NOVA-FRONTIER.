@@ -76,3 +76,9 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 @media(orientation:landscape) and (pointer:coarse){.bridge-toggle{top:62px;right:12px}.bridge-panel{top:53%;max-height:82vh;overflow:auto}}
 
 .bridge-panel #jump-button{padding:12px;background:#55d6ef;color:#06121b;border:0;font:700 10px Orbitron;letter-spacing:1.2px;cursor:pointer}.bridge-panel #jump-button:disabled{opacity:.35;cursor:not-allowed}
+
+/* NOVA-01 interior deck selector */
+.interior-panel{position:absolute;z-index:7;left:18px;top:50%;transform:translateY(-50%);width:210px;padding:13px;background:#061522ed;border:1px solid #65d9ef99;box-shadow:0 14px 48px #0009;display:grid;gap:7px;backdrop-filter:blur(12px)}
+.interior-panel[hidden]{display:none}.interior-panel strong{font:11px Orbitron;color:#6bdcf2;letter-spacing:1.2px}.interior-panel span,.interior-panel small{font:8px Orbitron;color:#9bbbc8;line-height:1.5}.interior-panel button{padding:10px 7px;border:1px solid #55cfe477;background:#0b2a3a;color:#dffaff;font:9px Orbitron;cursor:pointer}.interior-panel button.is-active{background:#1b6174;border-color:#7be9ff}
+@media(max-width:900px),(pointer:coarse){.interior-panel{left:10px;width:170px;padding:9px}.interior-panel button{padding:8px 5px;font-size:8px}}
+@media(orientation:landscape) and (pointer:coarse){.interior-panel{top:58%;max-height:76vh;overflow:auto}}
