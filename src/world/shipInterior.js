@@ -64,6 +64,50 @@ export function createShipInterior(scene) {
       coreLight.position.set(0, 3.2, 1);
       group.add(coreLight);
       animatedEngineParts.push({ light: coreLight, phase: 0.5 });
+
+      // Reactor containment frame, coolant conduits and illuminated floor ring.
+      const containment = new THREE.Mesh(
+        new THREE.TorusGeometry(4.35, 0.16, 10, 64),
+        sharedTrim
+      );
+      containment.rotation.x = Math.PI / 2;
+      containment.position.set(0, 0.18, 1);
+      group.add(containment);
+      const floorTrace = new THREE.Mesh(
+        new THREE.TorusGeometry(4.75, 0.045, 6, 64),
+        accent
+      );
+      floorTrace.rotation.x = Math.PI / 2;
+      floorTrace.position.set(0, 0.22, 1);
+      group.add(floorTrace);
+      for (let i = 0; i < 4; i++) {
+        const angle = i * Math.PI / 2 + Math.PI / 4;
+        const x = Math.cos(angle) * 3.65;
+        const z = 1 + Math.sin(angle) * 3.65;
+        const pylon = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 5.8, 0.58),
+          sharedTrim
+        );
+        pylon.position.set(x, 2.9, z);
+        group.add(pylon);
+        const pylonLight = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 3.9, 0.08),
+          accent
+        );
+        pylonLight.position.set(x, 3.0, z - 0.31);
+        group.add(pylonLight);
+        const conduitCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(x * 1.25, 0.65, 1 + (z - 1) * 1.25),
+          new THREE.Vector3(x * 1.12, 1.0, 1 + (z - 1) * 1.12),
+          new THREE.Vector3(x * 0.92, 1.8, 1 + (z - 1) * 0.92),
+          new THREE.Vector3(x * 0.78, 2.4, 1 + (z - 1) * 0.78)
+        ]);
+        const conduit = new THREE.Mesh(
+          new THREE.TubeGeometry(conduitCurve, 16, 0.11, 8, false),
+          sharedTrim
+        );
+        group.add(conduit);
+      }
     } else if(id === 'hangar'){
       const vehicle = new THREE.Group();
       surveyRover = vehicle;
