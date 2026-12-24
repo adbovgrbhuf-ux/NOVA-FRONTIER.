@@ -528,6 +528,7 @@ function enterVesperRelay() {
   inVesperRelay = true;
   planetWorlds.setActive('__none__');
   planetSites.setActive('__none__');
+  planetFauna.setActive('__none__');
   for (const object of keplerObjects) object.visible = false;
   ground.visible = false;
   planet.visible = false;
@@ -544,6 +545,7 @@ function leaveVesperRelay() {
   vesperResearchRelay.setVisible(false);
   planetWorlds.setActive(navigation.currentPlanet);
   planetSites.setActive(navigation.currentPlanet);
+  planetFauna.setActive(navigation.currentPlanet);
   ground.visible = false;
   planet.visible = true;
   camera.position.set(-18, 3, -42);
@@ -581,6 +583,7 @@ function enterOrisonCave() {
   inOrisonCave = true;
   planetWorlds.setActive('__none__');
   planetSites.setActive('__none__');
+  planetFauna.setActive('__none__');
   for (const object of keplerObjects) object.visible = false;
   ground.visible = false;
   planet.visible = false;
@@ -597,6 +600,7 @@ function leaveOrisonCave() {
   orisonCave.setVisible(false);
   planetWorlds.setActive(navigation.currentPlanet);
   planetSites.setActive(navigation.currentPlanet);
+  planetFauna.setActive(navigation.currentPlanet);
   ground.visible = false;
   planet.visible = true;
   camera.position.set(-20, 3, -39);
