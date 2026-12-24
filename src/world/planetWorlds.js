@@ -94,6 +94,38 @@ function addPlanetAtmosphere(group, planetId, palette) {
   group.add(sunGlow);
 }
 
+
+function addPlanetWeather(group, planetId) {
+  const count = planetId === 'nacre' ? 180 : 260;
+  const positions = new Float32Array(count * 3);
+  const velocities = new Float32Array(count * 3);
+  const snow = planetId === 'orison';
+  const mist = planetId === 'nacre';
+  for (let i = 0; i < count; i += 1) {
+    positions[i * 3] = seeded(i + 7200, 220) - 110;
+    positions[i * 3 + 1] = 2 + seeded(i + 7300, 42);
+    positions[i * 3 + 2] = seeded(i + 7400, 220) - 150;
+    velocities[i * 3] = snow ? (seeded(i + 7500) - 0.5) * 1.4 : (seeded(i + 7500) - 0.5) * 0.35;
+    velocities[i * 3 + 1] = snow ? -(0.9 + seeded(i + 7600) * 1.2) : mist ? 0.12 + seeded(i + 7600) * 0.22 : -(0.18 + seeded(i + 7600) * 0.48);
+    velocities[i * 3 + 2] = snow ? 0.18 : (seeded(i + 7700) - 0.5) * 0.8;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({
+    color: snow ? 0xe7f6ff : mist ? 0xa6e5ef : 0xd18b68,
+    size: snow ? 0.22 : mist ? 0.16 : 0.12,
+    transparent: true,
+    opacity: snow ? 0.58 : mist ? 0.24 : 0.3,
+    depthWrite: false,
+    sizeAttenuation: true
+  });
+  const particles = new THREE.Points(geometry, material);
+  particles.name = planetId + ' atmospheric weather particles';
+  particles.frustumCulled = false;
+  group.add(particles);
+  return { geometry, positions, velocities, count, snow, mist };
+}
+
 function addResourceDepositMarkers(group, planetId, roughness) {
   const animatedMarkers = [];
   const styles = {
@@ -266,6 +298,7 @@ export function createPlanetWorlds(scene) {
     group.add(ground);
     const resourceMarkers = addResourceDepositMarkers(group, id, terrainRoughness);
     addSurfaceDetailInstances(group, id, protectedZones);
+    const weatherField = addPlanetWeather(group, id);
 
     for(let i=0;i<54;i++){
       const radius=1.5+seeded(i+3,5.5);
@@ -345,6 +378,7 @@ export function createPlanetWorlds(scene) {
       const moonGlow=new THREE.PointLight(0xb4dfff,1.2,220);moonGlow.position.set(20,40,-90);group.add(moonGlow);
     }
     group.userData.collisionCircles = collisionCircles;
+    group.userData.weatherField = weatherField;
     group.userData.resourceMarkers = resourceMarkers;
     group.visible=false;
     scene.add(group); worlds[id]=group;
@@ -371,6 +405,23 @@ export function createPlanetWorlds(scene) {
     update(delta, elapsed) {
       for (const group of Object.values(worlds)) {
         if (!group.visible) continue;
+        const weather = group.userData.weatherField;
+        if (weather) {
+          for (let index = 0; index < weather.count; index += 1) {
+            const offset = index * 3;
+            weather.positions[offset] += weather.velocities[offset] * delta;
+            weather.positions[offset + 1] += weather.velocities[offset + 1] * delta;
+            weather.positions[offset + 2] += weather.velocities[offset + 2] * delta;
+            if (weather.positions[offset + 1] < -1) {
+              weather.positions[offset] = seeded(index + Math.floor(elapsed * 3) + 7800, 220) - 110;
+              weather.positions[offset + 1] = 34 + seeded(index + 7900, 12);
+              weather.positions[offset + 2] = seeded(index + Math.floor(elapsed * 2) + 8000, 220) - 150;
+            } else if (weather.positions[offset + 1] > 48) {
+              weather.positions[offset + 1] = 1;
+            }
+          }
+          weather.geometry.attributes.position.needsUpdate = true;
+        }
         for (const entry of group.userData.resourceMarkers ?? []) {
           const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.1 + entry.phase);
           for (const part of entry.parts) {
