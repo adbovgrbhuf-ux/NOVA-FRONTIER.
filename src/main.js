@@ -462,7 +462,6 @@ function enterOrisonCave() {
   for (const object of keplerObjects) object.visible = false;
   ground.visible = false;
   planet.visible = false;
-  surveyRover.setDeployed(false);
   orisonCave.setVisible(true);
   camera.position.set(0, 3, 9);
   yaw = 0; pitch = 0;
