@@ -34,3 +34,6 @@ The project currently contains a Three.js exploration prototype, the 10-mission 
 
 ## Android landscape support
 The Android interface is designed for landscape play. The app includes an install manifest requesting landscape orientation and fullscreen display, attempts to request fullscreen and lock landscape after the player's start gesture where the browser allows it, and shows a rotate-device notice in portrait mode. Browser support varies; installing the web app may provide the most consistent launch behavior.
+
+
+The current prototype includes a 3D NOVA-01 command bridge, fuel-aware route plotting, jump initiation, and saved planet selection. Destination jumps currently switch environment profiles on the shared prototype terrain; unique destination worlds are still being built.
