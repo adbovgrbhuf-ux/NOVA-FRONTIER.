@@ -121,7 +121,7 @@ startButton.addEventListener('click', () => {
   dialogueIndex = 0;
   showDialogueLine();
   hint.textContent = 'WASD / Arrow keys to move · E to interact';
-}
+});
 
 dialogueNext.addEventListener('click', () => {
   dialogueIndex += 1;
@@ -141,7 +141,7 @@ function showDialogueLine() {
   dialogueText.textContent = line.text;
   dialogueNext.textContent = dialogueIndex === dialogueLines.length - 1 ? 'BEGIN MISSION' : 'CONTINUE';
   dialogueBox.hidden = false;
-});
+}
 
 function inspectBeacon() {
   if (inspected) {
