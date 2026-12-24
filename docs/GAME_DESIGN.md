@@ -126,3 +126,13 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Orison has frozen ground, ice spires, and a cold ambient light feature.
 - Planet-specific surface groups are switched when the navigation system confirms arrival. Kepler Outpost retains its original beacon, archive, and ruin landmarks.
 - These are early procedural biome prototypes, not yet complete standalone planet maps; collision, mission placement, landing cinematics, and physical-device validation remain future work.
+
+
+## Planet-specific exploration sites — 2026-12-24
+- Vesper-9 includes an abandoned research relay structure with a beacon mast.
+- Nacre includes a submerged ocean observatory prototype.
+- Orison includes a frozen cave entrance and ice-crystal markers.
+- Each site is visible only on its corresponding planet and can be scanned with the existing interaction control when the commander is nearby.
+- Scans are stored in the local discovery journal and award one research-data point plus 10 credits once per site. Repeated scans do not award duplicate rewards.
+- Planet arrival resets the exterior landing position and activates the matching planetary site group.
+- These are initial exploration landmarks. Dedicated mission chains, complex cave interiors, underwater traversal, hazards with full gameplay effects, and final art remain future work.
