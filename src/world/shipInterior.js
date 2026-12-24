@@ -150,7 +150,22 @@ export function createShipInterior(scene) {
       hoistHook.position.set(0, -3.05, 0);
       trolley.add(hoistHook);
       group.add(trolley);
-      animatedHangarParts.push({ trolley, phase: 0.7 });
+      // Rotating amber service beacon mounted above the maintenance trolley.
+      const beacon = new THREE.Group();
+      beacon.position.set(0, 0.42, 0);
+      const beaconBase = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.18, 12), sharedTrim);
+      beacon.add(beaconBase);
+      const beaconLens = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 14, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffa52f, emissive: 0xff7900, emissiveIntensity: 2.8, roughness: 0.22 })
+      );
+      beaconLens.position.y = 0.2;
+      beacon.add(beaconLens);
+      const beaconLight = new THREE.PointLight(0xff8a24, 2.2, 7);
+      beaconLight.position.y = 0.25;
+      beacon.add(beaconLight);
+      trolley.add(beacon);
+      animatedHangarParts.push({ trolley, beacon, beaconLight, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -270,6 +285,12 @@ export function createShipInterior(scene) {
         if (part.trolley) {
           part.trolley.position.x = Math.sin(elapsed * 0.24 + part.phase) * 2.4;
           part.trolley.rotation.z = Math.sin(elapsed * 0.24 + part.phase) * 0.025;
+        }
+        if (part.beacon) {
+          part.beacon.rotation.y = elapsed * 1.8;
+          if (part.beaconLight) {
+            part.beaconLight.intensity = 1.3 + (Math.sin(elapsed * 5.5 + part.phase) + 1) * 0.75;
+          }
         }
       }
     }
