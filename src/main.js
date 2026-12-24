@@ -10,6 +10,7 @@ import { createPlanetWorlds } from './world/planetWorlds.js';
 import { createPlanetSites } from './world/planetSites.js';
 import { createOrisonCave } from './world/orisonCave.js';
 import { createVesperResearchRelay } from './world/vesperResearchRelay.js';
+import { createNacreObservatory } from './world/nacreObservatory.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
@@ -187,6 +188,7 @@ const planetWorlds = createPlanetWorlds(scene);
 const planetSites = createPlanetSites(scene);
 const orisonCave = createOrisonCave(scene);
 const vesperResearchRelay = createVesperResearchRelay(scene);
+const nacreObservatory = createNacreObservatory(scene);
 planetWorlds.setActive(navigation.currentPlanet);
 planetSites.setActive(navigation.currentPlanet);
 const keplerObjects = [ground, ridgeGroup, beacon, lifeform, archiveMarker, landingZone];
@@ -195,6 +197,7 @@ for (const object of keplerObjects) object.visible = navigation.currentPlanet ==
 const keys = {};
 let inOrisonCave = false;
 let inVesperRelay = false;
+let inNacreObservatory = false;
 let cavePuzzle = createGatePuzzle([1, 2, 0]);
 let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
 const velocity = new THREE.Vector3();
@@ -382,7 +385,7 @@ function setRoverDriving(enabled) {
 }
 roverDriveButton?.addEventListener('click', () => setRoverDriving(!roverDriving));
 addEventListener('keydown', event => {
-  if (event.code === 'KeyB' && started && dialogueBox.hidden && !inOrisonCave && !inVesperRelay) setBridgeMode(!inBridge);
+  if (event.code === 'KeyB' && started && dialogueBox.hidden && !inOrisonCave && !inVesperRelay && !inNacreObservatory) setBridgeMode(!inBridge);
 });
 routeButtons.forEach(button => button.addEventListener('click', () => {
   const result = plotRoute(navigation, button.dataset.destination, shipState.fuel);
@@ -412,6 +415,10 @@ jumpButton?.addEventListener('click', () => {
   planetSites.setActive(navigation.currentPlanet);
   orisonCave.setVisible(false);
   inOrisonCave = false;
+  vesperResearchRelay.setVisible(false);
+  inVesperRelay = false;
+  nacreObservatory.setVisible(false);
+  inNacreObservatory = false;
   camera.position.set(0, 3, 12);
   yaw = 0; pitch = 0;
   const onKepler = navigation.currentPlanet === 'kepler-outpost';
@@ -456,6 +463,58 @@ tradeButton?.addEventListener('click', () => {
   if (systemsStatus) systemsStatus.textContent = `CREDITS ${inventory.credits} · ALLOY ${inventory.items.alloy}`;
   showToast('TRADE COMPLETE: 1 structural alloy added to NOVA-01 inventory.');
 });
+
+function enterNacreObservatory() {
+  if (navigation.currentPlanet !== 'nacre' || inNacreObservatory || inOrisonCave || inVesperRelay || inBridge || roverDriving) return;
+  inNacreObservatory = true;
+  planetWorlds.setActive('__none__');
+  planetSites.setActive('__none__');
+  for (const object of keplerObjects) object.visible = false;
+  ground.visible = false;
+  planet.visible = false;
+  nacreObservatory.setVisible(true);
+  camera.position.set(0, 3, 6);
+  yaw = 0; pitch = 0;
+  objective.textContent = 'Investigate the submerged Nacre ocean observatory';
+  hint.textContent = 'Inspect three observatory archives · E / INTERACT · return through the pressure hatch';
+  showToast('NOVA AI: Pressure hatch sealed. Observatory systems are operating on reserve power.');
+}
+
+function leaveNacreObservatory() {
+  inNacreObservatory = false;
+  nacreObservatory.setVisible(false);
+  planetWorlds.setActive(navigation.currentPlanet);
+  planetSites.setActive(navigation.currentPlanet);
+  ground.visible = false;
+  planet.visible = true;
+  camera.position.set(22, 3, -50);
+  yaw = 0; pitch = 0;
+  objective.textContent = 'Survey the Nacre ocean observatory';
+  hint.textContent = 'Nacre surface exploration resumed';
+  showToast('NOVA AI: Pressure hatch opened. Returned to the Nacre surface.');
+}
+
+function inspectNacreArchive() {
+  const nearby = nacreObservatory.getArchives()
+    .map(record => ({...record,distance:camera.position.distanceTo(record.position)}))
+    .filter(record => record.distance < 6)
+    .sort((a,b)=>a.distance-b.distance)[0];
+  if (!nearby) {
+    showToast('NOVA AI: Move closer to a glowing observatory archive terminal.');
+    return;
+  }
+  if (saveState.discoveredEntries.includes(nearby.id)) {
+    showToast(`ARCHIVE: ${nearby.title} is already stored in the mission journal.`);
+    return;
+  }
+  saveState.discoveredEntries=[...new Set([...saveState.discoveredEntries,nearby.id])];
+  saveState.resources.researchData=(saveState.resources.researchData??0)+1;
+  inventory.credits+=10;
+  saveState.resources.credits=inventory.credits;
+  persistShipState();
+  renderCampaignPanel(campaignPanel,saveState,language);
+  showToast(nearby.text+' · RESEARCH +1 · CREDITS +10');
+}
 
 function enterVesperRelay() {
   if (navigation.currentPlanet !== 'vesper-9' || inVesperRelay || inOrisonCave || inBridge || roverDriving) return;
@@ -541,6 +600,11 @@ function leaveOrisonCave() {
 }
 
 function interactNearby() {
+  if (inNacreObservatory) {
+    if (camera.position.distanceTo(nacreObservatory.getExitPosition()) < 7) { leaveNacreObservatory(); return; }
+    inspectNacreArchive();
+    return;
+  }
   if (inVesperRelay) {
     if (camera.position.distanceTo(vesperResearchRelay.getExitPosition()) < 7) { leaveVesperRelay(); return; }
     inspectVesperRelayRecord();
@@ -595,6 +659,10 @@ function interactNearby() {
     }
     if (activeSite.id === 'vesper-relay') {
       enterVesperRelay();
+      return;
+    }
+    if (activeSite.id === 'nacre-observatory') {
+      enterNacreObservatory();
       return;
     }
     if (saveState.discoveredEntries.includes(activeSite.discovery)) {
@@ -705,6 +773,11 @@ function animate() {
     velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
     camera.position.addScaledVector(velocity, dt);
     camera.position.y = roverDriving ? 5.2 : 3;
+    if (inNacreObservatory || inVesperRelay || inOrisonCave) {
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -20, 20);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -17, 18);
+      camera.position.y = 3;
+    }
     if (inOrisonCave) {
       camera.position.x = THREE.MathUtils.clamp(camera.position.x, -20, 20);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z, -17, 18);
