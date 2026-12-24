@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07111b" />
+    <meta name="description" content="NOVA FRONTIER — MISSION PROTOCOL" />
+    <title>NOVA FRONTIER — MISSION PROTOCOL</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="scene" aria-label="3D exploration scene"></div>
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">N</span><div><strong>NOVA FRONTIER</strong><small>MISSION PROTOCOL</small></div></div>
+        <div class="chapter">CHAPTER 01 <span> / </span> THE FIRST SIGNAL</div>
+      </header>
+      <section class="hud">
+        <div class="hud-card"><small>SUIT OXYGEN</small><strong id="oxygen">98%</strong><div class="meter"><i style="width:98%"></i></div></div>
+        <div class="hud-card"><small>SUIT POWER</small><strong>87%</strong><div class="meter"><i style="width:87%"></i></div></div>
+        <div class="hud-card location"><small>LOCATION</small><strong>KEPLER OUTPOST</strong><span>SECTOR 07 · UNKNOWN WORLD</span></div>
+      </section>
+      <aside class="objective"><small>ACTIVE OBJECTIVE</small><strong id="objective">Reach the signal beacon</strong><span id="hint">Move with WASD · Look with mouse</span></aside>
+      <div class="reticle" aria-hidden="true">+</div>
+      <div id="start-screen" class="start-screen">
+        <div class="start-panel">
+          <p class="eyebrow">A SINGLE-PLAYER SCI-FI ADVENTURE</p>
+          <h1>NOVA FRONTIER</h1>
+          <p class="subtitle">MISSION PROTOCOL</p>
+          <p class="intro">A signal has awakened beyond the edge of mapped space. Your mission begins here, Commander.</p>
+          <button id="start-button">ENTER THE FRONTIER</button>
+          <small>WASD MOVE · MOUSE LOOK · E INTERACT</small>
+        </div>
+      </div>
+      <div id="toast" class="toast" role="status"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
