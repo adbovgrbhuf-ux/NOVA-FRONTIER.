@@ -28,6 +28,13 @@
       <aside class="objective"><small data-i18n="objective">ACTIVE OBJECTIVE</small><strong id="objective">Reach the signal beacon</strong><span id="hint">Move with WASD · Look with mouse</span></aside>
       <aside id="campaign-panel" class="campaign-dock"></aside>
       <div class="reticle" aria-hidden="true">+</div>
+      <nav id="touch-controls" class="touch-controls" aria-label="Touch movement controls">
+        <div class="touch-pad">
+          <button type="button" data-move="KeyW" aria-label="Move forward">▲</button>
+          <div><button type="button" data-move="KeyA" aria-label="Move left">◀</button><button type="button" data-move="KeyS" aria-label="Move backward">▼</button><button type="button" data-move="KeyD" aria-label="Move right">▶</button></div>
+        </div>
+        <button type="button" id="touch-interact" class="touch-interact">INTERACT</button>
+      </nav>
       <div id="start-screen" class="start-screen">
         <div class="start-panel">
           <p class="eyebrow">A SINGLE-PLAYER SCI-FI ADVENTURE</p>
