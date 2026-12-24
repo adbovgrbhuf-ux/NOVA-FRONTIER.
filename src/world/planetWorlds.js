@@ -17,6 +17,13 @@ export function createPlanetWorlds(scene) {
     const p = PALETTES[id];
     const group = new THREE.Group();
     group.name = id + ' surface biome';
+    const collisionCircles = [];
+    const protectedZones = [
+      { x: 0, z: 12, radius: 18 },
+      ...(id === 'vesper-9' ? [{ x: -18, z: -42, radius: 16 }] : []),
+      ...(id === 'nacre' ? [{ x: 22, z: -50, radius: 18 }] : []),
+      ...(id === 'orison' ? [{ x: -20, z: -58, radius: 18 }] : [])
+    ];
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(1000,1000,48,48),
       new THREE.MeshStandardMaterial({ color:p.ground, roughness:id==='nacre'?.32:.96, metalness:id==='nacre'?.12:0 })
@@ -33,10 +40,13 @@ export function createPlanetWorlds(scene) {
       else if(id==='nacre') mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,1),new THREE.MeshStandardMaterial({color:i%3===0?0x8cb5bd:p.rock,roughness:.5}));
       else mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,0),new THREE.MeshStandardMaterial({color:p.rock,roughness:.95}));
       const angle=seeded(i+200)*Math.PI*2, distance=18+seeded(i+400)*135;
-      mesh.position.set(Math.cos(angle)*distance,radius*.35,Math.sin(angle)*distance-42);
+      const rockX=Math.cos(angle)*distance, rockZ=Math.sin(angle)*distance-42;
+      if (protectedZones.some(zone => Math.hypot(rockX-zone.x, rockZ-zone.z) < zone.radius)) continue;
+      mesh.position.set(rockX,radius*.35,rockZ);
       mesh.rotation.set(seeded(i+500)*2,seeded(i+600)*3,seeded(i+700)*2);
       mesh.scale.y=id==='orison'?1.8:.55+seeded(i+800);
       mesh.castShadow=true; mesh.receiveShadow=true; group.add(mesh);
+      collisionCircles.push({ x: rockX, z: rockZ, radius: radius + 1.25 });
     }
 
     if(id==='vesper-9'){
@@ -61,11 +71,13 @@ export function createPlanetWorlds(scene) {
       }
       const moonGlow=new THREE.PointLight(0xb4dfff,1.2,220);moonGlow.position.set(20,40,-90);group.add(moonGlow);
     }
+    group.userData.collisionCircles = collisionCircles;
     group.visible=false;
     scene.add(group); worlds[id]=group;
   }
   return {
     setActive(id){ for(const [key,group] of Object.entries(worlds)) group.visible=key===id; },
-    get(id){ return worlds[id] ?? null; }
+    get(id){ return worlds[id] ?? null; },
+    getCollisionCircles(id){ return worlds[id]?.userData.collisionCircles ?? []; }
   };
 }
