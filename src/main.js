@@ -14,6 +14,7 @@ import { createCrewState, assignCrewTask } from './systems/crewSystem.js';
 import { createInventory, trade } from './systems/economy.js';
 import { createShipBridge } from './world/shipBridge.js';
 import { createShipInterior } from './world/shipInterior.js';
+import { createSurveyRover } from './world/surveyRover.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 
 const mount = document.querySelector('#scene');
@@ -104,6 +105,11 @@ let activeShipRoom = 'bridge';
 let roverDeployed = Boolean(saveState.vehicle?.roverDeployed);
 const shipInterior = createShipInterior(scene);
 shipInterior.setVehicleDeployed(roverDeployed);
+const surveyRover = createSurveyRover(scene);
+surveyRover.setDeployed(roverDeployed);
+let roverDriving = false;
+const roverDriveButton = document.querySelector('#rover-drive-button');
+const roverDriveStatus = document.querySelector('#rover-drive-status');
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
 const sun = new THREE.DirectionalLight(0xffe4c2, 3.2);
@@ -274,6 +280,7 @@ function persistShipState() {
 
 function setBridgeMode(enabled) {
   inBridge = enabled;
+  if (enabled) setRoverDriving(false);
   activeShipRoom = enabled ? 'bridge' : 'exterior';
   shipBridge.visible = enabled;
   shipInterior.setRoom(null);
@@ -332,6 +339,8 @@ roomActionButton?.addEventListener('click', () => {
   } else if (activeShipRoom === 'hangar') {
     roverDeployed = !roverDeployed;
     shipInterior.setVehicleDeployed(roverDeployed);
+    surveyRover.setDeployed(roverDeployed);
+    if (!roverDeployed) setRoverDriving(false);
     if (roomActionButton) roomActionButton.textContent = roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER';
     if (roomActionStatus) roomActionStatus.textContent = `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`;
     showToast(`HANGAR: Survey rover ${roverDeployed ? 'deployed' : 'recalled'}.`);
@@ -341,6 +350,17 @@ roomActionButton?.addEventListener('click', () => {
   persistShipState();
 });
 bridgeButton?.addEventListener('click', () => setBridgeMode(!inBridge));
+function setRoverDriving(enabled) {
+  roverDriving = Boolean(enabled && roverDeployed && !inBridge);
+  if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
+  if (roverDriveButton) roverDriveButton.textContent = roverDriving ? 'EXIT ROVER' : 'DRIVE SURVEY ROVER';
+  if (roverDriveStatus) roverDriveStatus.textContent = roverDriving ? 'ROVER CONTROL ACTIVE · WASD / TOUCH PAD' : roverDeployed ? 'ROVER READY OUTSIDE SHIP' : 'ROVER DOCKED';
+  if (roverDriving) {
+    surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3), yaw);
+    showToast('SURVEY ROVER: Drive controls engaged.');
+  } else if (enabled === false && roverDeployed) showToast('SURVEY ROVER: Control returned to on-foot mode.');
+}
+roverDriveButton?.addEventListener('click', () => setRoverDriving(!roverDriving));
 addEventListener('keydown', event => {
   if (event.code === 'KeyB' && started && dialogueBox.hidden) setBridgeMode(!inBridge);
 });
@@ -483,7 +503,7 @@ function animate() {
   lifeform.rotation.y += dt * 0.6;
   if (started && dialogueBox.hidden) {
     const roomPowerLoad = activeShipRoom === 'quarters' ? 0.05 : activeShipRoom === 'engine' ? 0.18 : 0.12;
-    shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge, powerLoad: roomPowerLoad });
+    shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge || roverDriving, powerLoad: roverDriving ? 0.2 : roomPowerLoad });
     if (oxygenReadout) oxygenReadout.textContent = `${Math.round(shipState.oxygen)}%`;
     if (powerReadout) powerReadout.textContent = `${Math.round(shipState.power)}%`;
     if (hudMeters[0]) hudMeters[0].style.width = `${shipState.oxygen}%`;
@@ -500,6 +520,7 @@ function animate() {
       saveAccumulator = 0;
       saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
       saveState.inventory = inventory;
+      saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed };
       writeSave(saveState);
     }
     camera.rotation.order = 'YXZ';
@@ -511,10 +532,16 @@ function animate() {
     if (keys.KeyA || keys.ArrowLeft) direction.x -= 1;
     if (keys.KeyD || keys.ArrowRight) direction.x += 1;
     direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-    const speed = keys.ShiftLeft ? 15 : 8;
+    const speed = roverDriving ? (keys.ShiftLeft ? 22 : 14) : (keys.ShiftLeft ? 15 : 8);
     velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
     camera.position.addScaledVector(velocity, dt);
-    camera.position.y = 3;
+    camera.position.y = roverDriving ? 5.2 : 3;
+    if (roverDriving) {
+      surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
+      surveyRover.roll(velocity.length() * dt * 1.8);
+      camera.position.x -= Math.sin(yaw) * 3.2;
+      camera.position.z += Math.cos(yaw) * 3.2;
+    }
     const insideShip = inBridge;
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, insideShip ? -10 : -180, insideShip ? 10 : 180);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, insideShip ? 31 : -280, insideShip ? 58 : 80);
@@ -534,5 +561,6 @@ addEventListener('beforeunload', () => {
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
   saveState.navigation = navigation;
+  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed };
   writeSave(saveState);
 });
