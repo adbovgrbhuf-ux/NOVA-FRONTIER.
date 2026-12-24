@@ -1,58 +1,113 @@
 import * as THREE from 'three';
 
 /**
- * Procedural third-person exploration suit.
- * Built from optimized Three.js primitives so it works offline and needs no external assets.
+ * Procedural third-person EVA explorer with articulated limbs.
+ * All geometry is generated locally: no external assets or network requests.
  */
 export function createPlayerAvatar(scene) {
   const root = new THREE.Group();
-  root.name = 'Abdullah - third person explorer';
-  const suit = new THREE.MeshStandardMaterial({ color: 0x202a34, roughness: 0.76, metalness: 0.16 });
-  const armor = new THREE.MeshStandardMaterial({ color: 0x52616d, roughness: 0.48, metalness: 0.42 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.62, metalness: 0.22 });
-  const visor = new THREE.MeshPhysicalMaterial({ color: 0x163e50, metalness: 0.72, roughness: 0.16, clearcoat: 1, emissive: 0x062333, emissiveIntensity: 0.45 });
-  const glow = new THREE.MeshStandardMaterial({ color: 0x55d9ff, emissive: 0x1686aa, emissiveIntensity: 1.35, metalness: 0.35, roughness: 0.25 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0x9a7058, roughness: 0.82 });
-  const parts = [];
-  function add(geometry, material, position, scale, parent = root) {
+  root.name = 'NOVA FRONTIER - articulated explorer';
+
+  const suit = new THREE.MeshStandardMaterial({ color: 0x202a34, roughness: 0.68, metalness: 0.2 });
+  const armor = new THREE.MeshStandardMaterial({ color: 0x71818d, roughness: 0.4, metalness: 0.58 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.58, metalness: 0.3 });
+  const fabric = new THREE.MeshStandardMaterial({ color: 0x34434d, roughness: 0.9, metalness: 0.04 });
+  const visor = new THREE.MeshPhysicalMaterial({ color: 0x123c50, metalness: 0.78, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x062333, emissiveIntensity: 0.55 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0x70e7ff, emissive: 0x1686aa, emissiveIntensity: 1.5, metalness: 0.35, roughness: 0.22 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x080e14, roughness: 0.96 });
+
+  const addMesh = (parent, geometry, material, position, scale) => {
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...position);
-    if (scale) mesh.scale.set(...scale);
+    mesh.position.set(position[0], position[1], position[2]);
+    if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
-    parts.push(mesh);
     return mesh;
-  }
-  // Backpack and torso silhouette.
-  add(new THREE.BoxGeometry(0.82, 1.0, 0.38), dark, [0, 1.45, 0.23]);
-  add(new THREE.BoxGeometry(0.88, 0.88, 0.48), suit, [0, 1.48, 0]);
-  add(new THREE.BoxGeometry(0.68, 0.25, 0.5), armor, [0, 1.87, -0.015]);
-  add(new THREE.BoxGeometry(0.54, 0.28, 0.08), glow, [0, 1.53, -0.255]);
-  // Helmet, face plate and collar.
-  add(new THREE.CylinderGeometry(0.25, 0.28, 0.16, 12), armor, [0, 2.0, 0]);
-  add(new THREE.SphereGeometry(0.29, 20, 16), suit, [0, 2.34, 0]);
-  add(new THREE.SphereGeometry(0.235, 20, 14), visor, [0, 2.35, -0.105], [1, 0.78, 0.62]);
-  add(new THREE.BoxGeometry(0.12, 0.035, 0.035), glow, [0, 2.48, -0.27]);
-  // Shoulder guards and articulated arms.
+  };
+  const box = (parent, size, material, position, bevel = 0) => {
+    const geometry = new THREE.BoxGeometry(size[0], size[1], size[2]);
+    return addMesh(parent, geometry, material, position);
+  };
+  const capsule = (parent, radius, length, material, position, radial = 10) => {
+    const geometry = new THREE.CapsuleGeometry(radius, length, 4, radial);
+    return addMesh(parent, geometry, material, position);
+  };
+
+  // Backpack, life-support tanks and layered torso armor.
+  box(root, [0.82, 1.02, 0.38], dark, [0, 1.48, 0.25]);
+  box(root, [0.22, 0.78, 0.16], armor, [-0.34, 1.5, 0.34]);
+  box(root, [0.22, 0.78, 0.16], armor, [0.34, 1.5, 0.34]);
+  box(root, [0.9, 0.92, 0.5], suit, [0, 1.48, 0]);
+  box(root, [0.68, 0.25, 0.53], armor, [0, 1.88, -0.015]);
+  box(root, [0.54, 0.3, 0.055], glow, [0, 1.52, -0.276]);
+  box(root, [0.22, 0.48, 0.1], dark, [-0.27, 1.25, -0.27]);
+  box(root, [0.22, 0.48, 0.1], dark, [0.27, 1.25, -0.27]);
+  box(root, [0.25, 0.62, 0.28], armor, [0, 1.5, 0.48]);
   for (const side of [-1, 1]) {
-    add(new THREE.SphereGeometry(0.23, 12, 10), armor, [side * 0.55, 1.78, 0]);
-    const upper = add(new THREE.CylinderGeometry(0.115, 0.14, 0.52, 10), suit, [side * 0.62, 1.43, -0.01]);
-    upper.rotation.z = side * -0.12;
-    add(new THREE.SphereGeometry(0.13, 10, 8), dark, [side * 0.66, 1.15, -0.03]);
-    add(new THREE.CylinderGeometry(0.105, 0.12, 0.43, 10), armor, [side * 0.68, 0.91, -0.04]);
-    add(new THREE.SphereGeometry(0.12, 10, 8), dark, [side * 0.68, 0.66, -0.04]);
-    // Thighs, knee plates and boots.
-    add(new THREE.BoxGeometry(0.31, 0.55, 0.34), suit, [side * 0.23, 0.91, 0]);
-    add(new THREE.SphereGeometry(0.17, 10, 8), armor, [side * 0.23, 0.62, -0.015]);
-    add(new THREE.BoxGeometry(0.29, 0.52, 0.31), dark, [side * 0.23, 0.34, 0.01]);
-    add(new THREE.BoxGeometry(0.34, 0.16, 0.48), armor, [side * 0.23, 0.09, -0.07]);
-    add(new THREE.BoxGeometry(0.07, 0.12, 0.08), glow, [side * 0.23, 1.46, -0.16]);
+    const tank = addMesh(root, new THREE.CylinderGeometry(0.13, 0.16, 0.76, 12), armor, [side * 0.39, 1.53, 0.36]);
+    tank.rotation.z = side * -0.08;
+    addMesh(root, new THREE.SphereGeometry(0.13, 12, 10), glow, [side * 0.39, 1.92, 0.36]);
+    box(root, [0.12, 0.34, 0.13], dark, [side * 0.39, 1.15, 0.36]);
   }
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), new THREE.MeshBasicMaterial({ color: 0x071018, transparent: true, opacity: 0.34, depthWrite: false }));
+
+  // Helmet and reflective face shield.
+  addMesh(root, new THREE.CylinderGeometry(0.27, 0.3, 0.18, 16), armor, [0, 2.0, 0]);
+  addMesh(root, new THREE.SphereGeometry(0.32, 24, 18), suit, [0, 2.34, 0]);
+  addMesh(root, new THREE.SphereGeometry(0.255, 24, 18), visor, [0, 2.35, -0.12], [1, 0.78, 0.62]);
+  box(root, [0.18, 0.045, 0.04], glow, [0, 2.49, -0.285]);
+  for (const side of [-1, 1]) {
+    addMesh(root, new THREE.SphereGeometry(0.075, 12, 10), glow, [side * 0.28, 2.34, -0.02]);
+    const comm = addMesh(root, new THREE.CylinderGeometry(0.045, 0.045, 0.16, 8), dark, [side * 0.3, 2.12, 0.02]);
+    comm.rotation.z = Math.PI / 2;
+  }
+
+  // Articulated shoulder, elbow and wrist pivots. Forward is local -Z.
+  const armPivots = [];
+  for (const side of [-1, 1]) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.55, 1.78, 0);
+    root.add(shoulder);
+    addMesh(shoulder, new THREE.SphereGeometry(0.235, 14, 12), armor, [0, 0, 0]);
+    capsule(shoulder, 0.135, 0.42, suit, [side * 0.025, -0.34, 0]);
+    box(shoulder, [0.28, 0.16, 0.31], armor, [0, -0.12, -0.02]);
+    const elbow = new THREE.Group();
+    elbow.position.set(0, -0.59, 0);
+    shoulder.add(elbow);
+    addMesh(elbow, new THREE.SphereGeometry(0.14, 12, 10), dark, [0, 0, 0]);
+    capsule(elbow, 0.115, 0.34, armor, [0, -0.25, -0.015]);
+    const glove = addMesh(elbow, new THREE.SphereGeometry(0.145, 12, 10), rubber, [0, -0.52, -0.035]);
+    glove.scale.set(0.9, 1.05, 0.85);
+    box(elbow, [0.2, 0.1, 0.16], glow, [0, -0.4, -0.13]);
+    armPivots.push({ shoulder, elbow, side });
+  }
+
+  // Hip and knee pivots provide a readable walking cycle.
+  const legPivots = [];
+  for (const side of [-1, 1]) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.235, 1.04, 0);
+    root.add(hip);
+    capsule(hip, 0.17, 0.42, suit, [0, -0.29, 0]);
+    box(hip, [0.34, 0.18, 0.36], armor, [0, -0.08, -0.015]);
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.57, 0);
+    hip.add(knee);
+    addMesh(knee, new THREE.SphereGeometry(0.17, 12, 10), armor, [0, 0, -0.015]);
+    capsule(knee, 0.145, 0.34, dark, [0, -0.27, 0.015]);
+    box(knee, [0.36, 0.13, 0.39], armor, [0, -0.48, -0.08]);
+    box(knee, [0.32, 0.18, 0.5], rubber, [0, -0.59, -0.11]);
+    box(knee, [0.12, 0.055, 0.04], glow, [0, -0.48, -0.285]);
+    legPivots.push({ hip, knee, side });
+  }
+
+  // Small utility details and a soft ground contact shadow.
+  for (const side of [-1, 1]) {
+    box(root, [0.16, 0.2, 0.12], armor, [side * 0.48, 1.24, -0.05]);
+    box(root, [0.09, 0.28, 0.1], glow, [side * 0.47, 1.5, -0.27]);
+  }
+  const shadow = addMesh(root, new THREE.CircleGeometry(0.72, 28), new THREE.MeshBasicMaterial({ color: 0x071018, transparent: true, opacity: 0.32, depthWrite: false }), [0, 0.025, 0]);
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.025;
-  root.add(shadow);
   scene.add(root);
 
   let walkTime = 0;
@@ -65,16 +120,23 @@ export function createPlayerAvatar(scene) {
       root.rotation.y = yaw;
       root.visible = !hidden;
       if (hidden) return;
-      const moving = Math.min(speed / 8, 1);
-      walkTime += delta * (3.5 + moving * 8);
-      const swing = Math.sin(walkTime) * 0.34 * moving;
-      // Gentle procedural gait without skeleton dependencies.
-      parts.forEach((part) => {
-        if (part.geometry.type === 'BoxGeometry' && part.position.y < 1.2 && Math.abs(part.position.x) < 0.4) {
-          part.rotation.x = swing * (part.position.x < 0 ? 1 : -1);
-        }
-      });
-      root.position.y = Math.abs(Math.sin(walkTime * 2)) * 0.045 * moving;
+
+      const movement = THREE.MathUtils.clamp(speed / 5.5, 0, 1);
+      walkTime += delta * (2.8 + movement * 8.5);
+      const stride = Math.sin(walkTime) * 0.62 * movement;
+      const counterStride = Math.sin(walkTime + Math.PI) * 0.62 * movement;
+      for (const leg of legPivots) {
+        const swing = leg.side < 0 ? stride : counterStride;
+        leg.hip.rotation.x = swing;
+        leg.knee.rotation.x = Math.max(0, -swing) * 0.9;
+      }
+      for (const arm of armPivots) {
+        const swing = arm.side < 0 ? counterStride : stride;
+        arm.shoulder.rotation.x = swing * 0.62 - 0.08;
+        arm.elbow.rotation.x = -0.12 - Math.max(0, swing) * 0.35;
+      }
+      root.position.y = Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
+      root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
     }
   };
 }
