@@ -158,3 +158,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The Nacre surface observatory landmark now opens the interior. The commander can return to the surface through the pressure hatch.
 - Three archive terminals record a hull-pressure log, Elena's abyssal lifeform scan, and Kareem's signal trace. Each is stored once in the local discovery journal and grants 1 research-data plus 10 credits; repeat scans do not duplicate rewards.
 - Interior movement is bounded to the observatory chamber. This is a single-room prototype; underwater traversal, pressure simulation, multi-room access, voiced dialogue, and physical Android QA remain future work.
+
+
+## Animated planetary xenobiology pass — 2026-12-24
+- Added a modular planetary fauna scene with four moving lifeforms: Silica Crawler (Kepler Outpost), Vesper Spore Colony (Vesper-9), Nacre Drifter (Nacre), and Orison Lumen (Orison).
+- Each creature has a distinct procedural 3D silhouette, luminous details, and a simple movement/bobbing animation. Fauna is activated only on its matching planetary surface and hidden while the commander is inside a facility or cave.
+- The commander can approach a moving organism and use E / INTERACT or the mobile INTERACT control to scan it. Each first scan records its classification and habitat in the xenobiology catalog, grants 1 research-data and 10 credits, and persists through the local save. Duplicate scans do not grant rewards again.
+- The campaign panel now includes a Xenobiology Catalog section showing scanned species and progress.
+- This is a lightweight procedural fauna prototype, not advanced creature AI. Behaviors, collision, audio, ecosystem simulation, and physical Android performance testing remain future work.
