@@ -38,6 +38,7 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 
 /* Android gameplay is designed for landscape orientation. */
 .orientation-notice{display:none}
+.orientation-notice.is-visible{display:grid}
 @media (orientation:portrait) and (pointer:coarse){
   .orientation-notice{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#050d16;color:#e7f7ff;text-align:center;padding:28px}
   .orientation-notice>div{max-width:320px;border:1px solid #58cfe777;padding:26px;background:#0a1c2a}
