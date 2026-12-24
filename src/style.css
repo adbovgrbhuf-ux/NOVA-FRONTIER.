@@ -29,3 +29,9 @@
 .dialogue-box[hidden]{display:none}.dialogue-box small{font:11px Orbitron;letter-spacing:2px;color:#66d9f2}.dialogue-box p{font-size:16px;line-height:1.55;color:#e2f1f7;margin:10px 0 16px}.dialogue-box button{border:0;background:#58d6ef;color:#06111a;padding:10px 18px;font:700 10px Orbitron;letter-spacing:1px;cursor:pointer}
 html[dir="rtl"] .dialogue-box{text-align:right}
 @media(max-width:650px){.dialogue-box{bottom:12px;padding:13px}.dialogue-box p{font-size:14px}}
+
+.touch-controls{display:none;position:absolute;z-index:4;left:14px;right:14px;bottom:18px;align-items:end;justify-content:space-between;pointer-events:none;touch-action:none}
+.touch-pad,.touch-interact{pointer-events:auto}.touch-pad{display:flex;flex-direction:column;align-items:center;gap:5px}.touch-pad>div{display:flex;gap:5px}
+.touch-pad button,.touch-interact{width:48px;height:44px;border:1px solid #73d9ee88;background:#071724bb;color:#e7faff;font:700 16px Orbitron;backdrop-filter:blur(8px);border-radius:8px;touch-action:none}
+.touch-interact{width:94px;height:48px;font-size:10px;letter-spacing:1px}
+@media(max-width:900px),(pointer:coarse){.touch-controls{display:flex}.campaign-dock{bottom:190px;max-height:22vh}.objective{bottom:165px}.dialogue-box{bottom:14px}.reticle{display:none}}
