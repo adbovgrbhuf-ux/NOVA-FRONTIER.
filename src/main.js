@@ -836,10 +836,13 @@ function animate() {
     camera.position.addScaledVector(velocity, dt);
     if (!inBridge && !inNacreObservatory && !inVesperRelay && !inOrisonCave) {
       const collisionRadius = roverDriving ? 2.4 : 0.85;
+      const surfaceColliders = navigation.currentPlanet === 'kepler-outpost'
+        ? (landingZone.userData.collisionCircles ?? [])
+        : planetWorlds.getCollisionCircles(navigation.currentPlanet);
       camera.position.copy(resolveCircleCollisions(
         previousPosition,
         camera.position,
-        planetWorlds.getCollisionCircles(navigation.currentPlanet),
+        surfaceColliders,
         collisionRadius
       ));
     }
