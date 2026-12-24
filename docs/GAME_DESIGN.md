@@ -166,3 +166,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The commander can approach a moving organism and use E / INTERACT or the mobile INTERACT control to scan it. Each first scan records its classification and habitat in the xenobiology catalog, grants 1 research-data and 10 credits, and persists through the local save. Duplicate scans do not grant rewards again.
 - The campaign panel now includes a Xenobiology Catalog section showing scanned species and progress.
 - This is a lightweight procedural fauna prototype, not advanced creature AI. Behaviors, collision, audio, ecosystem simulation, and physical Android performance testing remain future work.
+
+
+## Wildlife behavior and scan feedback — 2026-12-24
+- Planetary creatures now use proximity-aware movement. When the commander approaches, each species smoothly shifts away from the observer while continuing its own ambient path and animation.
+- The Nacre Drifter gains additional vertical separation while startled; crawler limbs and drifter fins increase their motion during a retreat response.
+- Creature movement uses frame-delta smoothing and remains limited to the currently active planet. Fauna stays hidden in the cave, relay, and observatory interiors.
+- Successful first-time xenobiology scans now trigger a short synthesized confirmation tone through the Web Audio API. Audio is created only after the player initiates a scan; unsupported or blocked audio contexts fail gracefully without stopping gameplay.
+- This remains lightweight behavior logic rather than advanced autonomous AI. Navigation around obstacles, group behavior, feeding, sleep cycles, and device-specific audio validation are still future improvements.
