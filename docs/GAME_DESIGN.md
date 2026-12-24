@@ -221,3 +221,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Steering response scales with current speed and reverses steering direction while backing up.
 - The front wheel assemblies pivot visually with steering input; the camera yaw follows the rover heading.
 - Throttle, reverse, boost, braking, collision handling, and terrain suspension remain integrated. This is still an arcade handling model, not a physically accurate vehicle simulation.
+
+## Survey Rover instrument panel and lighting — 2026-12-25
+- Added a live rover dashboard while the player is driving: speed in km/h, ship power reserve, motor temperature estimate, and brake/boost status.
+- Added paired forward spotlights that activate during rover control and rear brake lamps that brighten while braking.
+- Motor temperature is a lightweight gameplay estimate that rises under acceleration/boost and cools while stopped or braking; it is not a measured thermal simulation.
+- Dashboard visibility follows rover driving mode and is laid out for the landscape HUD. Device readability and physical Android lighting/performance checks remain outstanding.
