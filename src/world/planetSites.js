@@ -15,6 +15,84 @@ const SITE_DEFINITIONS = {
   }
 };
 
+
+function addSiteHardware(group, stone, glow, accent, kind) {
+  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x273640, metalness: .82, roughness: .34 });
+  const panelMaterial = new THREE.MeshStandardMaterial({
+    color: kind === 'observatory' ? 0x174d68 : 0x1d344a,
+    metalness: .72, roughness: .28, emissive: kind === 'observatory' ? 0x082638 : 0x071321,
+    emissiveIntensity: .28
+  });
+  // Two framed solar wings with visible segmented photovoltaic cells.
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group();
+    wing.position.set(side * 8.1, 2.25, -2.4);
+    wing.rotation.z = side * -.08;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, .16, 2.9), frameMaterial);
+    wing.add(frame);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(4.55, .08, 2.65), panelMaterial);
+    panel.position.y = .12;
+    wing.add(panel);
+    for (let x = 0; x < 5; x += 1) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(.035, .035, 2.62), glow);
+      rail.position.set(-1.82 + x * .91, .18, 0);
+      wing.add(rail);
+    }
+    for (let z = 0; z < 3; z += 1) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(4.5, .035, .035), glow);
+      rail.position.set(0, .18, -0.86 + z * .86);
+      wing.add(rail);
+    }
+    for (const legX of [-1.8, 1.8]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(.11, .15, 1.55, 8), frameMaterial);
+      leg.position.set(legX, -.72, 0);
+      wing.add(leg);
+    }
+    group.add(wing);
+  }
+
+  // Communications mast and a shallow dish antenna.
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.09, .16, 7.4, 10), frameMaterial);
+  mast.position.set(0, 4.2, -7.8);
+  group.add(mast);
+  const dish = new THREE.Mesh(
+    new THREE.SphereGeometry(1.45, 20, 12, 0, Math.PI * 2, 0, Math.PI * .52),
+    new THREE.MeshStandardMaterial({ color: 0xb9c7cf, metalness: .72, roughness: .28, side: THREE.DoubleSide })
+  );
+  dish.position.set(0, 7.1, -7.8);
+  dish.rotation.x = Math.PI;
+  group.add(dish);
+  const feed = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 1.2, 8), glow);
+  feed.position.set(0, 6.55, -6.85);
+  feed.rotation.x = -.65;
+  group.add(feed);
+
+  // Protected equipment cases and exposed conduit runs.
+  for (let i = 0; i < 4; i += 1) {
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.05, .82, .9), stone);
+    crate.position.set(-2.7 + i * 1.8, .42, 5.7);
+    group.add(crate);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(.72, .08, .035), glow);
+    stripe.position.set(crate.position.x, .55, 6.17);
+    group.add(stripe);
+  }
+  const cableCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-5.5, .18, 3.8),
+    new THREE.Vector3(-3.2, .22, 4.6),
+    new THREE.Vector3(0, .2, 4.2),
+    new THREE.Vector3(3.6, .2, 4.8),
+    new THREE.Vector3(5.8, .18, 3.5)
+  ]);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 28, .075, 6, false), frameMaterial);
+  group.add(cable);
+  group.traverse(object => {
+    if (object.isMesh) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
+}
+
 function addPerimeterDetails(group, stone, glow, accent, seedOffset) {
   // Low-profile approach markers make each landmark readable from a distance.
   for (let i = 0; i < 6; i += 1) {
@@ -82,6 +160,7 @@ export function createPlanetSites(scene) {
       for(let i=0;i<3;i++){const crystal=new THREE.Mesh(new THREE.ConeGeometry(.8,4+i,5),glow);crystal.position.set(-2+i*2,2,-1);group.add(crystal);}
     }
     addPerimeterDetails(group, stone, glow, data.accent, planetId.length);
+    addSiteHardware(group, stone, glow, data.accent, data.kind);
     group.position.set(...data.position);
     group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
     group.visible=false;scene.add(group);groups[planetId]=group;
