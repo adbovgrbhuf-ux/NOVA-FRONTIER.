@@ -126,14 +126,16 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x59666b, roughness: 1 });
+const ridgeGroup = new THREE.Group();
 for (let i = 0; i < 34; i++) {
   const h = 12 + Math.random() * 35;
   const mesh = new THREE.Mesh(new THREE.ConeGeometry(12 + Math.random() * 18, h, 5), ridgeMat);
   mesh.position.set((Math.random() - .5) * 420, h / 2 - 3, -90 - Math.random() * 230);
   mesh.rotation.y = Math.random() * Math.PI;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  ridgeGroup.add(mesh);
 }
+scene.add(ridgeGroup);
 
 const planet = new THREE.Mesh(new THREE.SphereGeometry(28, 48, 48), new THREE.MeshStandardMaterial({ color: 0x9c9b91, roughness: 1 }));
 planet.position.set(105, 70, -250);
@@ -145,8 +147,6 @@ const planetPalettes = {
   orison: { fog: 0x9db8c9, ground: 0xb4c4cc, planet: 0xc5dce8 }
 };
 const initialPalette = planetPalettes[navigation.currentPlanet] ?? planetPalettes['kepler-outpost'];
-planetWorlds.setActive(navigation.currentPlanet);
-const keplerObjects = [ground, ...scene.children.filter(child => child !== ground && child !== planet && child !== shipBridge && child !== shipInterior && child !== starsGeo && child !== shipBridgeLight && child !== sun && child !== landingZone && child !== surveyRover)];
 scene.fog.color.set(initialPalette.fog);
 scene.background = scene.fog.color.clone();
 ground.material.color.set(initialPalette.ground);
@@ -181,6 +181,9 @@ beacon.add(beam);
 scene.add(beacon);
 const landingZone = createLandingZone(scene);
 const planetWorlds = createPlanetWorlds(scene);
+planetWorlds.setActive(navigation.currentPlanet);
+const keplerObjects = [ground, ridgeGroup, beacon, lifeform, archiveMarker, landingZone];
+for (const object of keplerObjects) object.visible = navigation.currentPlanet === 'kepler-outpost';
 
 const keys = {};
 let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
@@ -397,8 +400,7 @@ jumpButton?.addEventListener('click', () => {
   planet.material.color.set(palette.planet);
   planetWorlds.setActive(navigation.currentPlanet);
   const onKepler = navigation.currentPlanet === 'kepler-outpost';
-  ground.visible = onKepler;
-  for (const object of keplerObjects) if (object !== ground && object !== planet && object !== shipBridge && object !== shipInterior && object !== shipBridgeLight && object !== sun) object.visible = onKepler;
+  for (const object of keplerObjects) object.visible = onKepler;
   planet.visible = true;
   const planetNames = { 'kepler-outpost': 'KEPLER OUTPOST', 'vesper-9': 'VESPER-9', nacre: 'NACRE', orison: 'ORISON' };
   if (locationLabel) locationLabel.textContent = planetNames[navigation.currentPlanet] ?? navigation.currentPlanet.toUpperCase();
