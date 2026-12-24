@@ -310,7 +310,7 @@ function enterShipRoom(roomId) {
   const room = shipInterior.getRoomInfo(roomId);
   if (interiorStatus) interiorStatus.textContent = `NOVA-01 · ${room.label} ONLINE`;
   if (roomActionButton) {
-    const actions = { bridge: 'RUN BRIDGE DIAGNOSTICS', engine: 'CHARGE SHIP POWER · 1 CRYSTAL', quarters: 'RESTORE SUIT OXYGEN', hangar: roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER' };
+    const actions = { bridge: 'RUN BRIDGE DIAGNOSTICS', engine: 'CHARGE SHIP POWER · 1 ALLOY', quarters: 'RESTORE SUIT OXYGEN', hangar: roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER' };
     roomActionButton.textContent = actions[roomId] ?? 'RUN ROOM SYSTEM';
   }
   if (roomActionStatus) roomActionStatus.textContent = roomId === 'hangar' ? `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}` : 'SYSTEMS READY · LOCAL SAVE ENABLED';
@@ -321,10 +321,10 @@ interiorButtons.forEach(button => button.addEventListener('click', () => enterSh
 roomActionButton?.addEventListener('click', () => {
   if (!inBridge) return;
   if (activeShipRoom === 'engine') {
-    if ((inventory.items.crystal ?? 0) < 1) { showToast('ENGINE ROOM: One Energy Crystal is required.'); return; }
-    inventory = { ...inventory, items: { ...inventory.items, crystal: inventory.items.crystal - 1 } };
+    if ((inventory.items.alloy ?? 0) < 1) { showToast('ENGINE ROOM: One Structural Alloy is required.'); return; }
+    inventory = { ...inventory, items: { ...inventory.items, alloy: inventory.items.alloy - 1 } };
     shipState.power = Math.min(100, shipState.power + 25);
-    showToast('ENGINE ROOM: Power core charged by 25%.');
+    showToast('ENGINE ROOM: Power core charged by 25% using 1 alloy.');
   } else if (activeShipRoom === 'quarters') {
     shipState.oxygen = Math.min(100, shipState.oxygen + 20);
     shipState.power = Math.min(100, shipState.power + 5);
