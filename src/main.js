@@ -831,7 +831,7 @@ function animate() {
     if (keys.KeyS || keys.ArrowDown) direction.z += 1;
     if (keys.KeyA || keys.ArrowLeft) direction.x -= 1;
     if (keys.KeyD || keys.ArrowRight) direction.x += 1;
-    direction.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    direction.normalize();
     const forwardInput = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
     const lateralInput = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     const braking = roverDriving && (keys.Space || keys.KeyX);
