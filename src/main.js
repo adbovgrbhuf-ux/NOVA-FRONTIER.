@@ -923,6 +923,7 @@ function animate() {
   }
   worldElapsed += dt;
   shipExterior.userData.update?.(dt, worldElapsed);
+  shipBridge.userData.update?.(dt, worldElapsed);
   currentWeather = advanceWeather(currentWeather, worldElapsed);
   scene.fog.density = 0.0014 + (1 - currentWeather.visibility) * 0.0018;
   core.rotation.y += dt * .8;
