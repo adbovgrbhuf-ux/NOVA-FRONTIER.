@@ -50,7 +50,7 @@ let lowResourceAlerted = false;
 let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item }));
 let gatePuzzle = createGatePuzzle([2, 0, 1]);
 let worldElapsed = 0;
-let currentWeather = getEnvironment('kepler-outpost');
+let currentWeather = getEnvironment(navigation.currentPlanet);
 let crewState = createCrewState();
 let inventory = saveState.inventory ?? createInventory();
 let navigation = createNavigationState(saveState.navigation);
@@ -119,6 +119,19 @@ for (let i = 0; i < 34; i++) {
 const planet = new THREE.Mesh(new THREE.SphereGeometry(28, 48, 48), new THREE.MeshStandardMaterial({ color: 0x9c9b91, roughness: 1 }));
 planet.position.set(105, 70, -250);
 scene.add(planet);
+const planetPalettes = {
+  'kepler-outpost': { fog: 0x879aa5, ground: 0x777d78, planet: 0x9c9b91 },
+  'vesper-9': { fog: 0x6b4638, ground: 0x6b5148, planet: 0x9a5e42 },
+  nacre: { fog: 0x526b78, ground: 0x536a70, planet: 0x397e99 },
+  orison: { fog: 0x9db8c9, ground: 0xb4c4cc, planet: 0xc5dce8 }
+};
+const initialPalette = planetPalettes[navigation.currentPlanet] ?? planetPalettes['kepler-outpost'];
+scene.fog.color.set(initialPalette.fog);
+scene.background = scene.fog.color.clone();
+ground.material.color.set(initialPalette.ground);
+planet.material.color.set(initialPalette.planet);
+if (locationLabel) locationLabel.textContent = navigation.currentPlanet.toUpperCase();
+
 
 const starPositions = [];
 for (let i = 0; i < 1800; i++) starPositions.push((Math.random() - .5) * 900, 40 + Math.random() * 360, -120 - Math.random() * 650);
@@ -295,10 +308,11 @@ jumpButton?.addEventListener('click', () => {
   navigation = arriveAtDestination(navigation);
   currentWeather = getEnvironment(navigation.currentPlanet);
   worldElapsed = 0;
-  scene.fog.color.set(navigation.currentPlanet === 'vesper-9' ? 0x6b4638 : navigation.currentPlanet === 'nacre' ? 0x526b78 : navigation.currentPlanet === 'orison' ? 0x9db8c9 : 0x879aa5);
+  const palette = planetPalettes[navigation.currentPlanet] ?? planetPalettes['kepler-outpost'];
+  scene.fog.color.set(palette.fog);
   scene.background = scene.fog.color.clone();
-  ground.material.color.set(navigation.currentPlanet === 'vesper-9' ? 0x6b5148 : navigation.currentPlanet === 'nacre' ? 0x536a70 : navigation.currentPlanet === 'orison' ? 0xb4c4cc : 0x777d78);
-  planet.material.color.set(navigation.currentPlanet === 'vesper-9' ? 0x9a5e42 : navigation.currentPlanet === 'nacre' ? 0x397e99 : navigation.currentPlanet === 'orison' ? 0xc5dce8 : 0x9c9b91);
+  ground.material.color.set(palette.ground);
+  planet.material.color.set(palette.planet);
   const planetNames = { 'kepler-outpost': 'KEPLER OUTPOST', 'vesper-9': 'VESPER-9', nacre: 'NACRE', orison: 'ORISON' };
   if (locationLabel) locationLabel.textContent = planetNames[navigation.currentPlanet] ?? navigation.currentPlanet.toUpperCase();
   objective.textContent = `Arrived at ${planetNames[navigation.currentPlanet] ?? navigation.currentPlanet}`;
