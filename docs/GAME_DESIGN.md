@@ -151,3 +151,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The Vesper-9 relay surface landmark now opens the interior when the commander interacts nearby. The player can return to the volcanic surface through the entrance marker.
 - Three research terminals contain an evacuation log, thermal analysis, and an Elena field note. Each record is added to the local discovery journal once and grants 1 research-data plus 10 credits; repeat scans do not duplicate rewards.
 - The relay is an initial single-room exploration prototype. Multi-room facility traversal, voiced dialogue, cinematic transitions, advanced interactions, and physical Android QA remain future work.
+
+ 
+## Nacre submerged ocean observatory interior prototype — 2026-12-24
+- Added a domed underwater observatory room with a transparent viewing shell, structural supports, pressure hatch, central holographic instrument, and illuminated archive stations.
+- The Nacre surface observatory landmark now opens the interior. The commander can return to the surface through the pressure hatch.
+- Three archive terminals record a hull-pressure log, Elena's abyssal lifeform scan, and Kareem's signal trace. Each is stored once in the local discovery journal and grants 1 research-data plus 10 credits; repeat scans do not duplicate rewards.
+- Interior movement is bounded to the observatory chamber. This is a single-room prototype; underwater traversal, pressure simulation, multi-room access, voiced dialogue, and physical Android QA remain future work.
