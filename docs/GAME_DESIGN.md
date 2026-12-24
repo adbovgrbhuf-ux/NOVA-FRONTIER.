@@ -60,3 +60,18 @@ The following are **not implemented yet**: the full campaign, ship interiors, cr
 - Build systems in testable modules rather than one giant file.
 - Keep mobile performance in mind without sacrificing the PC target.
 - Never label planned features as complete until implemented and tested.
+
+## Implementation update — 2026-12-24
+The repository now also includes:
+- Structured campaign data for all 10 missions and 6 chapters.
+- Crew roster data and role/skill/task assignment foundation.
+- An opening cinematic briefing with Arabic, English, and Turkish dialogue text.
+- Offline local save/load, discovery journal, save export/import helpers, and settings persistence.
+- Interface language selection for Arabic, English, and Turkish, including RTL direction for Arabic.
+- Campaign panel showing chapter, mission objective, crew manifest, mission log, and completion progress.
+- Initial planet catalog for Kepler Outpost, Vesper-9, Nacre, and Orison.
+- Ship resource simulation foundation for fuel, power, oxygen, and alerts.
+- Offline inventory/trade validation foundation.
+- Android touch movement controls and touch-look input, alongside keyboard/mouse controls.
+
+These are foundations and initial playable interface systems, not a completed full-scale game. The repository still needs full ship and planet environments, mission-specific gameplay and puzzles, third-person camera, complete crew interactions, alien lifeform scanner/catalog, vehicles/robots/hangar, weather and gravity simulation, economy integration into the game loop, recorded voice acting, lip-sync/facial animation, complete localization of every screen, final 2K assets, and device performance/build testing.
