@@ -2,7 +2,7 @@
 ## Game design and production roadmap
 
 ### Confirmed direction
-- Platforms: Android and PC.
+- Platforms: Android and PC. Android phone gameplay is landscape-first (horizontal), not portrait. The game requests fullscreen and a landscape orientation lock where the browser supports it, and displays a rotate-device notice while a touch device is held in portrait.
 - Genre: single-player 3D science-fiction exploration and story adventure.
 - Presentation target: realistic, cinematic environments (not cartoon style).
 - Campaign: 10 missions across 6 chapters, with a complete story ending.
