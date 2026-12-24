@@ -45,3 +45,10 @@ The current prototype includes a 3D NOVA-01 command bridge, fuel-aware route plo
 - Vehicle Hangar console: deploys or recalls the Survey Rover and persists its deployed state in the local save.
 - Ship interior resource simulation uses sealed-ship oxygen consumption and room-specific power loads; exterior exploration uses the unsealed oxygen rate.
 - Android layout remains landscape-first. These are prototype systems and have not yet been validated on physical Android hardware.
+
+
+## Survey Rover prototype
+- A 3D Survey Rover can be deployed from the Vehicle Hangar and appears outside the ship.
+- Use the DRIVE SURVEY ROVER control to switch into rover driving mode; WASD or the on-screen directional pad controls movement, and the view follows the rover.
+- The rover is sealed for suit-resource simulation and its deployed state is stored in the local save.
+- This is an early driving prototype; terrain collision, suspension physics, and real-device gameplay testing remain future work.
