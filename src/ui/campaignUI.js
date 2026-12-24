@@ -1,5 +1,6 @@
 import { CAMPAIGN, CREW, getChapterForMission, getMission } from '../data/campaign.js';
 import { LIFEFORM_CATALOG } from '../data/xenobiologyCatalog.js';
+import { getGroundSignalNodes } from '../systems/groundScanner.js';
 
 export function renderCampaignPanel(root, saveState, language = 'en') {
   if (!root) return;
@@ -8,6 +9,16 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   const completed = new Set(saveState.completedMissions);
   const discovered = new Set(saveState.discoveredEntries ?? []);
   const scannedLifeforms = LIFEFORM_CATALOG.filter(item => discovered.has(item.id));
+  const planetDeposits = [
+    { id: 'kepler-outpost', name: 'KEPLER OUTPOST' },
+    { id: 'vesper-9', name: 'VESPER-9' },
+    { id: 'nacre', name: 'NACRE' },
+    { id: 'orison', name: 'ORISON' }
+  ].map(planet => {
+    const nodes = getGroundSignalNodes(planet.id);
+    const recovered = nodes.filter(node => discovered.has(node.id)).length;
+    return { ...planet, nodes, recovered };
+  });
   root.innerHTML = `
     <section class="campaign-panel" aria-label="Campaign status">
       <div class="campaign-heading"><span>CAMPAIGN · ${completed.size}/10</span><span>CHAPTER ${chapter.chapter}/6</span></div>
@@ -23,6 +34,9 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
       </details>
       <details class="mission-list xenobiology-log"><summary>XENOBIOLOGY CATALOG · ${scannedLifeforms.length}/${LIFEFORM_CATALOG.length}</summary>
         ${scannedLifeforms.length ? `<ul>${scannedLifeforms.map(item => `<li><strong>${item.name}</strong><span>${item.classification} · ${item.habitat}</span></li>`).join('')}</ul>` : '<p>NO LIFEFORM SCANS STORED · Explore planetary habitats and use INTERACT near a moving organism.</p>'}
+      </details>
+      <details class="mission-list deposit-log"><summary>RESOURCE RECOVERY LOG · ${planetDeposits.reduce((sum, planet) => sum + planet.recovered, 0)}/${planetDeposits.reduce((sum, planet) => sum + planet.nodes.length, 0)}</summary>
+        ${planetDeposits.map(planet => `<li class="deposit-planet"><strong>${planet.name}</strong><span>${planet.recovered}/${planet.nodes.length} RECOVERED</span></li><ul>${planet.nodes.map(node => `<li class="${discovered.has(node.id) ? 'is-complete' : ''}"><span>${node.label}</span><span>${discovered.has(node.id) ? 'RECOVERED' : 'UNSEARCHED'}</span></li>`).join('')}</ul>`).join('')}
       </details>
       <small class="save-status">OFFLINE PROFILE · ${language.toUpperCase()} · LOCAL SAVE</small>
     </section>`;
