@@ -102,8 +102,8 @@ scene.add(shipBridgeLight);
 let inBridge = false;
 let activeShipRoom = 'bridge';
 let roverDeployed = Boolean(saveState.vehicle?.roverDeployed);
-shipInterior.setVehicleDeployed(roverDeployed);
 const shipInterior = createShipInterior(scene);
+shipInterior.setVehicleDeployed(roverDeployed);
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
 const sun = new THREE.DirectionalLight(0xffe4c2, 3.2);
