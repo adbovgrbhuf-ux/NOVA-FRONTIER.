@@ -308,3 +308,10 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The guide is hidden when the player leaves rover-driving mode, no undiscovered signal is in range, or the rover changes to a state where the scanner HUD is not active.
 - The target marker uses the same deterministic terrain-height function and the same scanner node coordinates as the visible planetary deposits.
 - This is a visual navigation aid only; it does not change scan range, resource rewards, collision, or discovery persistence. Mobile runtime and visual validation remain outstanding.
+
+## Kepler Outpost visible resource deposits — 2026-12-25
+- Added visible 3D markers for the three existing Kepler Outpost ground-scanner nodes: Structural Alloy, Energy Crystal, and Ancient Signal.
+- The markers reuse the scanner catalog's exact coordinates and the same metallic, luminous-crystal, and floating-relic styles used on the other planetary surfaces.
+- Kepler's deposit group is activated by the existing planet visibility switch and participates in the shared beacon animation update.
+- The existing Kepler landing zone and terrain remain intact; this adds a separate marker group rather than replacing its ground mesh or scenery.
+- These are visual discovery landmarks only; scanning, rewards, and saved one-time collection behavior are unchanged. Runtime and Android visual validation remain outstanding.
