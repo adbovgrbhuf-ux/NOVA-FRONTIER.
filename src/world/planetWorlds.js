@@ -24,8 +24,20 @@ export function createPlanetWorlds(scene) {
       ...(id === 'nacre' ? [{ x: 22, z: -50, radius: 18 }] : []),
       ...(id === 'orison' ? [{ x: -20, z: -58, radius: 18 }] : [])
     ];
+    const terrainRoughness = { 'vesper-9': 0.2, nacre: 0.045, orison: 0.15 }[id] ?? 0.08;
+    const groundGeometry = new THREE.PlaneGeometry(1000, 1000, 128, 128);
+    const terrainVertices = groundGeometry.attributes.position;
+    for (let vertex = 0; vertex < terrainVertices.count; vertex += 1) {
+      const worldX = terrainVertices.getX(vertex);
+      const worldZ = -terrainVertices.getY(vertex);
+      const broad = Math.sin(worldX * 0.075 + worldZ * 0.035) * Math.cos(worldZ * 0.06);
+      const fine = Math.sin(worldX * 0.21 - worldZ * 0.16) * 0.32;
+      terrainVertices.setZ(vertex, (broad + fine) * terrainRoughness);
+    }
+    terrainVertices.needsUpdate = true;
+    groundGeometry.computeVertexNormals();
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(1000,1000,48,48),
+      groundGeometry,
       new THREE.MeshStandardMaterial({ color:p.ground, roughness:id==='nacre'?.32:.96, metalness:id==='nacre'?.12:0 })
     );
     ground.rotation.x = -Math.PI/2;
