@@ -12,6 +12,8 @@ import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
 import { getEnvironment, advanceWeather } from './systems/planetEnvironment.js';
 import { createCrewState, assignCrewTask } from './systems/crewSystem.js';
 import { createInventory, trade } from './systems/economy.js';
+import { createShipBridge } from './world/shipBridge.js';
+import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -26,6 +28,11 @@ const campaignPanel = document.querySelector('#campaign-panel');
 const crewTaskButton = document.querySelector('#crew-task-button');
 const tradeButton = document.querySelector('#trade-button');
 const systemsStatus = document.querySelector('#systems-status');
+const bridgeButton = document.querySelector('#bridge-button');
+const bridgePanel = document.querySelector('#bridge-panel');
+const bridgeStatus = document.querySelector('#bridge-status');
+const routeButtons = document.querySelectorAll('[data-destination]');
+const routeFuel = document.querySelector('#route-fuel');
 const languageSelect = document.querySelector('#language-select');
 const dialogueBox = document.querySelector('#dialogue-box');
 const dialogueSpeaker = document.querySelector('#dialogue-speaker');
@@ -44,6 +51,7 @@ let worldElapsed = 0;
 let currentWeather = getEnvironment('kepler-outpost');
 let crewState = createCrewState();
 let inventory = saveState.inventory ?? createInventory();
+let navigation = createNavigationState(saveState.navigation);
 inventory.credits = saveState.resources.credits ?? inventory.credits;
 let language = applyLanguage(saveState.settings.language);
 languageSelect.value = language;
@@ -76,6 +84,13 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 mount.appendChild(renderer.domElement);
+
+const shipBridge = createShipBridge(scene);
+shipBridge.position.set(0, 0, 45);
+const shipBridgeLight = new THREE.PointLight(0x54d9f2, 8, 80);
+shipBridgeLight.position.set(0, 8, 45);
+scene.add(shipBridgeLight);
+let inBridge = false;
 
 scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
 const sun = new THREE.DirectionalLight(0xffe4c2, 3.2);
@@ -223,7 +238,7 @@ function showDialogueLine() {
 }
 
 
-function finishMission(missionId, message) {
+function persistShipState() {\n  saveState.navigation = navigation;\n  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };\n  saveState.inventory = inventory;\n  writeSave(saveState);\n}\n\nfunction setBridgeMode(enabled) {\n  inBridge = enabled;\n  shipBridge.visible = enabled;\n  bridgePanel.hidden = !enabled;\n  bridgeButton.textContent = enabled ? 'EXIT BRIDGE' : 'ENTER NOVA-01 BRIDGE';\n  if (enabled) {\n    camera.position.set(0, 3, 35);\n    yaw = 0; pitch = 0;\n    bridgeStatus.textContent = 'COMMAND BRIDGE ONLINE · NOVA-01';\n    updateRoutePanel();\n  } else {\n    camera.position.set(0, 3, 12);\n    yaw = 0; pitch = 0;\n  }\n}\n\nfunction updateRoutePanel() {\n  if (routeFuel) routeFuel.textContent = `FUEL ${Math.floor(shipState.fuel)}% · ${navigation.routeStatus.toUpperCase()}`;\n  if (bridgeStatus) {\n    const destination = navigation.destination ? navigation.destination.toUpperCase() : 'NO DESTINATION';\n    bridgeStatus.textContent = `CURRENT ${navigation.currentPlanet.toUpperCase()} · ROUTE ${destination}`;\n  }\n}\n\nbridgeButton?.addEventListener('click', () => setBridgeMode(!inBridge));\naddEventListener('keydown', event => {\n  if (event.code === 'KeyB' && started && dialogueBox.hidden) setBridgeMode(!inBridge);\n});\nrouteButtons.forEach(button => button.addEventListener('click', () => {\n  const result = plotRoute(navigation, button.dataset.destination, shipState.fuel);\n  if (!result.ok) {\n    const messages = { 'unknown-destination': 'NAVIGATION ERROR: Unknown destination.', 'already-here': 'NAVIGATION: You are already at this location.', 'insufficient-fuel': 'NAVIGATION ERROR: Not enough fuel. Route requires 5%. ' };\n    showToast(messages[result.reason] ?? 'NAVIGATION ERROR');\n    return;\n  }\n  shipState.fuel = Math.max(0, shipState.fuel - result.fuelCost);\n  navigation = result.navigation;\n  persistShipState();\n  updateRoutePanel();\n  showToast(`NAV COMPUTER: Route plotted for ${result.target.name}. 5% fuel reserved.`);\n}));\n\nfunction finishMission(missionId, message) {
   if (saveState.completedMissions.includes(missionId)) return;
   saveState = completeMission(saveState, missionId);
   inventory.credits += 25;
@@ -333,7 +348,7 @@ function animate() {
     if (powerReadout) powerReadout.textContent = `${Math.round(shipState.power)}%`;
     if (hudMeters[0]) hudMeters[0].style.width = `${shipState.oxygen}%`;
     if (hudMeters[1]) hudMeters[1].style.width = `${shipState.power}%`;
-    if (shipState.alert === 'warning' && !lowResourceAlerted) {
+    const fuelReadout = document.querySelector('#fuel');\n    if (fuelReadout) fuelReadout.textContent = `${Math.round(shipState.fuel)}%`;\n    if (shipState.alert === 'warning' && !lowResourceAlerted) {
       lowResourceAlerted = true;
       showToast('SUIT WARNING: Resource levels are low. Return to a safe area.');
     }
