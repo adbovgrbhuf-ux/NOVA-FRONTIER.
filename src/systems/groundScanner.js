@@ -40,6 +40,13 @@ export function getNearestGroundSignal(planetId, position, heading = 0, discover
   return candidates[0] ?? null;
 }
 
+export function getGroundScannerProgress(planetId, discoveredEntries = []) {
+  const nodes = SCAN_NODES[planetId] ?? [];
+  const discovered = new Set(discoveredEntries);
+  const recovered = nodes.reduce((count, node) => count + Number(discovered.has(node.id)), 0);
+  return { recovered, total: nodes.length };
+}
+
 export const GROUND_SCANNER_RANGE = 48;
 export const GROUND_SCANNER_LOCK_RANGE = 15;
 export function getGroundSignalNodes(planetId) {
