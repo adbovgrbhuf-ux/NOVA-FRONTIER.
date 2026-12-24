@@ -126,6 +126,55 @@ export function createSurveyRover(scene) {
     brakeLamps.push({ lens, light: brakeLamp });
   }
 
+  // Compact articulated extraction arm mounted on the rover's starboard rear quarter.
+  const armRoot = new THREE.Group();
+  armRoot.position.set(1.55, 1.95, -1.55);
+  body.add(armRoot);
+
+  const armJointMaterial = new THREE.MeshStandardMaterial({ color: 0x263c49, metalness: 0.86, roughness: 0.24 });
+  const armAccentMaterial = new THREE.MeshStandardMaterial({ color: 0x9ad9e5, emissive: 0x164b5b, emissiveIntensity: 0.75, metalness: 0.7, roughness: 0.28 });
+  const shoulderHousing = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), armJointMaterial);
+  armRoot.add(shoulderHousing);
+
+  const shoulder = new THREE.Group();
+  armRoot.add(shoulder);
+  const boom = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.55, 0.34), hull);
+  boom.position.y = -0.77;
+  shoulder.add(boom);
+  const boomHydraulic = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.05, 8), armAccentMaterial);
+  boomHydraulic.position.set(0.23, -0.78, 0.12);
+  shoulder.add(boomHydraulic);
+
+  const elbow = new THREE.Group();
+  elbow.position.y = -1.55;
+  shoulder.add(elbow);
+  const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 8), armJointMaterial);
+  elbow.add(elbowJoint);
+  const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.12, 0.28), hull);
+  forearm.position.y = -0.56;
+  elbow.add(forearm);
+  const drillHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 0.46, 10), armJointMaterial);
+  drillHousing.position.y = -1.15;
+  elbow.add(drillHousing);
+  const drillBit = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.58, 8), armAccentMaterial);
+  drillBit.rotation.x = Math.PI;
+  drillBit.position.y = -1.64;
+  elbow.add(drillBit);
+  const drillTip = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), glow);
+  drillTip.position.y = -1.91;
+  elbow.add(drillTip);
+
+  const armIndicator = new THREE.PointLight(0x72e9ff, 0, 5);
+  armIndicator.position.set(0, -1.6, 0.18);
+  elbow.add(armIndicator);
+  const armState = { active: false, elapsed: 0, duration: 3.2 };
+  const stowedShoulder = -0.9;
+  const stowedElbow = 1.7;
+  const deployedShoulder = 0.9;
+  const deployedElbow = -0.55;
+  shoulder.rotation.z = stowedShoulder;
+  elbow.rotation.z = stowedElbow;
+
   const wheels = [];
   const wheelAnchors = [];
   for (const x of [-1.95, 1.95]) {
@@ -163,6 +212,38 @@ export function createSurveyRover(scene) {
       for (const anchor of wheelAnchors) {
         if (anchor.z > 0) anchor.steeringPivot.rotation.y = angle;
       }
+    },
+    triggerExtraction() {
+      if (armState.active) return false;
+      armState.active = true;
+      armState.elapsed = 0;
+      armIndicator.intensity = 2.1;
+      return true;
+    },
+    updateExtractionArm(delta) {
+      if (!armState.active) {
+        drillBit.rotation.y += delta * 0.15;
+        return false;
+      }
+      armState.elapsed += delta;
+      const progress = Math.min(armState.elapsed / armState.duration, 1);
+      const deploy = progress < 0.28 ? progress / 0.28
+        : progress < 0.72 ? 1
+        : 1 - (progress - 0.72) / 0.28;
+      const eased = deploy * deploy * (3 - 2 * deploy);
+      shoulder.rotation.z = THREE.MathUtils.lerp(stowedShoulder, deployedShoulder, eased);
+      elbow.rotation.z = THREE.MathUtils.lerp(stowedElbow, deployedElbow, eased);
+      const drilling = progress >= 0.28 && progress <= 0.72;
+      drillBit.rotation.y += delta * (drilling ? 24 : 3);
+      armIndicator.intensity = drilling ? 2.8 : 0.8 + eased;
+      if (progress >= 1) {
+        armState.active = false;
+        shoulder.rotation.z = stowedShoulder;
+        elbow.rotation.z = stowedElbow;
+        armIndicator.intensity = 0;
+        return false;
+      }
+      return true;
     },
     setDriveEffects(active, braking) {
       headlamps.forEach(light => { light.intensity = active ? 3.4 : 0; });
