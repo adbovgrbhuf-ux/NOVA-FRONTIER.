@@ -238,7 +238,56 @@ function showDialogueLine() {
 }
 
 
-function persistShipState() {\n  saveState.navigation = navigation;\n  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };\n  saveState.inventory = inventory;\n  writeSave(saveState);\n}\n\nfunction setBridgeMode(enabled) {\n  inBridge = enabled;\n  shipBridge.visible = enabled;\n  bridgePanel.hidden = !enabled;\n  bridgeButton.textContent = enabled ? 'EXIT BRIDGE' : 'ENTER NOVA-01 BRIDGE';\n  if (enabled) {\n    camera.position.set(0, 3, 35);\n    yaw = 0; pitch = 0;\n    bridgeStatus.textContent = 'COMMAND BRIDGE ONLINE · NOVA-01';\n    updateRoutePanel();\n  } else {\n    camera.position.set(0, 3, 12);\n    yaw = 0; pitch = 0;\n  }\n}\n\nfunction updateRoutePanel() {\n  if (routeFuel) routeFuel.textContent = `FUEL ${Math.floor(shipState.fuel)}% · ${navigation.routeStatus.toUpperCase()}`;\n  if (bridgeStatus) {\n    const destination = navigation.destination ? navigation.destination.toUpperCase() : 'NO DESTINATION';\n    bridgeStatus.textContent = `CURRENT ${navigation.currentPlanet.toUpperCase()} · ROUTE ${destination}`;\n  }\n}\n\nbridgeButton?.addEventListener('click', () => setBridgeMode(!inBridge));\naddEventListener('keydown', event => {\n  if (event.code === 'KeyB' && started && dialogueBox.hidden) setBridgeMode(!inBridge);\n});\nrouteButtons.forEach(button => button.addEventListener('click', () => {\n  const result = plotRoute(navigation, button.dataset.destination, shipState.fuel);\n  if (!result.ok) {\n    const messages = { 'unknown-destination': 'NAVIGATION ERROR: Unknown destination.', 'already-here': 'NAVIGATION: You are already at this location.', 'insufficient-fuel': 'NAVIGATION ERROR: Not enough fuel. Route requires 5%. ' };\n    showToast(messages[result.reason] ?? 'NAVIGATION ERROR');\n    return;\n  }\n  shipState.fuel = Math.max(0, shipState.fuel - result.fuelCost);\n  navigation = result.navigation;\n  persistShipState();\n  updateRoutePanel();\n  showToast(`NAV COMPUTER: Route plotted for ${result.target.name}. 5% fuel reserved.`);\n}));\n\nfunction finishMission(missionId, message) {
+function persistShipState() {
+  saveState.navigation = navigation;
+  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
+  saveState.inventory = inventory;
+  writeSave(saveState);
+}
+
+function setBridgeMode(enabled) {
+  inBridge = enabled;
+  shipBridge.visible = enabled;
+  bridgePanel.hidden = !enabled;
+  bridgeButton.textContent = enabled ? 'EXIT BRIDGE' : 'ENTER NOVA-01 BRIDGE';
+  if (enabled) {
+    camera.position.set(0, 3, 35);
+    yaw = 0; pitch = 0;
+    bridgeStatus.textContent = 'COMMAND BRIDGE ONLINE · NOVA-01';
+    updateRoutePanel();
+  } else {
+    camera.position.set(0, 3, 12);
+    yaw = 0; pitch = 0;
+  }
+}
+
+function updateRoutePanel() {
+  if (routeFuel) routeFuel.textContent = `FUEL ${Math.floor(shipState.fuel)}% · ${navigation.routeStatus.toUpperCase()}`;
+  if (bridgeStatus) {
+    const destination = navigation.destination ? navigation.destination.toUpperCase() : 'NO DESTINATION';
+    bridgeStatus.textContent = `CURRENT ${navigation.currentPlanet.toUpperCase()} · ROUTE ${destination}`;
+  }
+}
+
+bridgeButton?.addEventListener('click', () => setBridgeMode(!inBridge));
+addEventListener('keydown', event => {
+  if (event.code === 'KeyB' && started && dialogueBox.hidden) setBridgeMode(!inBridge);
+});
+routeButtons.forEach(button => button.addEventListener('click', () => {
+  const result = plotRoute(navigation, button.dataset.destination, shipState.fuel);
+  if (!result.ok) {
+    const messages = { 'unknown-destination': 'NAVIGATION ERROR: Unknown destination.', 'already-here': 'NAVIGATION: You are already at this location.', 'insufficient-fuel': 'NAVIGATION ERROR: Not enough fuel. Route requires 5%. ' };
+    showToast(messages[result.reason] ?? 'NAVIGATION ERROR');
+    return;
+  }
+  shipState.fuel = Math.max(0, shipState.fuel - result.fuelCost);
+  navigation = result.navigation;
+  persistShipState();
+  updateRoutePanel();
+  showToast(`NAV COMPUTER: Route plotted for ${result.target.name}. 5% fuel reserved.`);
+}));
+
+function finishMission(missionId, message) {
   if (saveState.completedMissions.includes(missionId)) return;
   saveState = completeMission(saveState, missionId);
   inventory.credits += 25;
@@ -348,7 +397,9 @@ function animate() {
     if (powerReadout) powerReadout.textContent = `${Math.round(shipState.power)}%`;
     if (hudMeters[0]) hudMeters[0].style.width = `${shipState.oxygen}%`;
     if (hudMeters[1]) hudMeters[1].style.width = `${shipState.power}%`;
-    const fuelReadout = document.querySelector('#fuel');\n    if (fuelReadout) fuelReadout.textContent = `${Math.round(shipState.fuel)}%`;\n    if (shipState.alert === 'warning' && !lowResourceAlerted) {
+    const fuelReadout = document.querySelector('#fuel');
+    if (fuelReadout) fuelReadout.textContent = `${Math.round(shipState.fuel)}%`;
+    if (shipState.alert === 'warning' && !lowResourceAlerted) {
       lowResourceAlerted = true;
       showToast('SUIT WARNING: Resource levels are low. Return to a safe area.');
     }
@@ -372,8 +423,8 @@ function animate() {
     velocity.lerp(direction.multiplyScalar(speed), 1 - Math.exp(-10 * dt));
     camera.position.addScaledVector(velocity, dt);
     camera.position.y = 3;
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -180, 180);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -280, 80);
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, inBridge ? -10 : -180, inBridge ? 10 : 180);
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, inBridge ? 31 : -280, inBridge ? 58 : 80);
   }
   renderer.render(scene, camera);
 }
@@ -389,5 +440,6 @@ addEventListener('resize', () => {
 addEventListener('beforeunload', () => {
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
+  saveState.navigation = navigation;
   writeSave(saveState);
 });
