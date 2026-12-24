@@ -35,3 +35,25 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 .touch-pad button,.touch-interact{width:48px;height:44px;border:1px solid #73d9ee88;background:#071724bb;color:#e7faff;font:700 16px Orbitron;backdrop-filter:blur(8px);border-radius:8px;touch-action:none}
 .touch-interact{width:94px;height:48px;font-size:10px;letter-spacing:1px}
 @media(max-width:900px),(pointer:coarse){.touch-controls{display:flex}.campaign-dock{bottom:190px;max-height:22vh}.objective{bottom:165px}.dialogue-box{bottom:14px}.reticle{display:none}}
+
+/* Android gameplay is designed for landscape orientation. */
+.orientation-notice{display:none}
+@media (orientation:portrait) and (pointer:coarse){
+  .orientation-notice{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#050d16;color:#e7f7ff;text-align:center;padding:28px}
+  .orientation-notice>div{max-width:320px;border:1px solid #58cfe777;padding:26px;background:#0a1c2a}
+  .orientation-notice strong{font:700 19px Orbitron;letter-spacing:2px}
+  .orientation-notice p{font-size:15px;line-height:1.5;margin:16px 0 8px}
+  .orientation-notice span{font-size:13px;color:#79cfe2}
+}
+@media (orientation:landscape) and (pointer:coarse){
+  .topbar{height:54px;padding:7px 16px}
+  .hud{top:68px;left:16px;gap:8px}
+  .hud-card{padding:8px 10px;min-width:105px}
+  .objective{right:16px;bottom:18px;max-width:240px}
+  .campaign-dock{left:14px;bottom:90px;width:260px;max-height:34vh}
+  .touch-controls{left:14px;right:14px;bottom:12px}
+  .touch-pad button{width:42px;height:38px}
+  .touch-interact{width:84px;height:42px}
+  .dialogue-box{bottom:12px;width:min(620px,65vw);padding:12px 16px}
+  .dialogue-box p{font-size:14px;margin:6px 0 10px}
+}
