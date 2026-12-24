@@ -105,6 +105,41 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' && started) inspectBeacon();
 });
 addEventListener('keyup', e => keys[e.code] = false);
+
+document.querySelectorAll('[data-move]').forEach(button => {
+  const code = button.dataset.move;
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    keys[code] = true;
+    button.setPointerCapture?.(event.pointerId);
+  });
+  const release = event => { event.preventDefault(); keys[code] = false; };
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', () => { keys[code] = false; });
+});
+document.querySelector('#touch-interact').addEventListener('click', () => {
+  if (started && !dialogueLines.length) inspectBeacon();
+});
+
+let touchLookPoint = null;
+renderer.domElement.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'mouse' && started && dialogueBox.hidden) {
+    touchLookPoint = { x: event.clientX, y: event.clientY };
+    renderer.domElement.setPointerCapture?.(event.pointerId);
+  }
+});
+renderer.domElement.addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse' || !touchLookPoint || !started) return;
+  const dx = event.clientX - touchLookPoint.x;
+  const dy = event.clientY - touchLookPoint.y;
+  yaw -= dx * .004;
+  pitch = THREE.MathUtils.clamp(pitch - dy * .004, -1.35, 1.35);
+  touchLookPoint = { x: event.clientX, y: event.clientY };
+});
+const endTouchLook = () => { touchLookPoint = null; };
+renderer.domElement.addEventListener('pointerup', endTouchLook);
+renderer.domElement.addEventListener('pointercancel', endTouchLook);
 renderer.domElement.addEventListener('click', () => {
   if (started && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.();
 });
@@ -127,7 +162,7 @@ dialogueNext.addEventListener('click', () => {
   dialogueIndex += 1;
   if (dialogueIndex >= dialogueLines.length) {
     dialogueBox.hidden = true;
-    renderer.domElement.requestPointerLock?.();
+    if (matchMedia('(pointer:fine)').matches) renderer.domElement.requestPointerLock?.();
     showToast('NOVA AI: Opening briefing complete. Awaiting your command.');
     return;
   }
