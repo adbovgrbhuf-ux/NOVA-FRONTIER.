@@ -174,3 +174,12 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Creature movement uses frame-delta smoothing and remains limited to the currently active planet. Fauna stays hidden in the cave, relay, and observatory interiors.
 - Successful first-time xenobiology scans now trigger a short synthesized confirmation tone through the Web Audio API. Audio is created only after the player initiates a scan; unsupported or blocked audio contexts fail gracefully without stopping gameplay.
 - This remains lightweight behavior logic rather than advanced autonomous AI. Navigation around obstacles, group behavior, feeding, sleep cycles, and device-specific audio validation are still future improvements.
+
+
+## Xenobiology proximity scanner HUD — 2026-12-24
+- Added an in-world HUD alert when a planetary organism is within 22 meters of the commander.
+- The alert names the detected species and distinguishes already-catalogued organisms from new discoveries.
+- The prompt changes with range: it asks the player to move closer outside the 10-meter scan radius and shows scan-ready guidance inside that radius.
+- The scanner HUD is suppressed inside the ship bridge, Orison cave, Vesper relay, and Nacre observatory.
+- Creatures now turn to watch the commander at medium range before smoothly retreating at close range. This is a simple awareness response, not a full perception or pathfinding system.
+- The interface is styled for the Android landscape HUD. Physical device readability and touch testing remain outstanding.
