@@ -126,3 +126,8 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 #rover-scan:disabled{opacity:.45}
 @media(max-width:900px),(pointer:coarse){#rover-scan{height:48px;min-width:84px}}
 @media(orientation:landscape) and (pointer:coarse){.ground-scanner-alert{top:67%;width:min(330px,42vw);padding:7px 10px}.ground-scanner-alert span{font-size:9px}.ground-scanner-alert small{font-size:7px}}
+
+
+/* Ground-scanner recovery progress */
+.ground-scanner-alert #ground-scanner-progress{display:block;margin-top:5px;color:#75d8b5;font:8px Orbitron;letter-spacing:1px}
+.ground-scanner-alert #ground-scanner-status{display:block}
