@@ -1,0 +1,100 @@
+import * as THREE from 'three';
+
+const FAUNA = [
+  {id:'silica-crawler',planet:'kepler-outpost',name:'Silica Crawler',center:[10,0,-35],color:0xb7d7c9,glow:0x56e6bd,kind:'crawler',speed:.34,phase:.2},
+  {id:'vesper-spore',planet:'vesper-9',name:'Vesper Spore Colony',center:[-34,0,-34],color:0xb86b45,glow:0xff8a4c,kind:'spore',speed:.22,phase:1.7},
+  {id:'nacre-drifter',planet:'nacre',name:'Nacre Drifter',center:[30,0,-37],color:0x73c8d8,glow:0x65f2ff,kind:'drifter',speed:.27,phase:3.1},
+  {id:'orison-lumen',planet:'orison',name:'Orison Lumen',center:[-30,0,-34],color:0xc9e7f3,glow:0x8cecff,kind:'lumen',speed:.19,phase:4.5}
+];
+
+function makeCreature(definition){
+  const root=new THREE.Group();
+  root.name=definition.name;
+  const shell=new THREE.MeshStandardMaterial({color:definition.color,roughness:.42,metalness:.18});
+  const glow=new THREE.MeshStandardMaterial({color:definition.glow,emissive:definition.glow,emissiveIntensity:1.4,roughness:.25});
+  const dark=new THREE.MeshStandardMaterial({color:0x18252c,roughness:.72});
+  const add=(geometry,material,position,scale,rotation)=>{
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set(...position);mesh.scale.set(...scale);
+    if(rotation)mesh.rotation.set(...rotation);
+    mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;
+  };
+  if(definition.kind==='crawler'){
+    add(new THREE.SphereGeometry(1,18,14),shell,[0,.9,0],[1.35,.62,.82]);
+    add(new THREE.SphereGeometry(.52,16,12),shell,[1.05,1.05,-.08],[.75,.7,.7]);
+    for(let i=0;i<6;i++){
+      const side=i%2===0?-1:1, row=Math.floor(i/2);
+      const leg=add(new THREE.CapsuleGeometry(.12,.75,3,6),dark,[(row-1)*.72,.45,side*.72],[.7,1,.7],[side*.25,0,side*.5]);
+      leg.userData.legIndex=i;
+    }
+    for(let i=0;i<3;i++)add(new THREE.SphereGeometry(.12,10,8),glow,[-.55+i*.5,1.42,-.58],[1,1,1]);
+  }else if(definition.kind==='spore'){
+    add(new THREE.SphereGeometry(1,18,14),shell,[0,1,0],[1.15,1.3,1.05]);
+    for(let i=0;i<5;i++){
+      const angle=i*Math.PI*2/5;
+      add(new THREE.ConeGeometry(.34,1.7,7),shell,[Math.cos(angle)*.8,2+((i%2)*.35),Math.sin(angle)*.8],[1,1,1],[0,0,Math.cos(angle)*-.35]);
+      add(new THREE.SphereGeometry(.16,10,8),glow,[Math.cos(angle)*.8,2.85+((i%2)*.35),Math.sin(angle)*.8],[1,1,1]);
+    }
+    add(new THREE.TorusGeometry(.9,.08,8,24),glow,[0,.45,0],[1,1,1],[Math.PI/2,0,0]);
+  }else if(definition.kind==='drifter'){
+    add(new THREE.SphereGeometry(1,20,16),shell,[0,1.4,0],[1.2,.55,.72]);
+    add(new THREE.SphereGeometry(.42,16,12),glow,[1.05,1.5,0],[.8,.75,.75]);
+    for(const side of [-1,1]){
+      add(new THREE.ConeGeometry(.5,2.3,12),shell,[-.2,1.35,side*.9],[.6,.18,1],[side*.2,0,side*.25]);
+      const fin=add(new THREE.PlaneGeometry(2.1,1.25),glow,[-.65,1.35,side*1.05],[1,1,1],[side*.3,0,side*.12]);
+      fin.material=glow;fin.userData.fin=true;
+    }
+    for(let i=0;i<4;i++)add(new THREE.SphereGeometry(.1,8,8),glow,[-.6+i*.4,1.78,-.25],[1,1,1]);
+  }else{
+    add(new THREE.OctahedronGeometry(1.05,1),shell,[0,1.2,0],[1.1,1.5,.9],[.15,.2,.1]);
+    for(let i=0;i<4;i++){
+      const angle=i*Math.PI/2;
+      add(new THREE.ConeGeometry(.28,1.7,5),shell,[Math.cos(angle)*.7,2,Math.sin(angle)*.7],[1,1,1],[0,0,Math.cos(angle)*-.22]);
+    }
+    add(new THREE.TorusGeometry(.9,.08,8,24),glow,[0,.55,0],[1,1,1],[Math.PI/2,0,0]);
+    for(let i=0;i<4;i++)add(new THREE.SphereGeometry(.13,10,8),glow,[Math.cos(i*Math.PI/2)*.72,1.2,Math.sin(i*Math.PI/2)*.72],[1,1,1]);
+  }
+  const aura=new THREE.PointLight(definition.glow,1.1,10);
+  aura.position.set(0,2.2,0);root.add(aura);
+  root.position.set(...definition.center);
+  return root;
+}
+
+export function createPlanetFauna(scene){
+  const creatures=FAUNA.map(definition=>{
+    const object=makeCreature(definition);
+    scene.add(object);
+    return {definition,object};
+  });
+  let activePlanet='kepler-outpost';
+  return {
+    setActive(planetId){
+      activePlanet=planetId;
+      for(const item of creatures)item.object.visible=item.definition.planet===planetId;
+    },
+    update(delta,time){
+      for(const {definition,object} of creatures){
+        if(!object.visible)continue;
+        const t=time*definition.speed+definition.phase;
+        const radius=definition.kind==='drifter'?4.5:3.2;
+        object.position.x=definition.center[0]+Math.cos(t)*radius;
+        object.position.z=definition.center[2]+Math.sin(t*.8)*radius*.7;
+        object.position.y=definition.kind==='drifter'?1.1+Math.sin(t*2)*.55:.25+Math.sin(t*2.1)*.18;
+        object.rotation.y=-Math.atan2(Math.cos(t*.8)*radius*.7,-Math.sin(t)*radius);
+        object.rotation.z=definition.kind==='drifter'?Math.sin(t*1.7)*.16:Math.sin(t)*.07;
+        object.traverse(part=>{
+          if(part.userData.legIndex!==undefined)part.rotation.x=Math.sin(t*5+part.userData.legIndex)*.28;
+          if(part.userData.fin)part.rotation.y=Math.sin(t*2.8)*.22;
+        });
+      }
+    },
+    getNearby(position,maxDistance=9){
+      return creatures
+        .filter(item=>item.definition.planet===activePlanet&&item.object.visible)
+        .map(item=>({...item.definition,distance:position.distanceTo(item.object.position)}))
+        .filter(item=>item.distance<=maxDistance)
+        .sort((a,b)=>a.distance-b.distance)[0]??null;
+    },
+    getAll(){return FAUNA.map(({id,planet,name})=>({id,planet,name}));}
+  };
+}
