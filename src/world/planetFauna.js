@@ -72,20 +72,40 @@ export function createPlanetFauna(scene){
       activePlanet=planetId;
       for(const item of creatures)item.object.visible=item.definition.planet===planetId;
     },
-    update(delta,time){
+    update(delta,time,observerPosition){
       for(const {definition,object} of creatures){
         if(!object.visible)continue;
         const t=time*definition.speed+definition.phase;
         const radius=definition.kind==='drifter'?4.5:3.2;
-        object.position.x=definition.center[0]+Math.cos(t)*radius;
-        object.position.z=definition.center[2]+Math.sin(t*.8)*radius*.7;
-        object.position.y=definition.kind==='drifter'?1.1+Math.sin(t*2)*.55:.25+Math.sin(t*2.1)*.18;
-        object.rotation.y=-Math.atan2(Math.cos(t*.8)*radius*.7,-Math.sin(t)*radius);
+        const homeX=definition.center[0]+Math.cos(t)*radius;
+        const homeZ=definition.center[2]+Math.sin(t*.8)*radius*.7;
+        const dx=object.position.x-observerPosition.x;
+        const dz=object.position.z-observerPosition.z;
+        const distance=Math.hypot(dx,dz);
+        let targetX=homeX,targetZ=homeZ;
+        let alert=0;
+        if(distance<15){
+          alert=THREE.MathUtils.clamp((15-distance)/15,0,1);
+          const length=Math.max(distance,.001);
+          const retreat=alert*(definition.kind==='drifter'?7:5.5);
+          targetX+=dx/length*retreat;
+          targetZ+=dz/length*retreat;
+        }
+        const smoothing=1-Math.exp(-delta*(1.1+alert*1.8));
+        object.position.x=THREE.MathUtils.damp(object.position.x,targetX,1.1+alert*2,delta);
+        object.position.z=THREE.MathUtils.damp(object.position.z,targetZ,1.1+alert*2,delta);
+        const baseHeight=definition.kind==='drifter'?1.1:.25;
+        const targetHeight=baseHeight+Math.sin(t*2.1)*.18+(definition.kind==='drifter'?Math.sin(t*2)*.55:0)+alert*(definition.kind==='drifter'?1.4:.18);
+        object.position.y=THREE.MathUtils.damp(object.position.y,targetHeight,2.2,delta);
+        const heading=Math.atan2(targetX-object.position.x,targetZ-object.position.z);
+        object.rotation.y=THREE.MathUtils.damp(object.rotation.y,heading,2.4,delta);
         object.rotation.z=definition.kind==='drifter'?Math.sin(t*1.7)*.16:Math.sin(t)*.07;
         object.traverse(part=>{
-          if(part.userData.legIndex!==undefined)part.rotation.x=Math.sin(t*5+part.userData.legIndex)*.28;
-          if(part.userData.fin)part.rotation.y=Math.sin(t*2.8)*.22;
+          if(part.userData.legIndex!==undefined)part.rotation.x=Math.sin(t*5+part.userData.legIndex)*(.28+alert*.18);
+          if(part.userData.fin)part.rotation.y=Math.sin(t*2.8)*(.22+alert*.3);
         });
+        const aura=object.children.find(child=>child.isPointLight);
+        if(aura)aura.intensity=1.1+Math.sin(t*3)*.18+alert*.65;
       }
     },
     getNearby(position,maxDistance=9){
