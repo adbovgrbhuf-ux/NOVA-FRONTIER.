@@ -209,3 +209,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Added a speed-scaled body bounce and retained wheel rotation, rover steering, and the existing wider rock-collision radius.
 - The terrain response is a visual suspension approximation over the current procedural surface; it is not a full suspension solver, tire-contact simulation, or deformable terrain system.
 - Desktop and physical Android runtime testing are still required to validate handling, camera comfort, and performance.
+
+## Survey Rover driving controls — 2026-12-25
+- Added separate forward/reverse throttle behavior, lower reverse speed, and a Shift boost speed.
+- Added a dedicated Space / X brake input and a touch BRAKE control shown only while driving the deployed rover.
+- Rover acceleration and coasting use separate response rates to make the vehicle feel heavier than on-foot movement.
+- This remains an arcade-style control model; it does not claim tire grip, drivetrain, or full vehicle physics simulation.
