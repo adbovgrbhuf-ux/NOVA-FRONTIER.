@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "NOVA FRONTIER — MISSION PROTOCOL",
+  "short_name": "NOVA FRONTIER",
+  "description": "A single-player science-fiction exploration adventure.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07111b",
+  "theme_color": "#07111b",
+  "categories": ["games", "entertainment"]
+}
