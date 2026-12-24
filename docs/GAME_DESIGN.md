@@ -250,3 +250,9 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Added synthesized confirmation tones with distinct note patterns for alloy, crystal, and artifact recovery. Audio is created only after the player's scan interaction, using the browser Web Audio API; no external audio assets are required.
 - Effects self-expire and dispose their temporary geometries and materials to limit accumulated scene resources.
 - This is a visual/audio feedback prototype rather than a full drilling animation or persistent physical deposit model. It still requires runtime and Android device testing.
+
+
+## Survey Rover articulated extraction arm — 2026-12-25
+- Added a mechanical articulated arm on the rover's starboard rear quarter, with a shoulder joint, reinforced boom, hydraulic detail, elbow, forearm, drill housing, rotating drill bit, and a work light.
+- A successful ground-scanner recovery triggers a short deploy, drilling, and retract sequence. The arm animates through the rover update loop and returns to its stowed position when complete.
+- The extraction arm is a visual gameplay interaction prototype. It does not yet physically deform terrain, attach to a resource node, or implement force/kinematic simulation; Android device validation is still required.
