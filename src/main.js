@@ -3,6 +3,7 @@ import './style.css';
 import { loadSave, writeSave } from './systems/saveManager.js';
 import { applyLanguage, translate } from './systems/localization.js';
 import { renderCampaignPanel } from './ui/campaignUI.js';
+import { getDialogue } from './data/storyDialogue.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -12,6 +13,12 @@ const hint = document.querySelector('#hint');
 const toast = document.querySelector('#toast');
 const campaignPanel = document.querySelector('#campaign-panel');
 const languageSelect = document.querySelector('#language-select');
+const dialogueBox = document.querySelector('#dialogue-box');
+const dialogueSpeaker = document.querySelector('#dialogue-speaker');
+const dialogueText = document.querySelector('#dialogue-text');
+const dialogueNext = document.querySelector('#dialogue-next');
+let dialogueLines = [];
+let dialogueIndex = 0;
 
 let saveState = loadSave();
 let language = applyLanguage(saveState.settings.language);
@@ -110,8 +117,30 @@ addEventListener('mousemove', e => {
 startButton.addEventListener('click', () => {
   started = true;
   startScreen.style.display = 'none';
-  renderer.domElement.requestPointerLock?.();
-  hint.textContent = 'Press E when near the signal beacon';
+  dialogueLines = getDialogue(language);
+  dialogueIndex = 0;
+  showDialogueLine();
+  hint.textContent = 'WASD / Arrow keys to move · E to interact';
+}
+
+dialogueNext.addEventListener('click', () => {
+  dialogueIndex += 1;
+  if (dialogueIndex >= dialogueLines.length) {
+    dialogueBox.hidden = true;
+    renderer.domElement.requestPointerLock?.();
+    showToast('NOVA AI: Opening briefing complete. Awaiting your command.');
+    return;
+  }
+  showDialogueLine();
+});
+
+function showDialogueLine() {
+  const line = dialogueLines[dialogueIndex];
+  if (!line) return;
+  dialogueSpeaker.textContent = line.speaker.toUpperCase();
+  dialogueText.textContent = line.text;
+  dialogueNext.textContent = dialogueIndex === dialogueLines.length - 1 ? 'BEGIN MISSION' : 'CONTINUE';
+  dialogueBox.hidden = false;
 });
 
 function inspectBeacon() {
