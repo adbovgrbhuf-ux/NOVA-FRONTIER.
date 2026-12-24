@@ -1,39 +1,102 @@
 import * as THREE from 'three';
 
+const TERRAIN_ROUGHNESS = {
+  'kepler-outpost': 0.07,
+  'vesper-9': 0.2,
+  nacre: 0.045,
+  orison: 0.15
+};
+
+function sampleTerrain(x, z, roughness) {
+  const broad = Math.sin(x * 0.075 + z * 0.035) * Math.cos(z * 0.06);
+  const fine = Math.sin(x * 0.21 - z * 0.16) * 0.32;
+  return (broad + fine) * roughness;
+}
+
 export function createSurveyRover(scene) {
   const rover = new THREE.Group();
   rover.name = 'NOVA Survey Rover';
+
+  const body = new THREE.Group();
+  rover.add(body);
+
   const hull = new THREE.MeshStandardMaterial({ color: 0x536775, metalness: 0.78, roughness: 0.3 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x101a22, metalness: 0.45, roughness: 0.62 });
   const glow = new THREE.MeshStandardMaterial({ color: 0x55dff5, emissive: 0x168ba6, emissiveIntensity: 1.5 });
+
   const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.6, .85, 5.2), hull);
   chassis.position.y = 1.25;
-  rover.add(chassis);
+  body.add(chassis);
+
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.1, 2.15), dark);
   cabin.position.set(0, 2.15, -.35);
-  rover.add(cabin);
+  body.add(cabin);
+
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.8, .72, .08), glow);
   windshield.position.set(0, 2.2, .75);
-  rover.add(windshield);
+  body.add(windshield);
+
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 1.8, 8), hull);
+  mast.position.set(0, 3.15, -1.7);
+  body.add(mast);
+
+  const lamp = new THREE.PointLight(0x66e6ff, 2.2, 24);
+  lamp.position.set(0, 2.3, 2.8);
+  body.add(lamp);
+
   const wheels = [];
-  for (const x of [-1.95,1.95]) for (const z of [-1.65,1.65]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.42,16),dark);
-    wheel.rotation.z = Math.PI/2;
-    wheel.position.set(x,.78,z);
-    rover.add(wheel); wheels.push(wheel);
+  const wheelAnchors = [];
+  for (const x of [-1.95, 1.95]) {
+    for (const z of [-1.65, 1.65]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.72, .72, .42, 16), dark);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, .78, z);
+      rover.add(wheel);
+      wheels.push(wheel);
+      wheelAnchors.push({ x, z, wheel });
+    }
   }
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,1.8,8),hull);
-  mast.position.set(0,3.15,-1.7); rover.add(mast);
-  const lamp = new THREE.PointLight(0x66e6ff,2.2,24);
-  lamp.position.set(0,2.3,2.8); rover.add(lamp);
-  rover.position.set(0,0,-8);
+
+  rover.position.set(0, 0, -8);
   rover.visible = false;
   scene.add(rover);
+
   return {
     group: rover,
     wheels,
-    setDeployed(value){ rover.visible = Boolean(value); },
-    setPose(position,yaw){ rover.position.copy(position); rover.rotation.y=yaw; },
-    roll(amount){ for(const wheel of wheels) wheel.rotation.x += amount; }
+    setDeployed(value) {
+      rover.visible = Boolean(value);
+    },
+    setPose(position, yaw) {
+      rover.position.copy(position);
+      rover.rotation.y = yaw;
+    },
+    roll(amount) {
+      for (const wheel of wheels) wheel.rotation.x += amount;
+    },
+    updateSuspension(elapsed, speed, terrainId) {
+      const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
+      const samples = wheelAnchors.map(({ x, z }) => {
+        const worldX = rover.position.x + x;
+        const worldZ = rover.position.z + z;
+        return sampleTerrain(worldX, worldZ, roughness);
+      });
+
+      const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+      const left = (samples[0] + samples[2]) * 0.5;
+      const right = (samples[1] + samples[3]) * 0.5;
+      const front = (samples[1] + samples[3]) * 0.5;
+      const rear = (samples[0] + samples[2]) * 0.5;
+      const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
+
+      rover.position.y = average + bounce;
+      body.position.y = 0;
+      body.rotation.x = THREE.MathUtils.clamp((front - rear) * 0.045, -0.11, 0.11);
+      body.rotation.z = THREE.MathUtils.clamp((left - right) * 0.055, -0.1, 0.1);
+
+      wheelAnchors.forEach(({ wheel }, index) => {
+        wheel.position.y = .78 + (samples[index] - average) * 0.8;
+      });
+    }
   };
 }
