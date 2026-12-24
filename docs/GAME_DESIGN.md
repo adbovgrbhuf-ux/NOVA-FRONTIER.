@@ -75,3 +75,9 @@ The repository now also includes:
 - Android touch movement controls and touch-look input, alongside keyboard/mouse controls.
 
 These are foundations and initial playable interface systems, not a completed full-scale game. The repository still needs full ship and planet environments, mission-specific gameplay and puzzles, third-person camera, complete crew interactions, alien lifeform scanner/catalog, vehicles/robots/hangar, weather and gravity simulation, economy integration into the game loop, recorded voice acting, lip-sync/facial animation, complete localization of every screen, final 2K assets, and device performance/build testing.
+
+
+## Additional implemented prototype systems
+- Android landscape install preference, fullscreen/landscape request after the start gesture, and a portrait rotation notice.
+- Expanded Kepler landing zone with scattered rock formations, ruined pillars, and a large ancient arch.
+- Live suit oxygen and power readouts with gradual resource consumption, low-resource warning, and periodic offline save.
