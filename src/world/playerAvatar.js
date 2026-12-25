@@ -38,7 +38,7 @@ export function createPlayerAvatar(scene) {
   box(root, [0.82, 1.02, 0.38], dark, [0, 1.48, 0.25]);
   box(root, [0.22, 0.78, 0.16], armor, [-0.34, 1.5, 0.34]);
   box(root, [0.22, 0.78, 0.16], armor, [0.34, 1.5, 0.34]);
-  box(root, [0.9, 0.92, 0.5], suit, [0, 1.48, 0]);
+  const torsoMesh = box(root, [0.9, 0.92, 0.5], suit, [0, 1.48, 0]);
   box(root, [0.68, 0.25, 0.53], armor, [0, 1.88, -0.015]);
   box(root, [0.54, 0.3, 0.055], glow, [0, 1.52, -0.276]);
   box(root, [0.22, 0.48, 0.1], dark, [-0.27, 1.25, -0.27]);
@@ -168,6 +168,8 @@ export function createPlayerAvatar(scene) {
 
       const movement = THREE.MathUtils.clamp(speed / 5.5, 0, 1);
       walkTime += delta * (2.8 + movement * 8.5);
+      const breathing = Math.sin(walkTime * 0.42) * 0.012;
+      torsoMesh.scale.y = 1 + breathing;
       const stride = Math.sin(walkTime) * 0.62 * movement;
       const counterStride = Math.sin(walkTime + Math.PI) * 0.62 * movement;
       const airborne = THREE.MathUtils.clamp(jumpHeight / 1.35, 0, 1);
