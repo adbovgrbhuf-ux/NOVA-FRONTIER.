@@ -148,3 +148,9 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 .rover-solar-status { display:block; margin-top:7px; color:#8fe8f2; font-size:10px; font-weight:700; letter-spacing:.12em; text-shadow:0 0 10px rgba(74,218,242,.22); }
 .rover-solar-status[data-state="draining"] { color:#ffc17b; }
 .rover-solar-status[data-state="stable"] { color:#a9c5d0; }
+
+
+/* Functional rover engineering upgrades in the NOVA-01 hangar. */
+.rover-upgrade-button{width:100%;margin-top:7px;padding:10px 8px;border:1px solid #6ed9c5;background:linear-gradient(120deg,#123c46,#102a3b);color:#cffff4;border-radius:6px;font:700 9px Orbitron;letter-spacing:.65px;touch-action:manipulation}
+.rover-upgrade-button[hidden]{display:none}
+.rover-upgrade-button:disabled{opacity:.55;border-color:#78939a;color:#a9c1c8}
