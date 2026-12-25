@@ -412,7 +412,24 @@ roomActionButton?.addEventListener('click', () => {
     if (roomActionStatus) roomActionStatus.textContent = `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`;
     showToast(`HANGAR: Survey rover ${roverDeployed ? 'deployed' : 'recalled'}.`);
   } else {
-    showToast('COMMAND BRIDGE: Navigation and ship systems are online.');
+    if (activeShipRoom === 'bridge' && saveState.missionId === 8 && !saveState.completedMissions.includes(8)) {
+      const evidenceCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
+        .filter(id => saveState.discoveredEntries.includes(id)).length;
+      if (evidenceCount < 3) {
+        showToast('NOVA AI: Commander briefing locked. Recover all three Vesper-9 research records first.');
+        return;
+      }
+      showToast('SARAH: Security recommends a controlled approach. ELENA: The signal is connected to the ancient network. Your command is confirmed.');
+      finishMission(8, 'MISSION 08 COMPLETE · Abdullah authorizes the expedition to the network core.');
+    } else if (activeShipRoom === 'bridge' && saveState.missionId === 10 && !saveState.completedMissions.includes(10)) {
+      if (!saveState.discoveredEntries.includes('orison-ancient-core')) {
+        showToast('NOVA AI: Final protocol unavailable. Recover the ancient network core first.');
+        return;
+      }
+      finishMission(10, 'CAMPAIGN COMPLETE · NOVA-01 and its crew are cleared for the journey home.');
+    } else {
+      showToast('COMMAND BRIDGE: Navigation and ship systems are online.');
+    }
   }
   persistShipState();
 });
@@ -622,6 +639,11 @@ function inspectVesperRelayRecord() {
   persistShipState();
   renderCampaignPanel(campaignPanel, saveState, language);
   showToast(nearby.text + ' · RESEARCH +1 · CREDITS +10');
+  const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
+    .filter(id => saveState.discoveredEntries.includes(id)).length;
+  if (archiveCount === 3 && saveState.missionId === 7 && !saveState.completedMissions.includes(7)) {
+    finishMission(7, 'MISSION 07 COMPLETE · All Vesper-9 laboratory records recovered and transmitted.');
+  }
 }
 
 function enterOrisonCave() {
@@ -768,6 +790,9 @@ function enterGateSymbol(symbolIndex) {
         renderCampaignPanel(campaignPanel, saveState, language);
       }
       showToast('ELENA: Ancient ice-core data recovered. Research +3 · Credits +30.');
+      if (saveState.missionId === 9 && !saveState.completedMissions.includes(9)) {
+        finishMission(9, 'MISSION 09 COMPLETE · The ancient network core has been recovered.');
+      }
     } else if (cavePuzzle.input.length === 0 && cavePuzzle.attempts > 0) {
       showToast('CONSOLE ACCESS DENIED. Try symbols 2, 3, 1.');
     } else {
