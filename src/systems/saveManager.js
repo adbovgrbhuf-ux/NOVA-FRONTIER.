@@ -13,6 +13,13 @@ const DEFAULT_SAVE = Object.freeze({
 
 const cloneDefault = () => JSON.parse(JSON.stringify(DEFAULT_SAVE));
 
+const PLANET_IDS = new Set(['kepler-outpost', 'vesper-9', 'nacre', 'orison']);
+
+function finiteNumber(value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+}
+
 function normalizeSave(parsed) {
   const defaults = cloneDefault();
   const completedMissions = Array.isArray(parsed.completedMissions)
@@ -21,12 +28,45 @@ function normalizeSave(parsed) {
   const discoveredEntries = Array.isArray(parsed.discoveredEntries)
     ? [...new Set(parsed.discoveredEntries.filter(entry => typeof entry === 'string' && entry.length > 0))]
     : defaults.discoveredEntries;
+  const rawResources = parsed.resources && typeof parsed.resources === 'object' ? parsed.resources : {};
+  const rawSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {};
+  const rawNavigation = parsed.navigation && typeof parsed.navigation === 'object' ? parsed.navigation : {};
+  const currentPlanet = PLANET_IDS.has(rawNavigation.currentPlanet) ? rawNavigation.currentPlanet : defaults.navigation.currentPlanet;
+  const destination = PLANET_IDS.has(rawNavigation.destination) && rawNavigation.destination !== currentPlanet
+    ? rawNavigation.destination : null;
+  const visited = Array.isArray(rawNavigation.visited)
+    ? [...new Set(rawNavigation.visited.filter(id => PLANET_IDS.has(id)))]
+    : [...defaults.navigation.visited];
+  if (!visited.includes(currentPlanet)) visited.push(currentPlanet);
+  const language = ['en', 'ar', 'tr'].includes(rawSettings.language) ? rawSettings.language : defaults.settings.language;
   return {
     ...defaults,
     ...parsed,
-    resources: { ...DEFAULT_SAVE.resources, ...(parsed.resources ?? {}) },
-    settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings ?? {}) },
-    navigation: { ...DEFAULT_SAVE.navigation, ...(parsed.navigation ?? {}) },
+    missionId: Number.isInteger(parsed.missionId) ? Math.min(11, Math.max(1, parsed.missionId)) : defaults.missionId,
+    resources: {
+      credits: finiteNumber(rawResources.credits, defaults.resources.credits),
+      researchData: finiteNumber(rawResources.researchData, defaults.resources.researchData),
+      fuel: finiteNumber(rawResources.fuel, defaults.resources.fuel, 0, 100),
+      shipPower: finiteNumber(rawResources.shipPower, defaults.resources.shipPower, 0, 100),
+      oxygen: finiteNumber(rawResources.oxygen, defaults.resources.oxygen, 0, 100)
+    },
+    settings: {
+      ...DEFAULT_SAVE.settings,
+      ...rawSettings,
+      language,
+      subtitles: typeof rawSettings.subtitles === 'boolean' ? rawSettings.subtitles : defaults.settings.subtitles,
+      voiceVolume: finiteNumber(rawSettings.voiceVolume, defaults.settings.voiceVolume, 0, 1),
+      musicVolume: finiteNumber(rawSettings.musicVolume, defaults.settings.musicVolume, 0, 1),
+      effectsVolume: finiteNumber(rawSettings.effectsVolume, defaults.settings.effectsVolume, 0, 1)
+    },
+    navigation: {
+      ...DEFAULT_SAVE.navigation,
+      ...rawNavigation,
+      currentPlanet,
+      destination,
+      routeStatus: destination ? 'plotted' : rawNavigation.routeStatus === 'arrived' ? 'arrived' : 'idle',
+      visited
+    },
     completedMissions,
     discoveredEntries
   };
