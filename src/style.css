@@ -163,3 +163,7 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 .ground-scanner-alert{display:grid;gap:5px}
 .ground-scanner-alert small{color:#8fe9f5}
 @media(max-width:900px),(pointer:coarse){.rover-scanner-upgrade-readout{font-size:8px;padding:6px}}
+
+/* Rover thermal protection states */
+#rover-temperature[data-state="hot"],#rover-temperature[data-state="warning"]{color:#ffd18a;text-shadow:0 0 8px #ff8a3d88}
+#rover-solar-status[data-state="warning"]{color:#ffbd83;border-color:#ff9a5577;text-shadow:0 0 8px #ff7b3d66}
