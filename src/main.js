@@ -1068,7 +1068,8 @@ function animate() {
     camera.lookAt(lookTarget);
   }
   shipExterior.userData.update?.(dt, worldElapsed);
-  shipBridge.userData.update?.(dt, worldElapsed);
+  // Skip bridge crew, hologram, and monitor animation while the bridge is hidden.
+  if (shipBridge.visible) shipBridge.userData.update?.(dt, worldElapsed);
   shipInterior.update?.(dt, worldElapsed);
   orisonCave.update?.(dt, worldElapsed);
   currentWeather = advanceWeather(currentWeather, worldElapsed);
