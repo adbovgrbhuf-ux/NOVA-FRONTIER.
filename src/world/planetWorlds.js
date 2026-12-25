@@ -407,7 +407,31 @@ export function createPlanetWorlds(scene) {
         const lava=new THREE.Mesh(new THREE.CircleGeometry(.9,16),lavaMaterial);
         lava.rotation.x=-Math.PI/2; lava.position.set(vent.position.x,4.1,vent.position.z); group.add(lava);
         const light=new THREE.PointLight(p.glow,1.4,18);light.position.copy(lava.position);group.add(light);
-        environmentEffects.push({kind:'thermal-vent',light,lavaMaterial,phase:i*1.37,baseIntensity:1.4});
+        // Rising ember plume above each thermal fissure.
+        const plumeCount = 22;
+        const plumePositions = new Float32Array(plumeCount * 3);
+        const plumeSeeds = new Float32Array(plumeCount);
+        for (let particle = 0; particle < plumeCount; particle += 1) {
+          const angle = seeded(i * 71 + particle * 3 + 4100, Math.PI * 2);
+          const radius = 0.35 + seeded(i * 97 + particle * 5 + 4200, 1.35);
+          plumePositions[particle * 3] = vent.position.x + Math.cos(angle) * radius;
+          plumePositions[particle * 3 + 1] = 1.8 + seeded(i * 113 + particle * 7 + 4300, 4.2);
+          plumePositions[particle * 3 + 2] = vent.position.z + Math.sin(angle) * radius;
+          plumeSeeds[particle] = seeded(i * 127 + particle * 11 + 4400, 1);
+        }
+        const plumeGeometry = new THREE.BufferGeometry();
+        plumeGeometry.setAttribute('position', new THREE.BufferAttribute(plumePositions, 3));
+        const plumeMaterial = new THREE.PointsMaterial({
+          color: p.glow, size: 0.34, transparent: true, opacity: 0.78,
+          depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+        });
+        const plume = new THREE.Points(plumeGeometry, plumeMaterial);
+        plume.frustumCulled = false;
+        group.add(plume);
+        environmentEffects.push({
+          kind:'thermal-vent',light,lavaMaterial,plume,plumeGeometry,plumePositions,plumeSeeds,
+          plumeCount,originX:vent.position.x,originZ:vent.position.z,phase:i*1.37,baseIntensity:1.4
+        });
       }
     } else if(id==='nacre'){
       const waterMaterial = new THREE.MeshPhysicalMaterial({color:0x287c9a,roughness:.2,metalness:.08,transparent:true,opacity:.48,clearcoat:.8});
@@ -503,6 +527,18 @@ export function createPlanetWorlds(scene) {
             const flicker = 0.82 + Math.sin(elapsed * 4.1 + effect.phase) * 0.12 + Math.sin(elapsed * 11.7 + effect.phase * 1.8) * 0.06;
             effect.light.intensity = effect.baseIntensity * flicker;
             effect.lavaMaterial.opacity = 0.68 + flicker * 0.2;
+            effect.plumeMaterial && (effect.plumeMaterial.opacity = 0.42 + flicker * 0.38);
+            for (let particle = 0; particle < effect.plumeCount; particle += 1) {
+              const offset = particle * 3;
+              const seed = effect.plumeSeeds[particle];
+              const age = (elapsed * (0.42 + seed * 0.34) + seed * 7.3 + effect.phase) % 1;
+              const drift = Math.sin(elapsed * 1.4 + seed * 13 + effect.phase) * (0.25 + age * 1.1);
+              effect.plumePositions[offset] = effect.originX + Math.cos(seed * 19) * (0.3 + age * 1.5) + drift;
+              effect.plumePositions[offset + 1] = 1.8 + age * (5.2 + seed * 2.1);
+              effect.plumePositions[offset + 2] = effect.originZ + Math.sin(seed * 19) * (0.3 + age * 1.5) + Math.cos(elapsed * 1.1 + seed * 9) * age * 0.8;
+            }
+            effect.plumeGeometry.attributes.position.needsUpdate = true;
+            effect.plume.material.opacity = 0.38 + flicker * 0.42;
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
