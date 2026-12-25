@@ -642,10 +642,14 @@ export function createSurveyRover(scene) {
     },
     setSteering(angle) {
       steeringInput = THREE.MathUtils.clamp(angle, -0.6, 0.6);
-      // The rover's forward axis is local -Z, so only the front axle steers.
+      // Six-wheel all-wheel steering: front axle leads, rear axle counter-steers,
+      // and the center axle remains aligned to preserve predictable tracking.
+      // Rear steering is deliberately reduced to avoid abrupt yaw changes.
       for (const anchor of wheelAnchors) {
-        const isFrontAxle = anchor.z < 0;
-        anchor.steeringPivot.rotation.y = isFrontAxle ? steeringInput : 0;
+        const steeringAngle = anchor.z < 0
+          ? steeringInput
+          : anchor.z > 0 ? -steeringInput * 0.32 : 0;
+        anchor.steeringPivot.rotation.y = steeringAngle;
       }
     },
     triggerExtraction() {
