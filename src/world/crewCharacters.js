@@ -108,6 +108,18 @@ export function createCrewCharacters() {
       for(let i=0;i<5;i++) addHead(new THREE.SphereGeometry(0.075,10,8),hair,[-0.16+i*0.08,0.35+Math.sin(i*1.4)*0.035,-0.015],[1,0.8,1]);
     }
     root.add(makeLabel(member.name,member.role,member.accent));
+    // A world-space task bar makes each active crew assignment readable in the bridge.
+    const taskTrackMaterial = new THREE.MeshStandardMaterial({ color: 0x08141c, metalness: 0.25, roughness: 0.75 });
+    const taskFillMaterial = new THREE.MeshStandardMaterial({ color: member.accent, emissive: member.accent, emissiveIntensity: 1.15, metalness: 0.25, roughness: 0.35 });
+    const taskTrack = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.065, 0.045), taskTrackMaterial);
+    taskTrack.position.set(0, 2.91, 0.015);
+    taskTrack.visible = false;
+    root.add(taskTrack);
+    const taskFill = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.038, 0.055), taskFillMaterial);
+    taskFill.position.set(-0.67, 2.91, -0.018);
+    taskFill.scale.x = 0.001;
+    taskFill.visible = false;
+    root.add(taskFill);
     // Facial definition: brows, mouth and subtle cheek structure for readable 3D faces.
     const browMat = new THREE.MeshStandardMaterial({ color: member.hair, roughness: 0.92 });
     for (const side of [-1, 1]) {
@@ -153,22 +165,33 @@ export function createCrewCharacters() {
       blinkPhase: member.id.length * 1.91,
       eyeMeshes,
       torsoMesh,
-      headPivot
+      headPivot,
+      taskTrack,
+      taskFill
     };
     group.add(root);
   }
   return {
     group,
-    setActivity(memberId, taskId = null) {
+    setActivity(memberId, taskId = null, progress = 0) {
       if (!crew.some(member => member.id === memberId)) return false;
-      if (taskId) activityByCrew.set(memberId, String(taskId));
+      if (taskId) activityByCrew.set(memberId, { taskId: String(taskId), progress: THREE.MathUtils.clamp(Number(progress) || 0, 0, 1) });
       else activityByCrew.delete(memberId);
       return true;
     },
     update(delta,elapsed){
       for(const root of group.children){
         const d=root.userData;
-        const activity = activityByCrew.get(d.memberId) ?? null;
+        const activityState = activityByCrew.get(d.memberId) ?? null;
+        const activity = activityState?.taskId ?? null;
+        const taskProgress = activityState?.progress ?? 0;
+        d.taskTrack.visible = Boolean(activityState);
+        d.taskFill.visible = Boolean(activityState);
+        if (activityState) {
+          d.taskFill.scale.x = Math.max(0.001, taskProgress);
+          d.taskFill.position.x = -0.67 + 0.67 * taskProgress;
+          d.taskFill.material.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.2 + d.gesturePhase) * 0.22;
+        }
         d.walkClock+=delta;
         const phase=elapsed*0.72+d.walkClock;
         const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.014;
