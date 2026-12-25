@@ -287,18 +287,30 @@ export function createPlanetWorlds(scene) {
     const terrainRoughness = { 'vesper-9': 0.2, nacre: 0.045, orison: 0.15 }[id] ?? 0.08;
     const groundGeometry = new THREE.PlaneGeometry(1000, 1000, 256, 256);
     const terrainVertices = groundGeometry.attributes.position;
+    const terrainColors = [];
+    const terrainBaseColor = new THREE.Color(p.ground);
     for (let vertex = 0; vertex < terrainVertices.count; vertex += 1) {
       const worldX = terrainVertices.getX(vertex);
       const worldZ = -terrainVertices.getY(vertex);
       const broad = Math.sin(worldX * 0.075 + worldZ * 0.035) * Math.cos(worldZ * 0.06);
       const fine = Math.sin(worldX * 0.21 - worldZ * 0.16) * 0.32;
-      terrainVertices.setZ(vertex, (broad + fine) * terrainRoughness);
+      const heightSignal = broad + fine;
+      terrainVertices.setZ(vertex, heightSignal * terrainRoughness);
+
+      // Per-vertex biome albedo variation creates broad mineral, ice and sediment patches.
+      const patchA = Math.sin(worldX * 0.018 + worldZ * 0.011 + (id === 'nacre' ? 1.4 : 0));
+      const patchB = Math.cos(worldX * 0.043 - worldZ * 0.027);
+      const grain = Math.sin(worldX * 0.19 + worldZ * 0.17) * 0.025;
+      const variation = THREE.MathUtils.clamp(0.94 + patchA * 0.045 + patchB * 0.025 + heightSignal * 0.035 + grain, 0.78, 1.12);
+      const vertexColor = terrainBaseColor.clone().multiplyScalar(variation);
+      terrainColors.push(vertexColor.r, vertexColor.g, vertexColor.b);
     }
     terrainVertices.needsUpdate = true;
+    groundGeometry.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors, 3));
     groundGeometry.computeVertexNormals();
     const ground = new THREE.Mesh(
       groundGeometry,
-      new THREE.MeshStandardMaterial({ color:p.ground, roughness:id==='nacre'?.32:.96, metalness:id==='nacre'?.12:0 })
+      new THREE.MeshStandardMaterial({ color:0xffffff, vertexColors:true, roughness:id==='nacre'?.32:.96, metalness:id==='nacre'?.12:0 })
     );
     ground.rotation.x = -Math.PI/2;
     ground.position.y = -.12;
