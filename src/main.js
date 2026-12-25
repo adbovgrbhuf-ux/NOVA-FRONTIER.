@@ -1032,6 +1032,7 @@ function animate() {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
       surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
+      surveyRover.updateDust(dt, velocity.length(), navigation.currentPlanet);
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
