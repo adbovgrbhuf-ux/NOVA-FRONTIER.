@@ -959,6 +959,17 @@ export function createSurveyRover(scene) {
         const linksForWheel = suspensionLinks.slice(index * 3, index * 3 + 3);
         linksForWheel.forEach(link => updateSuspensionLink(link, wheelOffset));
       });
+    },
+    getSuspensionTelemetry() {
+      const averageCompression = wheelSuspensionOffsets.reduce((sum, value) => sum + value, 0) / wheelSuspensionOffsets.length;
+      const peakCompression = Math.max(...wheelSuspensionOffsets.map(value => Math.abs(value)));
+      return {
+        averageCompression,
+        peakCompression,
+        pitch: chassisPitch,
+        roll: chassisRoll,
+        contactLoad: THREE.MathUtils.clamp(peakCompression / 0.36, 0, 1)
+      };
     }
   };
 }
