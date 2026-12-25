@@ -633,14 +633,20 @@ export function createSurveyRover(scene) {
       // Outer wheels travel farther than inner wheels during a turn.
       // This approximates a six-wheel differential without changing vehicle translation.
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
-      const throttleSpin = -THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
-      // Low-grip surfaces allow a longer wheel skid under hard braking.
-      const brakeLock = braking ? THREE.MathUtils.clamp((1 - surfaceTraction) * 0.58 + 0.08, 0.08, 0.62) : 0;
-      wheelAnchors.forEach(({ x, z, wheel }) => {
+      const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
+      wheelAnchors.forEach(({ x, z, wheel }, index) => {
+        // A lightly loaded wheel spins and skids more readily than a planted wheel.
+        const suspensionLoad = THREE.MathUtils.clamp(0.55 + wheelSuspensionOffsets[index] * 1.15, 0.35, 1);
+        const wheelSlip = driveTorque * (1.35 - suspensionLoad * 0.55);
+        // Low-grip surfaces allow a longer wheel skid under hard braking;
+        // unloaded wheels lock earlier while loaded wheels retain more rotation.
+        const brakeLock = braking
+          ? THREE.MathUtils.clamp(((1 - surfaceTraction) * 0.58 + 0.08) * (1.2 - suspensionLoad * 0.35), 0.06, 0.72)
+          : 0;
         const sidePathFactor = THREE.MathUtils.clamp(1 - x * curvature, 0.62, 1.38);
         const axleScrub = Math.abs(z) > 1 ? Math.abs(curvature) * 0.035 : 0;
         const angularTravel = -travelDistance * (sidePathFactor - axleScrub) * (1 - brakeLock) / 0.72;
-        wheel.rotation.x += angularTravel + throttleSpin;
+        wheel.rotation.x += angularTravel + wheelSlip;
       });
     },
     setSteering(angle) {
