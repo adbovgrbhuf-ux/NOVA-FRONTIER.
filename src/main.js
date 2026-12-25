@@ -74,6 +74,22 @@ let gatePuzzle = createGatePuzzle([2, 0, 1]);
 let worldElapsed = 0;
 let currentWeather;
 let crewState = createCrewState();
+if (Array.isArray(saveState.crewAssignments)) {
+  for (const assignment of saveState.crewAssignments) {
+    if (assignment?.crewId && assignment?.taskId) {
+      crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId);
+    }
+  }
+}
+let crewAssignmentIndex = 0;
+const crewAssignments = [
+  { crewId: 'adrian', taskId: 'survey-landing-zone', label: 'ADRIAN · PILOT · SURVEY LANDING ZONE' },
+  { crewId: 'elena', taskId: 'analyze-planetary-readings', label: 'ELENA · SCIENCE · ANALYZE PLANETARY READINGS' },
+  { crewId: 'sarah', taskId: 'secure-expedition-perimeter', label: 'SARAH · SECURITY · SECURE EXPEDITION PERIMETER' },
+  { crewId: 'marcus', taskId: 'inspect-ship-power-grid', label: 'MARCUS · ENGINEERING · INSPECT POWER GRID' },
+  { crewId: 'kareem', taskId: 'catalog-ancient-artifacts', label: 'KAREEM · RESEARCH · CATALOG ARTIFACTS' },
+  { crewId: 'hassan', taskId: 'coordinate-resource-logistics', label: 'HASSAN · OPERATIONS · COORDINATE LOGISTICS' }
+];
 let inventory = saveState.inventory ?? createInventory();
 let navigation = createNavigationState(saveState.navigation);
 currentWeather = getEnvironment(navigation.currentPlanet);
@@ -523,11 +539,21 @@ function finishMission(missionId, message) {
   showToast(message);
 }
 
-crewTaskButton?.addEventListener('click', () => {
-  crewState = assignCrewTask(crewState, 'adrian', 'survey-kepler-landing-zone');
-  if (systemsStatus) systemsStatus.textContent = `ADRIAN ASSIGNED · CREDITS ${inventory.credits}`;
-  showToast('ADRIAN: Survey assignment accepted.');
-});
+function assignNextCrewOperation() {
+  const assignment = crewAssignments[crewAssignmentIndex % crewAssignments.length];
+  crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId);
+  crewAssignmentIndex = (crewAssignmentIndex + 1) % crewAssignments.length;
+  saveState.crewAssignments = crewState
+    .filter(member => member.assignedTask)
+    .map(member => ({ crewId: member.id, taskId: member.assignedTask }));
+  const result = writeSave(saveState);
+  const member = crewState.find(item => item.id === assignment.crewId);
+  if (crewTaskButton) crewTaskButton.textContent = 'ASSIGN NEXT CREW OPERATION';
+  if (systemsStatus) systemsStatus.textContent = `${assignment.label} · TRUST ${member.trust}% · ${result.ok ? 'SAVED' : 'SAVE UNAVAILABLE'}`;
+  showToast(`${member.name.toUpperCase()}: Operation accepted. Assignment saved to NOVA-01 crew roster.`);
+}
+
+crewTaskButton?.addEventListener('click', assignNextCrewOperation);
 
 tradeButton?.addEventListener('click', () => {
   const result = trade(inventory, 'alloy', 1, 'buy');
