@@ -24,6 +24,11 @@ export function createOrisonCave(scene) {
     symbol.position.set((i-1)*2.3,0,0);glyphs.add(symbol);
   }
   group.add(glyphs);
+  const glyphBaseMaterials = glyphs.children.map(symbol => symbol.material.clone());
+  const glyphFeedback = glyphs.children.map((symbol, index) => {
+    symbol.material = glyphBaseMaterials[index].clone();
+    return symbol.material;
+  });
   const networkCore = new THREE.Group();
   networkCore.name = 'ANCIENT NETWORK CORE HOLOGRAM';
   networkCore.position.set(0, 5.1, -9);
@@ -70,6 +75,14 @@ export function createOrisonCave(scene) {
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   return {
     setVisible(value){group.visible=value;},
+    setPuzzleProgress(count, solved = false){
+      glyphFeedback.forEach((material,index) => {
+        const active = index < count;
+        material.emissive.set(solved ? 0x55ffbd : active ? 0x39c9ff : 0x16465c);
+        material.emissiveIntensity = solved ? 2.8 : active ? 1.9 : .35;
+        material.color.set(solved ? 0xc4ffe8 : active ? 0x8cecff : 0x9bd9ec);
+      });
+    },
     update(delta,time){
       coreCrystal.rotation.y += delta*.42;
       coreCrystal.rotation.x += delta*.19;
