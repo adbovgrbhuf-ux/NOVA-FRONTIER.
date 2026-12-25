@@ -578,6 +578,7 @@ export function createSurveyRover(scene) {
   let suspensionHeight = 0;
   let suspensionInitialized = false;
   const wheelSuspensionOffsets = new Float32Array(6);
+  const wheelSuspensionVelocities = new Float32Array(6);
   let chassisPitch = 0;
   let chassisRoll = 0;
   const dustProfiles = {
@@ -855,9 +856,22 @@ export function createSurveyRover(scene) {
       }
 
       // Each wheel has an independent, damped suspension stroke with a safe travel limit.
+      const physicsDelta = THREE.MathUtils.clamp(delta, 0, 0.05);
+      const springStrength = 48;
+      const damperStrength = 13.5;
       wheelAnchors.forEach(({ wheel }, index) => {
         const targetOffset = THREE.MathUtils.clamp((samples[index] - average) * 0.8, -0.34, 0.34);
-        wheelSuspensionOffsets[index] = THREE.MathUtils.lerp(wheelSuspensionOffsets[index], targetOffset, response);
+        // Integrate a damped spring for each wheel so impacts compress and release smoothly.
+        const displacement = targetOffset - wheelSuspensionOffsets[index];
+        const acceleration = displacement * springStrength
+          - wheelSuspensionVelocities[index] * damperStrength;
+        wheelSuspensionVelocities[index] += acceleration * physicsDelta;
+        wheelSuspensionOffsets[index] += wheelSuspensionVelocities[index] * physicsDelta;
+        wheelSuspensionOffsets[index] = THREE.MathUtils.clamp(wheelSuspensionOffsets[index], -0.36, 0.36);
+        // Prevent accumulated velocity from kicking the wheel beyond its travel limit.
+        if (Math.abs(wheelSuspensionOffsets[index]) >= 0.36) {
+          wheelSuspensionVelocities[index] *= 0.25;
+        }
         const wheelOffset = wheelSuspensionOffsets[index];
         wheel.position.y = .78 + wheelOffset;
         const linksForWheel = suspensionLinks.slice(index * 3, index * 3 + 3);
