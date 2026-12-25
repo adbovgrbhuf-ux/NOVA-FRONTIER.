@@ -1,15 +1,14 @@
 /**
- * Lightweight 2D surface collision for the planetary exploration prototype.
- * Resolves the commander/rover against circular rock footprints while allowing
- * movement to slide along obstacle edges. Interior scenes intentionally bypass it.
+ * Surface collision for planetary exploration.
+ * Circular rock footprints are resolved radially, allowing the rover to slide
+ * around curved obstacle edges instead of snapping along world X/Z axes.
  */
 export function resolveCircleCollisions(previous, desired, colliders = [], bodyRadius = 0.85) {
   const result = desired.clone();
   if (!colliders.length) return result;
 
-  // Several short passes handle nearby overlapping rock footprints without
-  // introducing a physics-engine dependency on mobile devices.
-  for (let pass = 0; pass < 4; pass += 1) {
+  // Iterative radial separation handles clusters of nearby rocks.
+  for (let pass = 0; pass < 6; pass += 1) {
     let changed = false;
     for (const obstacle of colliders) {
       const dx = result.x - obstacle.x;
@@ -18,15 +17,25 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
       const distanceSquared = dx * dx + dz * dz;
       if (distanceSquared >= minimum * minimum) continue;
 
-      const penetrationX = minimum - Math.abs(dx);
-      const penetrationZ = minimum - Math.abs(dz);
-      if (penetrationX < penetrationZ) {
-        const sign = dx === 0 ? (previous.x <= obstacle.x ? -1 : 1) : Math.sign(dx);
-        result.x = obstacle.x + sign * minimum;
+      let distance = Math.sqrt(distanceSquared);
+      let normalX;
+      let normalZ;
+      if (distance > 0.0001) {
+        normalX = dx / distance;
+        normalZ = dz / distance;
       } else {
-        const sign = dz === 0 ? (previous.z <= obstacle.z ? -1 : 1) : Math.sign(dz);
-        result.z = obstacle.z + sign * minimum;
+        // Stable fallback uses the incoming movement direction.
+        const moveX = desired.x - previous.x;
+        const moveZ = desired.z - previous.z;
+        const moveLength = Math.hypot(moveX, moveZ) || 1;
+        normalX = -moveX / moveLength;
+        normalZ = -moveZ / moveLength;
+        distance = 0;
       }
+
+      const penetration = minimum - distance;
+      result.x += normalX * penetration;
+      result.z += normalZ * penetration;
       changed = true;
     }
     if (!changed) break;
