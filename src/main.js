@@ -138,15 +138,27 @@ const openingShots = {
   Sarah: { position: [-96, 14, 30], target: [-64, 8, 16] },
   Abdullah: { position: [-53, 13, 59], target: [-64, 8, 16] }
 };
+const epilogueShots = {
+  'NOVA AI': { position: [-104, 25, 62], target: [-64, 7, 16] },
+  Adrian: { position: [-36, 19, 58], target: [-64, 8, 16] },
+  Elena: { position: [-34, 17, -30], target: [-64, 8, 16] },
+  Kareem: { position: [-92, 24, -26], target: [-64, 8, 16] },
+  Marcus: { position: [-108, 12, -16], target: [-64, 7, 16] },
+  Sarah: { position: [-112, 18, 36], target: [-64, 8, 16] },
+  Abdullah: { position: [-49, 24, 76], target: [-64, 8, 16] }
+};
 function beginOpeningCinematic() {
+  const shots = dialoguePurpose === 'final-epilogue' ? epilogueShots : openingShots;
+  const firstShot = shots['NOVA AI'];
   openingCameraRestore = { position: camera.position.clone(), yaw, pitch };
   openingCinematicActive = true;
-  camera.position.set(...openingShots['NOVA AI'].position);
-  openingShotPosition.set(...openingShots['NOVA AI'].position);
-  openingShotTarget.set(...openingShots['NOVA AI'].target);
+  camera.position.set(...firstShot.position);
+  openingShotPosition.set(...firstShot.position);
+  openingShotTarget.set(...firstShot.target);
 }
 function setOpeningShot(speaker) {
-  const shot = openingShots[speaker] ?? openingShots['NOVA AI'];
+  const shots = dialoguePurpose === 'final-epilogue' ? epilogueShots : openingShots;
+  const shot = shots[speaker] ?? shots['NOVA AI'];
   openingShotPosition.set(...shot.position);
   openingShotTarget.set(...shot.target);
 }
