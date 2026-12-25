@@ -172,3 +172,11 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 /* Live NOVA-01 crew fatigue and recovery telemetry. */
 .crew-condition-readout{display:block;margin-top:6px;padding:7px 9px;border:1px solid #62cfe866;background:linear-gradient(90deg,#0b2938dd,#071722dd);color:#9be8ef;font:8px/1.5 Orbitron;letter-spacing:.65px;font-variant-numeric:tabular-nums;text-shadow:0 0 8px #42c8df44}
 @media(orientation:landscape) and (pointer:coarse){.crew-condition-readout{font-size:7px;padding:6px 7px;letter-spacing:.4px}}
+
+
+/* Six independent wheel-load indicators on the rover engineering dashboard. */
+.rover-wheel-loads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px}
+.rover-wheel-loads span{padding:5px 2px;text-align:center;background:#0b2938;border:1px solid #4dbbd455;color:#8fe9f5;font:7px Orbitron;font-variant-numeric:tabular-nums}
+.rover-wheel-loads span[data-state="loaded"]{color:#ffd18a;border-color:#c58b4c88;background:#382a1a}
+.rover-wheel-loads span[data-state="warning"]{color:#ff9f91;border-color:#e45f5588;background:#3a1c20}
+@media(orientation:landscape) and (pointer:coarse){.rover-wheel-loads{gap:3px;margin-top:4px}.rover-wheel-loads span{padding:4px 1px;font-size:6px}}
