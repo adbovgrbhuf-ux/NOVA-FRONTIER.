@@ -642,14 +642,25 @@ export function createSurveyRover(scene) {
     },
     setSteering(angle) {
       steeringInput = THREE.MathUtils.clamp(angle, -0.6, 0.6);
-      // Six-wheel all-wheel steering: front axle leads, rear axle counter-steers,
-      // and the center axle remains aligned to preserve predictable tracking.
-      // Rear steering is deliberately reduced to avoid abrupt yaw changes.
+      // Six-wheel all-wheel steering with Ackermann correction across each axle.
+      // Front axle leads, rear axle counter-steers gently, and the center axle stays straight.
+      const wheelbase = 3.7;
+      const halfTrack = 1.95;
       for (const anchor of wheelAnchors) {
-        const steeringAngle = anchor.z < 0
+        const axleAngle = anchor.z < 0
           ? steeringInput
           : anchor.z > 0 ? -steeringInput * 0.32 : 0;
-        anchor.steeringPivot.rotation.y = steeringAngle;
+        if (Math.abs(axleAngle) < 0.0001) {
+          anchor.steeringPivot.rotation.y = 0;
+          continue;
+        }
+        const tangent = Math.tan(axleAngle);
+        // Inner and outer wheels follow different radii to reduce tire scrub in turns.
+        const correctedAngle = Math.atan2(
+          wheelbase * tangent,
+          wheelbase - anchor.x / halfTrack * halfTrack * tangent
+        );
+        anchor.steeringPivot.rotation.y = correctedAngle;
       }
     },
     triggerExtraction() {
