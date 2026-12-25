@@ -1375,7 +1375,9 @@ function animate() {
         : item);
       delete crewOperationProgress[member.id];
       const previousLevel = crewLevel(member.id);
-      crewExperience[member.id] = Math.min(15, Number(crewExperience[member.id] ?? 0) + 1);
+      const isSpecialistOperation = crewSpecializations[member.id] === completedTask;
+      const earnedExperience = isSpecialistOperation ? 2 : 1;
+      crewExperience[member.id] = Math.min(15, Number(crewExperience[member.id] ?? 0) + earnedExperience);
       const promotedLevel = crewLevel(member.id);
       if (promotedLevel > previousLevel) {
         crewState = crewState.map(item => item.id === member.id
@@ -1408,7 +1410,7 @@ function animate() {
       crewOperationCompleted = true;
       const completedMember = crewState.find(item => item.id === member.id);
       const promotionNotice = promotedLevel > previousLevel ? ` · PROMOTED TO CREW LEVEL ${promotedLevel + 1} · TRUST +2` : '';
-      showToast(`NOVA AI: ${completedMember.name.toUpperCase()} completed ${completedTask.replaceAll('-', ' ').toUpperCase()} · +12 CREDITS${specialistReward}${promotionNotice}.`);
+      showToast(`NOVA AI: ${completedMember.name.toUpperCase()} completed ${completedTask.replaceAll('-', ' ').toUpperCase()} · +${earnedExperience} XP · +12 CREDITS${specialistReward}${promotionNotice}.`);
     }
     saveState.crewOperationProgress = { ...crewOperationProgress };
     crewOperationUiAccumulator += dt;
