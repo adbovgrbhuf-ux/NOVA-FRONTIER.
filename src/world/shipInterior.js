@@ -1788,6 +1788,81 @@ export function createShipInterior(scene) {
       group.add(hygienePod);
       animatedQuarterParts.push({ showerNozzles, showerDroplets, drainGlow, hygieneScreen, hygieneBars, waterLoopPipe, podLamp, phase: 6.1 });
 
+      // Crew laundry and suit-care station with two animated sealed drum units.
+      const laundryStation = new THREE.Group();
+      laundryStation.position.set(4.65, 0, 8.25);
+      const laundryShell = new THREE.MeshStandardMaterial({ color: 0x536975, metalness: 0.82, roughness: 0.28 });
+      const laundryDark = new THREE.MeshStandardMaterial({ color: 0x172832, metalness: 0.52, roughness: 0.42 });
+      const laundryGlass = new THREE.MeshPhysicalMaterial({ color: 0x65c6d6, metalness: 0.18, roughness: 0.16, transmission: 0.62, transparent: true, opacity: 0.58 });
+      const laundryGlow = new THREE.MeshStandardMaterial({ color: 0x7be8ef, emissive: 0x16859b, emissiveIntensity: 1.3 });
+      const laundryBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.18, 1.3), laundryDark);
+      laundryBase.position.set(0, 0.12, 0);
+      laundryStation.add(laundryBase);
+      const laundryDrums = [];
+      const laundryStatus = [];
+      for (let i = 0; i < 2; i++) {
+        const x = -0.95 + i * 1.9;
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.85, 1.12), laundryShell);
+        housing.position.set(x, 1.08, 0);
+        laundryStation.add(housing);
+        const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.22, 0.12), laundryDark);
+        frontPanel.position.set(x, 1.0, 0.62);
+        laundryStation.add(frontPanel);
+        const outerRim = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.095, 12, 40), laundryShell);
+        outerRim.position.set(x, 0.92, 0.72);
+        laundryStation.add(outerRim);
+        const glassDoor = new THREE.Mesh(new THREE.CircleGeometry(0.405, 40), laundryGlass);
+        glassDoor.position.set(x, 0.92, 0.735);
+        laundryStation.add(glassDoor);
+        const drum = new THREE.Group();
+        drum.position.set(x, 0.92, 0.76);
+        const innerRim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.025, 8, 32), laundryGlow);
+        drum.add(innerRim);
+        for (let vane = 0; vane < 5; vane++) {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.53, 0.035), laundryShell);
+          fin.rotation.z = vane * Math.PI * 2 / 5;
+          drum.add(fin);
+        }
+        laundryStation.add(drum);
+        laundryDrums.push(drum);
+        const topDisplay = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.24, 0.055), laundryGlow);
+        topDisplay.position.set(x, 1.72, 0.59);
+        laundryStation.add(topDisplay);
+        const status = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), laundryGlow);
+        status.position.set(x + 0.52, 1.72, 0.65);
+        laundryStation.add(status);
+        laundryStatus.push({ status, topDisplay });
+        const lowerVent = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.055), laundryDark);
+        lowerVent.position.set(x, 0.28, 0.59);
+        laundryStation.add(lowerVent);
+      }
+      const laundryHeader = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.3, 0.18), laundryDark);
+      laundryHeader.position.set(0, 2.12, 0.2);
+      laundryStation.add(laundryHeader);
+      const laundryHeaderLight = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.045, 0.035), laundryGlow);
+      laundryHeaderLight.position.set(0, 2.12, 0.31);
+      laundryStation.add(laundryHeaderLight);
+      const suitRack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.55, 0.16), laundryShell);
+      suitRack.position.set(2.12, 1.0, -0.05);
+      laundryStation.add(suitRack);
+      const suitRail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.2, 10), laundryShell);
+      suitRail.rotation.z = Math.PI / 2;
+      suitRail.position.set(2.12, 1.78, -0.05);
+      laundryStation.add(suitRail);
+      const suitHangers = [];
+      for (let i = 0; i < 3; i++) {
+        const hanger = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 20, Math.PI), laundryGlow);
+        hanger.position.set(1.72 + i * 0.4, 1.57, -0.05);
+        hanger.rotation.x = Math.PI / 2;
+        laundryStation.add(hanger);
+        suitHangers.push(hanger);
+      }
+      const laundryLamp = new THREE.PointLight(0x58d9e9, 1.0, 5.0);
+      laundryLamp.position.set(0, 2.0, 1.0);
+      laundryStation.add(laundryLamp);
+      group.add(laundryStation);
+      animatedQuarterParts.push({ laundryDrums, laundryStatus, laundryHeaderLight, suitHangers, laundryLamp, phase: 7.35 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -2039,6 +2114,21 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.laundryDrums) {
+          part.laundryDrums.forEach((drum, index) => {
+            drum.rotation.z = elapsed * (index === 0 ? 1.15 : -0.82) + part.phase;
+            drum.children[0].material.emissiveIntensity = 0.75 + (Math.sin(elapsed * 2.0 + index + part.phase) + 1) * 0.55;
+          });
+          part.laundryStatus.forEach(({ status, topDisplay }, index) => {
+            status.material.emissiveIntensity = 0.75 + (Math.sin(elapsed * (2.4 + index * 0.5) + part.phase) + 1) * 0.8;
+            topDisplay.material.emissiveIntensity = 0.8 + (Math.sin(elapsed * 1.5 + index + part.phase) + 1) * 0.45;
+          });
+          part.laundryHeaderLight.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 1.2 + part.phase) + 1) * 0.4;
+          part.suitHangers.forEach((hanger, index) => {
+            hanger.rotation.y = Math.sin(elapsed * 0.5 + index + part.phase) * 0.08;
+          });
+          part.laundryLamp.intensity = 0.7 + (Math.sin(elapsed * 0.9 + part.phase) + 1) * 0.4;
+        }
         if (part.showerDroplets) {
           part.showerDroplets.forEach(({ mesh, phase }) => {
             const fall = (elapsed * 1.25 + phase) % 1.65;
