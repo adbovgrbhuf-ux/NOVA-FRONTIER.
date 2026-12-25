@@ -34,5 +34,6 @@ export const CAMPAIGN = [
   ]}
 ];
 
-export const getMission = (missionId) => CAMPAIGN.flatMap(chapter => chapter.missions).find(mission => mission.id === missionId) ?? CAMPAIGN[0].missions[0];
-export const getChapterForMission = (missionId) => CAMPAIGN.find(chapter => chapter.missions.some(mission => mission.id === missionId)) ?? CAMPAIGN[0];
+const ALL_MISSIONS = CAMPAIGN.flatMap(chapter => chapter.missions);
+export const getMission = (missionId) => ALL_MISSIONS.find(mission => mission.id === missionId) ?? ALL_MISSIONS[ALL_MISSIONS.length - 1];
+export const getChapterForMission = (missionId) => CAMPAIGN.find(chapter => chapter.missions.some(mission => mission.id === missionId)) ?? CAMPAIGN[CAMPAIGN.length - 1];
