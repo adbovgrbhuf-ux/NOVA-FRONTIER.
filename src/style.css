@@ -157,3 +157,9 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 
 /* Rover scanner engineering telemetry */
 .rover-scanner-upgrade-readout{display:block;margin-top:6px;padding-top:6px;border-top:1px solid #4dbbd455;font:7px Orbitron;letter-spacing:.9px;color:#8cf0b5;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Live rover scanner engineering telemetry */
+.rover-scanner-upgrade-readout{display:block;margin-top:7px;padding:7px 9px;border:1px solid #65d9ef66;background:linear-gradient(90deg,#0b2a3acc,#071724cc);color:#8fe9f5;font:9px Orbitron;letter-spacing:1px;text-shadow:0 0 9px #39cde966}
+.ground-scanner-alert{display:grid;gap:5px}
+.ground-scanner-alert small{color:#8fe9f5}
+@media(max-width:900px),(pointer:coarse){.rover-scanner-upgrade-readout{font-size:8px;padding:6px}}
