@@ -136,7 +136,18 @@ function updateCrewConditionReadout() {
   const average = Math.round(crewState.reduce((sum, member) => sum + member.fatigue, 0) / Math.max(1, crewState.length));
   const mostFatigued = [...crewState].sort((a, b) => b.fatigue - a.fatigue)[0];
   const level = mostFatigued?.fatigue >= 75 ? 'REST REQUIRED' : mostFatigued?.fatigue >= 45 ? 'RECOVERY ADVISED' : 'CREW NOMINAL';
-  crewConditionReadout.textContent = `CREW CONDITION · AVG ${average}% · ${mostFatigued?.name?.toUpperCase() ?? 'CREW'} ${Math.round(mostFatigued?.fatigue ?? 0)}% · ${level}`;
+  const activeOperations = crewState.filter(member => member.assignedTask);
+  const operationProgress = activeOperations.length
+    ? Math.round(activeOperations.reduce((sum, member) => {
+      const duration = getCrewOperationDuration(member.assignedTask, member.id);
+      const elapsed = Math.max(0, Number(crewOperationProgress[member.id] ?? 0));
+      return sum + THREE.MathUtils.clamp(elapsed / duration, 0, 1) * 100;
+    }, 0) / activeOperations.length)
+    : 0;
+  const operationTelemetry = activeOperations.length
+    ? ` · OPS ${activeOperations.length} ACTIVE · AVG PROGRESS ${operationProgress}%`
+    : ' · NO ACTIVE OPERATIONS';
+  crewConditionReadout.textContent = `CREW CONDITION · AVG FATIGUE ${average}% · ${mostFatigued?.name?.toUpperCase() ?? 'CREW'} ${Math.round(mostFatigued?.fatigue ?? 0)}% · ${level}${operationTelemetry}`;
 }
 
 let inventory = saveState.inventory ?? createInventory();
