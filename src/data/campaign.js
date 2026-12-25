@@ -20,7 +20,7 @@ export const CAMPAIGN = [
   ]},
   { chapter: 3, title: 'The Approaching Danger', missions: [
     { id: 5, title: 'Cosmic Storm', location: 'NOVA-01 · Storm Perimeter', objective: 'Stabilize ship systems and guide NOVA-01 through the storm.', beats: ['Restore auxiliary power.', 'Assist Marcus with the engineering systems.', 'Reach a stable orbit.'] },
-    { id: 6, title: 'Forbidden World', location: 'Vesper-9', objective: 'Investigate unusual activity on a restricted planet.', beats: ['Deploy a remote survey drone.', 'Scan unfamiliar environmental signatures.', 'Return the findings to the ship.'] }
+    { id: 6, title: 'Forbidden World', location: 'Vesper-9', objective: 'Investigate the ancient sentinel and secure its research core.', beats: ['Locate the hovering sentinel near the abandoned relay.', 'Approach and scan its exposed control core to safely deactivate it.', 'Secure the recovered data for NOVA-01.'] }
   ]},
   { chapter: 4, title: 'The Hidden Truth', missions: [
     { id: 7, title: 'The Old Laboratory', location: 'Vesper-9 · Research Facility', objective: 'Recover the research archive and learn why the civilization vanished.', beats: ['Restore the archive terminal.', 'Cross-check the ancient research logs.', 'Transmit the evidence to NOVA-01.'] },
