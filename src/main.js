@@ -201,6 +201,7 @@ surveyRover.setDeployed(roverDeployed);
 surveyRover.setRecoveredSampleKinds(['alloy', 'crystal', 'artifact'].filter(kind => saveState.discoveredEntries.some(id => id.endsWith(`-${kind}-vein`) || id.endsWith(`-${kind}-seam`) || id.endsWith(`-${kind}-trace`))));
 let roverDriving = false;
 let roverMotorTemperature = 24;
+let roverThermalProtection = false;
 let roverUpgradeLevel = THREE.MathUtils.clamp(Math.floor(Number(saveState.vehicle?.upgradeLevel ?? 0)), 0, 3);
 const getRoverBatteryCapacity = () => 100 + roverUpgradeLevel * 20;
 let roverBattery = THREE.MathUtils.clamp(Number(saveState.vehicle?.battery ?? 100), 0, getRoverBatteryCapacity());
@@ -1299,8 +1300,7 @@ function animate() {
     let response;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
-      const thermalLimited = roverMotorTemperature >= 95;
-      speed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : thermalLimited ? (boost ? 10 : 8) : boost ? 18 : 11;
+      speed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11;
       const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1);
       const steeringDirection = forwardInput < 0 ? -1 : 1;
       if (!braking && lateralInput !== 0) {
@@ -1380,9 +1380,11 @@ function animate() {
         roverSolarStatus.dataset.state = netBatteryRate > 0.003 ? 'charging' : netBatteryRate < -0.003 ? 'draining' : 'stable';
       }
       roverMotorTemperature = THREE.MathUtils.clamp(
-        roverMotorTemperature + (boostingNow ? 7.5 : velocity.length() > 0.5 ? 2.1 : 0.35) * dt - (brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
+        roverMotorTemperature + (boostingNow ? (roverThermalProtection ? 1.2 : 7.5) : velocity.length() > 0.5 ? 2.1 : 0.35) * dt - (roverThermalProtection || brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
         20, 112
       );
+      if (!roverThermalProtection && roverMotorTemperature >= 95) roverThermalProtection = true;
+      else if (roverThermalProtection && roverMotorTemperature <= 82) roverThermalProtection = false;
       if (roverSpeedReadout) roverSpeedReadout.textContent = (velocity.length() * 3.6).toFixed(1);
       if (roverPowerReadout) roverPowerReadout.textContent = `${Math.round(roverBattery)} / ${getRoverBatteryCapacity()}`;
       if (roverBattery <= 0 && !roverBatteryAlerted) {
