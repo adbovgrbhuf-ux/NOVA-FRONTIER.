@@ -577,6 +577,9 @@ export function createSurveyRover(scene) {
   let dustCursor = 0;
   let suspensionHeight = 0;
   let suspensionInitialized = false;
+  const wheelSuspensionOffsets = new Float32Array(6);
+  let chassisPitch = 0;
+  let chassisRoll = 0;
   const dustTones = { 'kepler-outpost': 0xb8a58a, 'vesper-9': 0x9b7665, nacre: 0x9fc5cf, orison: 0xdcebf1 };
 
   rover.position.set(0, 0, -8);
@@ -775,32 +778,42 @@ export function createSurveyRover(scene) {
       const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
       const left = samples.slice(0, 3).reduce((sum, value) => sum + value, 0) / 3;
       const right = samples.slice(3, 6).reduce((sum, value) => sum + value, 0) / 3;
-      const frontSamples = samples.filter((value, index) => wheelAnchors[index].z > 0);
-      const rearSamples = samples.filter((value, index) => wheelAnchors[index].z < 0);
+      // Local -Z is the rover's forward direction: classify the front axle accordingly.
+      const frontSamples = samples.filter((value, index) => wheelAnchors[index].z < 0);
+      const rearSamples = samples.filter((value, index) => wheelAnchors[index].z > 0);
       const front = frontSamples.reduce((sum, value) => sum + value, 0) / frontSamples.length;
       const rear = rearSamples.reduce((sum, value) => sum + value, 0) / rearSamples.length;
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
 
       // Height samples already include each planet's terrain offset.
       const targetHeight = average + bounce;
+      const response = 1 - Math.exp(-Math.max(0, delta) * (speed > 1 ? 9 : 13));
       if (!suspensionInitialized) {
         suspensionHeight = targetHeight;
         suspensionInitialized = true;
       } else {
-        const response = 1 - Math.exp(-Math.max(0, delta) * (speed > 1 ? 9 : 13));
         suspensionHeight = THREE.MathUtils.lerp(suspensionHeight, targetHeight, response);
       }
       rover.position.y = suspensionHeight;
       body.position.y = 0;
-      body.rotation.x = THREE.MathUtils.clamp((front - rear) * 0.045, -0.11, 0.11);
-      body.rotation.z = THREE.MathUtils.clamp((left - right) * 0.055, -0.1, 0.1);
+
+      // Smooth the chassis attitude so small heightfield changes do not cause jitter.
+      const targetPitch = THREE.MathUtils.clamp((front - rear) * 0.045, -0.11, 0.11);
+      const targetRoll = THREE.MathUtils.clamp((left - right) * 0.055, -0.1, 0.1);
+      chassisPitch = THREE.MathUtils.lerp(chassisPitch, targetPitch, response);
+      chassisRoll = THREE.MathUtils.lerp(chassisRoll, targetRoll, response);
+      body.rotation.x = chassisPitch;
+      body.rotation.z = chassisRoll;
       if (realRoverModel) {
-        realRoverModel.rotation.x = body.rotation.x;
-        realRoverModel.rotation.z = body.rotation.z;
+        realRoverModel.rotation.x = chassisPitch;
+        realRoverModel.rotation.z = chassisRoll;
       }
 
+      // Each wheel has an independent, damped suspension stroke with a safe travel limit.
       wheelAnchors.forEach(({ wheel }, index) => {
-        const wheelOffset = (samples[index] - average) * 0.8;
+        const targetOffset = THREE.MathUtils.clamp((samples[index] - average) * 0.8, -0.34, 0.34);
+        wheelSuspensionOffsets[index] = THREE.MathUtils.lerp(wheelSuspensionOffsets[index], targetOffset, response);
+        const wheelOffset = wheelSuspensionOffsets[index];
         wheel.position.y = .78 + wheelOffset;
         const linksForWheel = suspensionLinks.slice(index * 3, index * 3 + 3);
         linksForWheel.forEach(link => updateSuspensionLink(link, wheelOffset));
