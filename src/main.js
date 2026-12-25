@@ -1488,14 +1488,8 @@ function animate() {
     velocity.lerp(direction.multiplyScalar(speed), response);
     if (roverDriving) {
       // Resolve rover velocity into forward and sideways components.
-      // Planet traction damps lateral slip without abruptly changing throttle response.
-      const tractionByPlanet = {
-        'kepler-outpost': 0.9,
-        'vesper-9': 0.78,
-        nacre: 0.56,
-        orison: 0.64
-      };
-      const traction = tractionByPlanet[navigation.currentPlanet] ?? 0.9;
+      // Use the same biome profile that drives speed, steering and rolling resistance.
+      const traction = surfaceProfile.traction;
       const forwardAxis = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const sideAxis = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const forwardVelocity = velocity.dot(forwardAxis);
