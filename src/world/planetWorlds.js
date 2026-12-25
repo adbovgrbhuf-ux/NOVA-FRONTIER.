@@ -362,17 +362,22 @@ export function createPlanetWorlds(scene) {
       collisionCircles.push({ x: formationX, z: formationZ, radius: width + 1.8 });
     }
 
+    const environmentEffects = [];
     if(id==='vesper-9'){
       for(let i=0;i<7;i++){
         const vent=new THREE.Mesh(new THREE.ConeGeometry(2.8,5+i%3,7),new THREE.MeshStandardMaterial({color:0x292321,roughness:1}));
         vent.position.set(-34+i*11,2.2,-72-(i%2)*12); group.add(vent);
-        const lava=new THREE.Mesh(new THREE.CircleGeometry(.9,16),new THREE.MeshBasicMaterial({color:p.glow}));
+        const lavaMaterial = new THREE.MeshBasicMaterial({color:p.glow, transparent:true, opacity:0.82});
+        const lava=new THREE.Mesh(new THREE.CircleGeometry(.9,16),lavaMaterial);
         lava.rotation.x=-Math.PI/2; lava.position.set(vent.position.x,4.1,vent.position.z); group.add(lava);
         const light=new THREE.PointLight(p.glow,1.4,18);light.position.copy(lava.position);group.add(light);
+        environmentEffects.push({kind:'thermal-vent',light,lavaMaterial,phase:i*1.37,baseIntensity:1.4});
       }
     } else if(id==='nacre'){
-      const water=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshPhysicalMaterial({color:0x287c9a,roughness:.2,metalness:.08,transparent:true,opacity:.48,clearcoat:.8}));
+      const waterMaterial = new THREE.MeshPhysicalMaterial({color:0x287c9a,roughness:.2,metalness:.08,transparent:true,opacity:.48,clearcoat:.8});
+      const water=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),waterMaterial);
       water.rotation.x=-Math.PI/2;water.position.y=.08;group.add(water);
+      environmentEffects.push({kind:'ocean-surface',water,waterMaterial,phase:0});
       for(let i=0;i<8;i++){
         const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
         ice.position.set(-55+i*15,2.5,-90-seeded(i+950,35));group.add(ice);
@@ -383,10 +388,12 @@ export function createPlanetWorlds(scene) {
         shard.position.set(-65+seeded(i+1200,130),2.8,-35-seeded(i+1300,130));shard.rotation.z=(seeded(i+1400)-.5)*.25;group.add(shard);
       }
       const moonGlow=new THREE.PointLight(0xb4dfff,1.2,220);moonGlow.position.set(20,40,-90);group.add(moonGlow);
+      environmentEffects.push({kind:'polar-glow',light:moonGlow,phase:0,baseIntensity:1.2});
     }
     group.userData.collisionCircles = collisionCircles;
     group.userData.weatherField = weatherField;
     group.userData.resourceMarkers = resourceMarkers;
+    group.userData.environmentEffects = environmentEffects;
     group.visible=false;
     scene.add(group); worlds[id]=group;
   }
@@ -412,6 +419,18 @@ export function createPlanetWorlds(scene) {
     update(delta, elapsed) {
       for (const group of Object.values(worlds)) {
         if (!group.visible) continue;
+        for (const effect of group.userData.environmentEffects ?? []) {
+          if (effect.kind === 'thermal-vent') {
+            const flicker = 0.82 + Math.sin(elapsed * 4.1 + effect.phase) * 0.12 + Math.sin(elapsed * 11.7 + effect.phase * 1.8) * 0.06;
+            effect.light.intensity = effect.baseIntensity * flicker;
+            effect.lavaMaterial.opacity = 0.68 + flicker * 0.2;
+          } else if (effect.kind === 'ocean-surface') {
+            effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
+            effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+          } else if (effect.kind === 'polar-glow') {
+            effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(elapsed * 0.34) * 0.12);
+          }
+        }
         const weather = group.userData.weatherField;
         if (weather) {
           for (let index = 0; index < weather.count; index += 1) {
