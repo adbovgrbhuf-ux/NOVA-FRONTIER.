@@ -531,13 +531,13 @@ export function createSurveyRover(scene) {
     rover.add(mesh);
     const a = new THREE.Vector3(...start);
     const b = new THREE.Vector3(...end);
-    suspensionLinks.push({ mesh, start: a, end: b });
     const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.65, 10, 8), jointMetal);
     joint.position.copy(a);
     rover.add(joint);
     const endJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.65, 10, 8), jointMetal);
     endJoint.position.copy(b);
     rover.add(endJoint);
+    suspensionLinks.push({ mesh, start: a, end: b, startJoint: joint, endJoint });
     return mesh;
   }
   wheelAnchors.forEach(({ x, z }) => {
@@ -557,6 +557,8 @@ export function createSurveyRover(scene) {
     link.mesh.position.copy(start).add(adjustedEnd).multiplyScalar(0.5);
     link.mesh.scale.y = direction.length();
     link.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+    link.startJoint.position.copy(start);
+    link.endJoint.position.copy(adjustedEnd);
   }
 
   // Lightweight terrain dust trail: pooled particles, no per-frame allocations.
@@ -613,8 +615,10 @@ export function createSurveyRover(scene) {
       rover.position.copy(position);
       rover.rotation.y = yaw;
     },
-    roll(amount) {
-      for (const wheel of wheels) wheel.rotation.x += amount;
+    roll(travelDistance) {
+      // Wheel radius is 0.72m; convert signed ground travel into wheel rotation.
+      const angularTravel = -travelDistance / 0.72;
+      for (const wheel of wheels) wheel.rotation.x += angularTravel;
     },
     setSteering(angle) {
       steeringInput = THREE.MathUtils.clamp(angle, -0.6, 0.6);
