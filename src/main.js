@@ -249,6 +249,7 @@ const roverSpeedReadout = document.querySelector('#rover-speed');
 const roverPowerReadout = document.querySelector('#rover-power');
 const roverSolarStatus = document.querySelector('#rover-solar-status');
 const roverScannerUpgradeReadout = document.querySelector('#rover-scanner-upgrade-readout');
+const roverSuspensionReadout = document.querySelector('#rover-suspension-readout');
 const roverTemperatureReadout = document.querySelector('#rover-temperature');
 const roverLightStatus = document.querySelector('#rover-light-status');
 const roverBrakeIndicator = document.querySelector('#rover-brake-indicator');
@@ -1649,6 +1650,14 @@ function animate() {
       if (!roverThermalProtection && roverMotorTemperature >= 95) roverThermalProtection = true;
       else if (roverThermalProtection && roverMotorTemperature <= 82) roverThermalProtection = false;
       if (roverSpeedReadout) roverSpeedReadout.textContent = (velocity.length() * 3.6).toFixed(1);
+      if (roverSuspensionReadout) {
+        const suspension = surveyRover.getSuspensionTelemetry();
+        const load = Math.round(suspension.contactLoad * 100);
+        const pitch = (suspension.pitch * 57.2958).toFixed(1);
+        const roll = (suspension.roll * 57.2958).toFixed(1);
+        roverSuspensionReadout.textContent = `SUSPENSION LOAD ${load}% · PITCH ${pitch}° · ROLL ${roll}°`;
+        roverSuspensionReadout.dataset.state = load >= 82 ? 'warning' : load >= 58 ? 'loaded' : 'stable';
+      }
       if (roverPowerReadout) roverPowerReadout.textContent = `${Math.round(roverBattery)} / ${getRoverBatteryCapacity()}`;
       if (roverBattery <= 0 && !roverBatteryAlerted) {
         roverBatteryAlerted = true;
