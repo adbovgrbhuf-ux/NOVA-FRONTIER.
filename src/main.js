@@ -1364,7 +1364,14 @@ function animate() {
         ? { ...item, trust: Math.min(100, item.trust + 3), fatigue: Math.max(0, item.fatigue - 2) }
         : item);
       delete crewOperationProgress[member.id];
+      const previousLevel = crewLevel(member.id);
       crewExperience[member.id] = Math.min(15, Number(crewExperience[member.id] ?? 0) + 1);
+      const promotedLevel = crewLevel(member.id);
+      if (promotedLevel > previousLevel) {
+        crewState = crewState.map(item => item.id === member.id
+          ? { ...item, trust: Math.min(100, item.trust + 2) }
+          : item);
+      }
       saveState.crewExperience = { ...crewExperience };
       inventory.credits += 12;
       if (completedTask === 'analyze-planetary-readings' || completedTask === 'catalog-ancient-artifacts' || completedTask === 'survey-landing-zone') {
@@ -1372,7 +1379,8 @@ function animate() {
       }
       crewOperationCompleted = true;
       const completedMember = crewState.find(item => item.id === member.id);
-      showToast(`NOVA AI: ${completedMember.name.toUpperCase()} completed ${completedTask.replaceAll('-', ' ').toUpperCase()} · +12 CREDITS.`);
+      const promotionNotice = promotedLevel > previousLevel ? ` · PROMOTED TO CREW LEVEL ${promotedLevel + 1} · TRUST +2` : '';
+      showToast(`NOVA AI: ${completedMember.name.toUpperCase()} completed ${completedTask.replaceAll('-', ' ').toUpperCase()} · +12 CREDITS${promotionNotice}.`);
     }
     saveState.crewOperationProgress = { ...crewOperationProgress };
     crewOperationUiAccumulator += dt;
