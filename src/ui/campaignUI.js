@@ -25,6 +25,10 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
       <h2>${chapter.title}</h2>
       <p class="campaign-mission">MISSION ${mission.id}: ${mission.title}</p>
       <p class="campaign-objective">${mission.objective}</p>
+      <details class="mission-objective-steps" open>
+        <summary>MISSION ${String(mission.id).padStart(2, '0')} · FIELD OBJECTIVES</summary>
+        <ol>${mission.beats.map((beat, index) => `<li><span>${String(index + 1).padStart(2, '0')}</span>${beat}</li>`).join('')}</ol>
+      </details>
       <div class="campaign-progress"><i style="width:${completed.size * 10}%"></i></div>
       <details class="crew-details"><summary>CREW MANIFEST · 8</summary>
         <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role}</span></li>`).join('')}</ul>
