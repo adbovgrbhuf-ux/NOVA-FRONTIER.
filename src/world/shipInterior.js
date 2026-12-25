@@ -147,6 +147,48 @@ export function createShipInterior(scene) {
         group.add(coolantBead);
         animatedEngineParts.push({ bead: coolantBead, curve: conduitCurve, phase: i * 0.23 });
       }
+
+      // Instrumentation console: three physical pressure/temperature/flow dials.
+      const gaugePanel = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.25, 0.28), sharedHull);
+      gaugePanel.position.set(0, 4.45, -10.95);
+      group.add(gaugePanel);
+      const gaugeSpecs = [
+        { x: -1.82, color: 0x49d9ff, labelPhase: 0.2 },
+        { x: 0, color: 0xffa45c, labelPhase: 1.7 },
+        { x: 1.82, color: 0x83d8b8, labelPhase: 2.8 }
+      ];
+      for (const spec of gaugeSpecs) {
+        const gauge = new THREE.Group();
+        gauge.position.set(spec.x, 4.55, -10.77);
+        const face = new THREE.Mesh(
+          new THREE.CircleGeometry(0.67, 32),
+          new THREE.MeshStandardMaterial({ color: 0x07131c, metalness: 0.35, roughness: 0.48, emissive: 0x07131c, emissiveIntensity: 0.35 })
+        );
+        gauge.add(face);
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.69, 0.085, 8, 40),
+          sharedTrim
+        );
+        gauge.add(rim);
+        const needle = new THREE.Group();
+        const needleBody = new THREE.Mesh(
+          new THREE.BoxGeometry(0.055, 0.49, 0.045),
+          new THREE.MeshStandardMaterial({ color: spec.color, emissive: spec.color, emissiveIntensity: 1.3, metalness: 0.25, roughness: 0.3 })
+        );
+        needleBody.position.y = 0.22;
+        needle.add(needleBody);
+        const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), accent);
+        needle.add(pivot);
+        gauge.add(needle);
+        const statusLamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.095, 10, 8),
+          new THREE.MeshStandardMaterial({ color: spec.color, emissive: spec.color, emissiveIntensity: 1.8 })
+        );
+        statusLamp.position.set(0, -0.91, 0.02);
+        gauge.add(statusLamp);
+        group.add(gauge);
+        animatedEngineParts.push({ needle, statusLamp, phase: spec.labelPhase });
+      }
     } else if(id === 'hangar'){
       // Four compact docking pylons frame the rover service bay.
       const dockIndicators = [];
@@ -418,6 +460,12 @@ export function createShipInterior(scene) {
         if (part.rotor) {
           part.rotor.rotation.x += delta * part.speed;
           part.rotor.rotation.z += delta * part.speed * 0.18;
+        }
+        if (part.needle) {
+          part.needle.rotation.z = -0.72 + Math.sin(elapsed * 0.82 + part.phase) * 0.52;
+        }
+        if (part.statusLamp) {
+          part.statusLamp.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 3.4 + part.phase) + 1) * 1.15;
         }
         if (part.bead && part.curve) {
           const flow = (elapsed * 0.22 + part.phase) % 1;
