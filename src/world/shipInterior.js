@@ -291,6 +291,74 @@ export function createShipInterior(scene) {
         animatedEngineParts.push({ energyColumn, upperRing, lowerRing, chargeIndicator, chargeLight, phase: index * 1.15, cell });
       }
 
+      // Central HVAC trunks and three powered ceiling ventilation fans.
+      for (const side of [-1, 1]) {
+        const duct = new THREE.Mesh(
+          new THREE.BoxGeometry(1.35, 0.62, 17.5),
+          sharedTrim
+        );
+        duct.position.set(side * 7.2, 7.72, -1.0);
+        group.add(duct);
+        const ductSeam = new THREE.Mesh(
+          new THREE.BoxGeometry(1.48, 0.08, 17.1),
+          accent
+        );
+        ductSeam.position.set(side * 7.2, 8.06, -1.0);
+        group.add(ductSeam);
+        for (let ventIndex = 0; ventIndex < 6; ventIndex++) {
+          const louver = new THREE.Mesh(
+            new THREE.BoxGeometry(1.08, 0.07, 0.12),
+            sharedHull
+          );
+          louver.position.set(side * 7.2, 7.37, -8 + ventIndex * 2.8);
+          group.add(louver);
+        }
+      }
+      const ventilationFans = [];
+      for (const x of [-6.0, 0, 6.0]) {
+        const fan = new THREE.Group();
+        fan.position.set(x, 7.35, -3.0);
+        const housing = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.22, 1.22, 0.32, 32),
+          sharedHull
+        );
+        fan.add(housing);
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(1.12, 0.11, 10, 40),
+          accent
+        );
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.19;
+        fan.add(rim);
+        const rotor = new THREE.Group();
+        for (let bladeIndex = 0; bladeIndex < 7; bladeIndex++) {
+          const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.1, 0.98),
+            new THREE.MeshStandardMaterial({ color: 0x7894a2, metalness: 0.82, roughness: 0.28 })
+          );
+          const angle = bladeIndex * Math.PI * 2 / 7;
+          blade.position.set(Math.sin(angle) * 0.53, 0.04, Math.cos(angle) * 0.53);
+          blade.rotation.y = angle + 0.38;
+          rotor.add(blade);
+        }
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.26, 20), accent);
+        hub.position.y = 0.12;
+        rotor.add(hub);
+        fan.add(rotor);
+        const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.52, 20), sharedTrim);
+        motor.position.y = 0.48;
+        fan.add(motor);
+        const airflow = new THREE.Mesh(
+          new THREE.TorusGeometry(0.72, 0.035, 6, 40),
+          new THREE.MeshStandardMaterial({ color: 0x49d9ff, emissive: 0x087da8, emissiveIntensity: 1.2 })
+        );
+        airflow.position.y = -0.2;
+        fan.add(airflow);
+        group.add(fan);
+        ventilationFans.push({ rotor, airflow, phase: x * 0.16 });
+      }
+      animatedEngineParts.push(...ventilationFans.map(part => ({ fanRotor: part.rotor, airflow: part.airflow, phase: part.phase })));
+
       // Insulated trunk cables route power from the reactor to each distribution rack.
       for (const side of [-1, 1]) {
         const cableCurve = new THREE.CatmullRomCurve3([
@@ -613,6 +681,8 @@ export function createShipInterior(scene) {
           part.powerCablePulse.position.copy(part.curve.getPoint(travel));
           part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
         }
+        if (part.fanRotor) part.fanRotor.rotation.y += delta * (1.45 + Math.sin(elapsed * 0.32 + part.phase) * 0.12);
+        if (part.airflow) part.airflow.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.5 + part.phase) + 1) * 0.6;
         if (part.bead && part.curve) {
           const flow = (elapsed * 0.22 + part.phase) % 1;
           part.bead.position.copy(part.curve.getPoint(flow));
