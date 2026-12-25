@@ -1,8 +1,11 @@
+import { createCrewCharacters } from './crewCharacters.js';
 import * as THREE from 'three';
 
 export function createShipBridge(scene) {
   const bridge = new THREE.Group();
   bridge.name = 'NOVA-01 Command Bridge';
+  const crewCharacters = createCrewCharacters();
+  bridge.add(crewCharacters.group);
   const hull = new THREE.MeshStandardMaterial({ color: 0x172a37, metalness: 0.72, roughness: 0.38 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x3b5968, metalness: 0.82, roughness: 0.3 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x102c3c, emissive: 0x0b3448, emissiveIntensity: 0.65, metalness: 0.55, roughness: 0.18 });
@@ -175,5 +178,6 @@ export function createShipBridge(scene) {
   };
   bridge.visible = false;
   scene.add(bridge);
+  bridge.userData.updateCrew = (delta, elapsed) => crewCharacters.update(delta, elapsed);
   return bridge;
 }
