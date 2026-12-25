@@ -627,11 +627,54 @@ export function createPlanetWorlds(scene) {
         group.add(patch);
         kelpPatches.push({ patch, fronds, phase: patchIndex * 0.91 });
       }
+      // Small non-hostile reef fish travel in coordinated schools through Nacre's shallows.
+      const fishSchools = [];
+      const fishBodyGeometry = new THREE.SphereGeometry(0.42, 10, 7);
+      const fishTailGeometry = new THREE.ConeGeometry(0.2, 0.48, 4);
+      const fishColors = [0x69d9d0, 0x8ac8ff, 0xd1c7ff, 0xf2c77d];
+      for (let schoolIndex = 0; schoolIndex < 5; schoolIndex += 1) {
+        const school = new THREE.Group();
+        const fish = [];
+        const schoolColor = fishColors[schoolIndex % fishColors.length];
+        for (let fishIndex = 0; fishIndex < 7; fishIndex += 1) {
+          const swimmer = new THREE.Group();
+          const bodyMaterial = new THREE.MeshStandardMaterial({
+            color: schoolColor, roughness: 0.34, metalness: 0.08,
+            emissive: schoolColor, emissiveIntensity: 0.12
+          });
+          const body = new THREE.Mesh(fishBodyGeometry, bodyMaterial);
+          body.scale.set(1.35, 0.48, 0.58);
+          swimmer.add(body);
+          const tailMaterial = new THREE.MeshStandardMaterial({
+            color: schoolColor, roughness: 0.4, metalness: 0.04
+          });
+          const tail = new THREE.Mesh(fishTailGeometry, tailMaterial);
+          tail.rotation.z = Math.PI / 2;
+          tail.position.x = -0.58;
+          tail.scale.set(0.8, 0.9, 0.72);
+          swimmer.add(tail);
+          const eyeGeometry = new THREE.SphereGeometry(0.045, 6, 5);
+          const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0x102b3c });
+          for (const side of [-1, 1]) {
+            const eye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            eye.position.set(0.34, 0.075, side * 0.245);
+            swimmer.add(eye);
+          }
+          swimmer.position.set((fishIndex - 3) * 1.05, (seeded(schoolIndex * 13 + fishIndex + 17500) - 0.5) * 1.2, (seeded(schoolIndex * 17 + fishIndex + 17600) - 0.5) * 2.4);
+          school.add(swimmer);
+          fish.push({ swimmer, tail, phase: fishIndex * 0.73, baseX: swimmer.position.x, baseY: swimmer.position.y, baseZ: swimmer.position.z });
+        }
+        const centerX = -65 + seeded(schoolIndex + 17700, 130);
+        const centerZ = -104 + seeded(schoolIndex + 17800, 112);
+        school.position.set(centerX, -2.4 - seeded(schoolIndex + 17900, 2.2), centerZ);
+        group.add(school);
+        fishSchools.push({ school, fish, centerX, centerZ, phase: schoolIndex * 1.37, radius: 5 + seeded(schoolIndex + 18000, 5), speed: 0.12 + seeded(schoolIndex + 18100, 0.09) });
+      }
       environmentEffects.push({
         kind:'ocean-surface',water,waterMaterial,rippleEffects,causticFields,
         plankton,planktonMaterial,planktonGeometry,planktonPositions,planktonBase,planktonSeeds,
         planktonCount,bubbles,bubbleMaterial,bubbleGeometry,bubblePositions,bubbleSeeds,bubbleOrigins,bubbleCount,
-        kelpPatches,phase:0
+        kelpPatches,fishSchools,phase:0
       });
       for(let i=0;i<8;i++){
         const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
@@ -853,6 +896,21 @@ export function createPlanetWorlds(scene) {
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+            for (const school of effect.fishSchools ?? []) {
+              const swimPhase = elapsed * school.speed + school.phase;
+              const angle = swimPhase;
+              school.school.position.x = school.centerX + Math.cos(angle) * school.radius;
+              school.school.position.z = school.centerZ + Math.sin(angle * 0.72) * school.radius * 0.72;
+              school.school.position.y += Math.sin(elapsed * 0.36 + school.phase) * delta * 0.16;
+              school.school.rotation.y = -Math.atan2(Math.cos(angle * 0.72) * 0.72, -Math.sin(angle));
+              for (const fish of school.fish) {
+                const finBeat = elapsed * 5.2 + fish.phase;
+                fish.tail.rotation.y = Math.sin(finBeat) * 0.48;
+                fish.swimmer.position.x = fish.baseX + Math.sin(finBeat * 0.32) * 0.16;
+                fish.swimmer.position.y = fish.baseY + Math.sin(finBeat * 0.58) * 0.12;
+                fish.swimmer.position.z = fish.baseZ + Math.cos(finBeat * 0.4) * 0.14;
+              }
+            }
             for (const patch of effect.kelpPatches ?? []) {
               const current = elapsed * 0.42 + patch.phase;
               patch.patch.rotation.z = Math.sin(current) * 0.075;
