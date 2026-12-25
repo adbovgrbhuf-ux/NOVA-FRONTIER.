@@ -24,6 +24,45 @@ export function createOrisonCave(scene) {
     symbol.position.set((i-1)*2.3,0,0);glyphs.add(symbol);
   }
   group.add(glyphs);
+  const networkCore = new THREE.Group();
+  networkCore.name = 'ANCIENT NETWORK CORE HOLOGRAM';
+  networkCore.position.set(0, 5.1, -9);
+  const coreCrystal = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.35, 2),
+    new THREE.MeshStandardMaterial({color:0x8cecff,emissive:0x159cc5,emissiveIntensity:2.1,metalness:.38,roughness:.2,transparent:true,opacity:.92})
+  );
+  networkCore.add(coreCrystal);
+  const coreWire = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.72, 1),
+    new THREE.MeshBasicMaterial({color:0x9deeff,wireframe:true,transparent:true,opacity:.55})
+  );
+  networkCore.add(coreWire);
+  const orbitalRings = [];
+  for (let i=0;i<3;i++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.25+i*.48,.045,8,72),
+      new THREE.MeshStandardMaterial({color:i===1?0x8fffe0:0x57bce8,emissive:i===1?0x2d997c:0x176b9a,emissiveIntensity:1.35,metalness:.55,roughness:.24})
+    );
+    ring.rotation.set(.45+i*.62,.25+i*.5,.2+i*.35);
+    networkCore.add(ring);
+    orbitalRings.push(ring);
+  }
+  const orbitNodes = [];
+  for(let i=0;i<6;i++){
+    const node = new THREE.Mesh(new THREE.OctahedronGeometry(.22,1),ice);
+    networkCore.add(node);
+    orbitNodes.push(node);
+  }
+  const coreLight = new THREE.PointLight(0x55dfff,3.2,26);
+  coreLight.position.set(0,0,0);
+  networkCore.add(coreLight);
+  const coreBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(.12,.65,5.2,16,1,true),
+    new THREE.MeshBasicMaterial({color:0x4ac9f1,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false})
+  );
+  coreBeam.position.y=-3.05;
+  networkCore.add(coreBeam);
+  group.add(networkCore);
   const exit=new THREE.Mesh(new THREE.TorusGeometry(3.3,.45,10,28),ice);exit.position.set(0,3.2,15);group.add(exit);
   const lights=[[-8,8,-5],[8,7,5],[0,9,-15]];
   for(const [x,y,z] of lights){const light=new THREE.PointLight(0x7bdcff,2.1,34);light.position.set(x,y,z);group.add(light);}
@@ -31,6 +70,21 @@ export function createOrisonCave(scene) {
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   return {
     setVisible(value){group.visible=value;},
+    update(delta,time){
+      coreCrystal.rotation.y += delta*.42;
+      coreCrystal.rotation.x += delta*.19;
+      coreWire.rotation.y -= delta*.28;
+      coreWire.rotation.z += delta*.16;
+      orbitalRings.forEach((ring,index)=>{ring.rotation.x += delta*(.12+index*.045);ring.rotation.y += delta*(index%2?-.18:.2);});
+      orbitNodes.forEach((node,index)=>{
+        const angle=time*(.34+index*.018)+index*Math.PI/3;
+        const radius=2.2+(index%2)*.48;
+        node.position.set(Math.cos(angle)*radius,Math.sin(angle*1.4)*.62,Math.sin(angle)*radius);
+      });
+      const pulse=.82+Math.sin(time*2.4)*.18;
+      coreLight.intensity=2.6+pulse*1.15;
+      coreBeam.material.opacity=.09+pulse*.07;
+    },
     getPuzzlePosition(){return new THREE.Vector3(0,2,-9);},
     getExitPosition(){return new THREE.Vector3(0,2,15);}
   };
