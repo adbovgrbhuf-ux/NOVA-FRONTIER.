@@ -14,6 +14,7 @@ export function createCrewCharacters() {
     { id:'kareem', name:'KAREEM', role:'RESEARCHER', x:4.8, skin:0xc18a69, hair:0x211c19, suit:0x344b4a, accent:0x9bd6a7 },
     { id:'hassan', name:'HASSAN', role:'OPERATIONS', x:7.2, skin:0xb97f61, hair:0x1d1a19, suit:0x394052, accent:0xb8a3ff }
   ];
+  const activityByCrew = new Map();
   const sphere = new THREE.SphereGeometry(1, 20, 16);
   const capsule = (radius, length, material) => new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,5,12),material);
   const makeLabel = (name, role, accent) => {
@@ -158,17 +159,24 @@ export function createCrewCharacters() {
   }
   return {
     group,
+    setActivity(memberId, taskId = null) {
+      if (!crew.some(member => member.id === memberId)) return false;
+      if (taskId) activityByCrew.set(memberId, String(taskId));
+      else activityByCrew.delete(memberId);
+      return true;
+    },
     update(delta,elapsed){
       for(const root of group.children){
         const d=root.userData;
+        const activity = activityByCrew.get(d.memberId) ?? null;
         d.walkClock+=delta;
         const phase=elapsed*0.72+d.walkClock;
         const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.014;
         root.position.y=breathe;
         d.torsoMesh.scale.y = 1 + breathe * 0.42;
         root.rotation.z=Math.sin(phase*0.55)*0.008;
-        d.headPivot.rotation.y = Math.sin(phase * 0.34 + d.gesturePhase) * 0.075;
-        d.headPivot.rotation.x = Math.sin(phase * 0.27 + d.gesturePhase) * 0.028;
+        d.headPivot.rotation.y = Math.sin(phase * 0.34 + d.gesturePhase) * 0.075 + (activity ? Math.sin(elapsed * 0.8 + d.gesturePhase) * 0.045 : 0);
+        d.headPivot.rotation.x = Math.sin(phase * 0.27 + d.gesturePhase) * 0.028 + (activity ? -0.035 : 0);
         // Individually phased natural blinks: brief eyelid-like vertical compression.
         const blinkCycle = (elapsed * 0.72 + d.blinkPhase) % 4.6;
         const blink = Math.max(0, 1 - Math.abs(blinkCycle - 0.12) / 0.12);
@@ -192,9 +200,15 @@ export function createCrewCharacters() {
           else if(d.memberId === 'marcus' && isRight) gesture = Math.sin(elapsed * 0.38 + d.gesturePhase) * 0.13;
           else if(d.memberId === 'hassan' && !isRight) gesture = Math.sin(elapsed * 0.42 + d.gesturePhase) * 0.12;
           else if(d.memberId === 'sarah') gesture = Math.sin(elapsed * 0.2 + d.gesturePhase) * 0.025;
-          limb.arm.rotation.x=Math.sin(phase+limb.side)*roleMotion*0.38-gesture;
-          limb.arm.rotation.z=limb.side*(0.025+Math.sin(phase*0.7)*0.012)+(isRight?gesture*0.42:-gesture*0.28);
-          limb.elbow.rotation.x=-0.12+Math.sin(phase*0.8+limb.side)*roleMotion*0.22+gesture*0.72;
+          const taskPulse = activity ? Math.sin(elapsed * 2.4 + d.gesturePhase + limb.side * 0.7) : 0;
+          const taskReach = activity
+            ? (activity.includes('analyze') || activity.includes('catalog') || activity.includes('inspect') ? 0.22
+              : activity.includes('survey') || activity.includes('secure') ? 0.14 : 0.18)
+            : 0;
+          const taskArm = isRight ? taskReach * (0.55 + taskPulse * 0.45) : taskReach * 0.22 * (0.5 - taskPulse * 0.5);
+          limb.arm.rotation.x=Math.sin(phase+limb.side)*roleMotion*0.38-gesture-taskArm;
+          limb.arm.rotation.z=limb.side*(0.025+Math.sin(phase*0.7)*0.012)+(isRight?gesture*0.42:-gesture*0.28)+(activity ? limb.side * 0.035 : 0);
+          limb.elbow.rotation.x=-0.12+Math.sin(phase*0.8+limb.side)*roleMotion*0.22+gesture*0.72+(activity ? -0.12-taskPulse*0.08 : 0);
         }
         for(const limb of d.legPivots){
           limb.hip.rotation.x=Math.sin(phase*0.62+limb.side)*0.009;
