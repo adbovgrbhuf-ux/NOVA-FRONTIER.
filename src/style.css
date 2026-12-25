@@ -143,3 +143,8 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 /* Third-person on-foot jump action */
 .touch-jump{border-color:#8be7ff;color:#a9efff;background:#092536dd;font-size:9px;letter-spacing:1px}
 .touch-jump[hidden]{display:none}
+
+
+.rover-solar-status { display:block; margin-top:7px; color:#8fe8f2; font-size:10px; font-weight:700; letter-spacing:.12em; text-shadow:0 0 10px rgba(74,218,242,.22); }
+.rover-solar-status[data-state="draining"] { color:#ffc17b; }
+.rover-solar-status[data-state="stable"] { color:#a9c5d0; }
