@@ -1557,6 +1557,9 @@ function animate() {
           const normalZ = collisionPushZ / collisionPushLength;
           const inwardSpeed = velocity.x * normalX + velocity.z * normalZ;
           if (inwardSpeed < 0) {
+            if (inwardSpeed < -0.8) {
+              surveyRover.applyCollisionImpact(normalX, normalZ, -inwardSpeed);
+            }
             velocity.x -= normalX * inwardSpeed;
             velocity.z -= normalZ * inwardSpeed;
           }
