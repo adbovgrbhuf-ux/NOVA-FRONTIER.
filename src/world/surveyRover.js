@@ -624,14 +624,19 @@ export function createSurveyRover(scene) {
       rover.position.copy(position);
       rover.rotation.y = yaw;
     },
-    roll(travelDistance, throttle = 0, surfaceTraction = 1, delta = 1 / 60) {
+    roll(travelDistance, throttle = 0, surfaceTraction = 1, delta = 1 / 60, steeringAngle = 0) {
       // Wheel radius is 0.72m; convert signed ground travel into wheel rotation.
-      const angularTravel = -travelDistance / 0.72;
-      // On loose terrain, driven wheels can spin faster than the rover advances.
-      // This is a visible wheel-slip response, not a change to the rover's ground speed.
+      const curvature = Math.tan(THREE.MathUtils.clamp(steeringAngle, -0.6, 0.6)) / 3.7;
+      // Outer wheels travel farther than inner wheels during a turn.
+      // This approximates a six-wheel differential without changing vehicle translation.
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
-      const wheelSpin = -THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
-      for (const wheel of wheels) wheel.rotation.x += angularTravel + wheelSpin;
+      const throttleSpin = -THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
+      wheelAnchors.forEach(({ x, z, wheel }) => {
+        const sidePathFactor = THREE.MathUtils.clamp(1 - x * curvature, 0.62, 1.38);
+        const axleScrub = Math.abs(z) > 1 ? Math.abs(curvature) * 0.035 : 0;
+        const angularTravel = -travelDistance * (sidePathFactor - axleScrub) / 0.72;
+        wheel.rotation.x += angularTravel + throttleSpin;
+      });
     },
     setSteering(angle) {
       steeringInput = THREE.MathUtils.clamp(angle, -0.6, 0.6);
