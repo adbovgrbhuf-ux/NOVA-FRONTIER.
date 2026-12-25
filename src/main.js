@@ -753,19 +753,27 @@ function finishMission(missionId, message) {
 
 function assignNextCrewOperation() {
   let assignment = null;
+  let hasAvailableCrew = false;
   for (let offset = 0; offset < crewAssignments.length; offset += 1) {
     const index = (crewAssignmentIndex + offset) % crewAssignments.length;
     const candidate = crewAssignments[index];
     const member = crewState.find(item => item.id === candidate.crewId);
-    if (member && member.fatigue < 75) {
+    if (!member || member.assignedTask) continue;
+    hasAvailableCrew = true;
+    if (member.fatigue < 75) {
       assignment = candidate;
       crewAssignmentIndex = (index + 1) % crewAssignments.length;
       break;
     }
   }
   if (!assignment) {
-    if (systemsStatus) systemsStatus.textContent = 'ALL FIELD CREW FATIGUED · RETURN TO CREW QUARTERS FOR RECOVERY';
-    showToast('NOVA AI: No crew member is fit for a new operation. Schedule a recovery cycle in Crew Quarters.');
+    if (!hasAvailableCrew) {
+      if (systemsStatus) systemsStatus.textContent = 'ALL CREW OPERATIONS OCCUPIED · CURRENT ASSIGNMENTS PRESERVED';
+      showToast('NOVA AI: All six field specialists already have active operations. Existing assignments were preserved.');
+    } else {
+      if (systemsStatus) systemsStatus.textContent = 'AVAILABLE CREW FATIGUED · RETURN TO CREW QUARTERS FOR RECOVERY';
+      showToast('NOVA AI: Available crew members need recovery before a new operation can be assigned. Active assignments were preserved.');
+    }
     return;
   }
   crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId)
@@ -785,7 +793,6 @@ function assignNextCrewOperation() {
   if (systemsStatus) systemsStatus.textContent = `${assignment.label} · TRUST ${member.trust}% · FATIGUE ${Math.round(member.fatigue)}% · ${result.ok ? 'SAVED' : 'SAVE UNAVAILABLE'}`;
   showToast(`${member.name.toUpperCase()}: Operation accepted. Fitness check passed · assignment saved to NOVA-01 crew roster.`);
 }
-
 crewTaskButton?.addEventListener('click', assignNextCrewOperation);
 
 tradeButton?.addEventListener('click', () => {
