@@ -224,6 +224,9 @@ mount.appendChild(renderer.domElement);
 
 const playerAvatar = createPlayerAvatar(scene);
 const shipBridge = createShipBridge(scene);
+for (const member of crewState) {
+  if (member.assignedTask) shipBridge.userData.setCrewActivity?.(member.id, member.assignedTask);
+}
 const shipExterior = createShipExterior(scene);
 shipBridge.position.set(0, 0, 45);
 const shipBridgeLight = new THREE.PointLight(0x54d9f2, 8, 80);
@@ -812,6 +815,7 @@ function assignNextCrewOperation() {
     .map(member => member.id === assignment.crewId
       ? { ...member, trust: Math.min(100, member.trust + 5), fatigue: Math.min(100, member.fatigue + 4) }
       : member);
+  shipBridge.userData.setCrewActivity?.(assignment.crewId, assignment.taskId);
   saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
   saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
   saveState.crewAssignments = crewState
@@ -1371,6 +1375,7 @@ function animate() {
       crewOperationProgress[member.id] = elapsed;
       if (elapsed < duration) continue;
       const completedTask = member.assignedTask;
+      shipBridge.userData.setCrewActivity?.(member.id, null);
       crewState = assignCrewTask(crewState, member.id, null).map(item => item.id === member.id
         ? { ...item, trust: Math.min(100, item.trust + 3), fatigue: Math.max(0, item.fatigue - 2) }
         : item);
