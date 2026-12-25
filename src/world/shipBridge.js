@@ -180,6 +180,6 @@ export function createShipBridge(scene) {
   bridge.visible = false;
   scene.add(bridge);
   bridge.userData.updateCrew = (delta, elapsed) => crewCharacters.update(delta, elapsed);
-  bridge.userData.setCrewActivity = (memberId, taskId = null) => crewCharacters.setActivity(memberId, taskId);
+  bridge.userData.setCrewActivity = (memberId, taskId = null, progress = 0) => crewCharacters.setActivity(memberId, taskId, progress);
   return bridge;
 }
