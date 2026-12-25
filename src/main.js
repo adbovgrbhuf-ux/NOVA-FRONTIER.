@@ -1033,6 +1033,7 @@ function animate() {
       surveyRover.roll(velocity.length() * dt * 1.8);
       surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
       surveyRover.updateDust(dt, velocity.length(), navigation.currentPlanet);
+      surveyRover.updateSensor(dt, worldElapsed, velocity.length() > 0.5);
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
