@@ -1365,7 +1365,7 @@ function animate() {
     if (roverDriving) {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, planetWorlds.getSurfaceHeight(navigation.currentPlanet, camera.position.x, camera.position.z - 3.4), camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
-      surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
+      surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet, dt);
       surveyRover.updateDust(dt, velocity.length(), navigation.currentPlanet);
       surveyRover.updateSensor(dt, worldElapsed, velocity.length() > 0.5);
       surveyRover.updateExtractionArm(dt);
