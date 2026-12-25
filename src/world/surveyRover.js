@@ -622,8 +622,10 @@ export function createSurveyRover(scene) {
     },
     setSteering(angle) {
       steeringInput = THREE.MathUtils.clamp(angle, -0.6, 0.6);
+      // The rover's forward axis is local -Z, so only the front axle steers.
       for (const anchor of wheelAnchors) {
-        if (anchor.z > 0) anchor.steeringPivot.rotation.y = steeringInput;
+        const isFrontAxle = anchor.z < 0;
+        anchor.steeringPivot.rotation.y = isFrontAxle ? steeringInput : 0;
       }
     },
     triggerExtraction() {
@@ -755,7 +757,7 @@ export function createSurveyRover(scene) {
       dustGeometry.attributes.position.needsUpdate = true;
       dustMaterial.opacity = moving ? 0.42 : 0;
     },
-    updateSuspension(elapsed, speed, terrainId, delta = 1 / 60) {
+    updateSuspension(elapsed, speed, terrainId, delta = 1 / 60, getSurfaceHeight = null) {
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
       const yaw = rover.rotation.y;
       const cosYaw = Math.cos(yaw);
@@ -763,7 +765,11 @@ export function createSurveyRover(scene) {
       const samples = wheelAnchors.map(({ x, z }) => {
         const worldX = rover.position.x + x * cosYaw + z * sinYaw;
         const worldZ = rover.position.z - x * sinYaw + z * cosYaw;
-        return sampleTerrain(worldX, worldZ, roughness);
+        // Sample the exact active planet heightfield when supplied by the world system.
+        // Keep the local procedural profile as a safe fallback for standalone previews.
+        return typeof getSurfaceHeight === 'function'
+          ? getSurfaceHeight(worldX, worldZ)
+          : sampleTerrain(worldX, worldZ, roughness) + (terrainId === 'kepler-outpost' ? 0 : -0.12);
       });
 
       const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
@@ -775,8 +781,8 @@ export function createSurveyRover(scene) {
       const rear = rearSamples.reduce((sum, value) => sum + value, 0) / rearSamples.length;
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
 
-      const groundOffset = terrainId === 'kepler-outpost' ? 0 : -0.12;
-      const targetHeight = average + groundOffset + bounce;
+      // Height samples already include each planet's terrain offset.
+      const targetHeight = average + bounce;
       if (!suspensionInitialized) {
         suspensionHeight = targetHeight;
         suspensionInitialized = true;
