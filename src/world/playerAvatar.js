@@ -85,6 +85,7 @@ export function createPlayerAvatar(scene) {
   const hair = new THREE.MeshStandardMaterial({ color: 0x171514, roughness: 0.96 });
   const eyes = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.4 });
   const face = addMesh(root, new THREE.SphereGeometry(0.255, 24, 20), skin, [0, 2.34, -0.015], [0.88, 1.08, 0.78]);
+  const eyeMeshes = [];
   addMesh(root, new THREE.SphereGeometry(0.27, 24, 18), hair, [0, 2.52, 0.025], [1.03, 0.63, 0.94]);
   // Thick wavy hairline and side curls.
   for (let i = 0; i < 7; i++) {
@@ -93,7 +94,7 @@ export function createPlayerAvatar(scene) {
   }
   for (const side of [-1, 1]) {
     addMesh(root, new THREE.SphereGeometry(0.045, 12, 10), skin, [side * 0.235, 2.32, -0.005]);
-    addMesh(root, new THREE.SphereGeometry(0.031, 10, 8), eyes, [side * 0.095, 2.38, -0.205]);
+    eyeMeshes.push(addMesh(root, new THREE.SphereGeometry(0.031, 10, 8), eyes, [side * 0.095, 2.38, -0.205]));
     addMesh(root, new THREE.SphereGeometry(0.072, 12, 8), hair, [side * 0.055, 2.245, -0.205], [1.1, 0.38, 0.5]);
   }
   addMesh(root, new THREE.ConeGeometry(0.047, 0.105, 8), skin, [0, 2.31, -0.22], [0.72, 1, 0.8]);
@@ -183,6 +184,9 @@ export function createPlayerAvatar(scene) {
       root.position.y = jumpHeight + Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
       root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
       face.rotation.y = Math.sin(walkTime * 0.35) * 0.012;
+      const blinkCycle = (walkTime * 0.12 + 1.7) % 5.2;
+      const blink = Math.max(0, 1 - Math.abs(blinkCycle - 0.1) / 0.1);
+      for (const eye of eyeMeshes) eye.scale.y = 1 - blink * 0.88;
       const beaconPulse = 0.5 + 0.5 * Math.sin(walkTime * 1.8);
       beaconCoreMaterial.emissiveIntensity = 1.1 + beaconPulse * 1.35;
       beaconCore.scale.setScalar(0.92 + beaconPulse * 0.12);
