@@ -165,7 +165,14 @@ export function createShipInterior(scene) {
       beaconLight.position.y = 0.25;
       beacon.add(beaconLight);
       trolley.add(beacon);
-      animatedHangarParts.push({ trolley, beacon, beaconLight, phase: 0.7 });
+      // Focused work lamp illuminates the rover while the trolley moves.
+      const workLamp = new THREE.SpotLight(0x9edfff, 34, 15, Math.PI / 5, 0.62, 1.4);
+      workLamp.position.set(0, -0.18, 0.12);
+      workLamp.target.position.set(0, -3.2, 0.25);
+      workLamp.castShadow = false;
+      trolley.add(workLamp);
+      trolley.add(workLamp.target);
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -290,6 +297,9 @@ export function createShipInterior(scene) {
           part.beacon.rotation.y = elapsed * 1.8;
           if (part.beaconLight) {
             part.beaconLight.intensity = 1.3 + (Math.sin(elapsed * 5.5 + part.phase) + 1) * 0.75;
+          }
+          if (part.workLamp) {
+            part.workLamp.intensity = 27 + (Math.sin(elapsed * 1.6 + part.phase) + 1) * 4;
           }
         }
       }
