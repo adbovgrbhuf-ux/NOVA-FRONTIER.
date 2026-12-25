@@ -226,6 +226,47 @@ export function createSurveyRover(scene) {
   dishBeacon.position.copy(dishFeed.position);
   dishMount.add(dishBeacon);
 
+  // Compact field-science package: spectrometer housing and sealed sample canisters.
+  const sciencePackage = new THREE.Group();
+  sciencePackage.name = 'NOVA field science instrument package';
+  sciencePackage.position.set(-1.32, 2.48, -1.35);
+  rover.add(sciencePackage);
+  const instrumentCase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.58, 0.82), armorMaterial);
+  instrumentCase.castShadow = true;
+  sciencePackage.add(instrumentCase);
+  const instrumentTop = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.08, 0.68), edgeMaterial);
+  instrumentTop.position.y = 0.32;
+  sciencePackage.add(instrumentTop);
+  const spectrometer = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.12), dark);
+  spectrometer.position.set(0, 0.02, 0.47);
+  sciencePackage.add(spectrometer);
+  const spectrometerLens = new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), glow);
+  spectrometerLens.position.set(0, 0.02, 0.54);
+  sciencePackage.add(spectrometerLens);
+  const canisterMaterials = [0x6bc6d8, 0x9fe4bd, 0xd8b7ff].map(color => new THREE.MeshStandardMaterial({
+    color, metalness: 0.55, roughness: 0.24, transparent: true, opacity: 0.78,
+    emissive: color, emissiveIntensity: 0.18
+  }));
+  const canisterLights = [];
+  for (let index = 0; index < 3; index += 1) {
+    const canister = new THREE.Group();
+    canister.position.set((index - 1) * 0.28, 0.48, -0.04);
+    sciencePackage.add(canister);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.48, 12), canisterMaterials[index]);
+    tube.castShadow = true;
+    canister.add(tube);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.075, 12), edgeMaterial);
+    cap.position.y = 0.27;
+    canister.add(cap);
+    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 6, 16), glow);
+    baseRing.position.y = -0.23;
+    canister.add(baseRing);
+    const status = new THREE.PointLight([0x62eaff, 0x7dffbd, 0xcaa1ff][index], 0.28, 1.8);
+    status.position.set(0, 0.02, 0.12);
+    canister.add(status);
+    canisterLights.push(status);
+  }
+
   const lamp = new THREE.PointLight(0x66e6ff, 2.2, 24);
   lamp.position.set(0, 2.3, 2.8);
   body.add(lamp);
@@ -630,6 +671,8 @@ export function createSurveyRover(scene) {
         wing.rotation.z = (index === 0 ? -1 : 1) * (0.035 + Math.sin(elapsed * 0.18) * 0.008);
       });
       solarCellMaterial.emissiveIntensity = active ? 0.62 : 0.35;
+      canisterLights.forEach((light, index) => { light.intensity = active ? 0.8 + Math.sin(elapsed * 3.4 + index * 1.7) * 0.22 : 0.28; });
+      spectrometerLens.material.emissiveIntensity = active ? 2.6 : 1.1;
       sensorHead.rotation.y = Math.sin(elapsed * 0.42) * 0.72;
       sensorHead.rotation.x = Math.sin(elapsed * 0.7) * 0.08;
       const pulse = 0.65 + (Math.sin(elapsed * 3.2) + 1) * 0.45;
