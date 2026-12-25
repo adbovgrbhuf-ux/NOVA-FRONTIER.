@@ -1378,7 +1378,13 @@ function animate() {
       const alreadyScanned = saveState.discoveredEntries.includes(faunaContact.id);
       xenobiologyAlertTitle.textContent = alreadyScanned ? 'LIFEFORM CATALOGUED' : 'LIFEFORM DETECTED';
       xenobiologyAlertName.textContent = faunaContact.name.toUpperCase();
-      xenobiologyAlertStatus.textContent = alreadyScanned ? 'SPECIMEN DATA ALREADY STORED' : faunaContact.distance > 10 ? 'MOVE CLOSER TO SCAN · E / INTERACT' : 'READY TO SCAN · PRESS E / INTERACT';
+      const specimenRecord = lifeformCatalog.find(entry => entry.id === faunaContact.id);
+      const rangeReadout = `${Math.round(faunaContact.distance)}m · ${specimenRecord?.classification ?? 'UNCLASSIFIED'}`;
+      xenobiologyAlertStatus.textContent = alreadyScanned
+        ? `CATALOGUED · ${rangeReadout} · DATA STORED`
+        : faunaContact.distance > 10
+          ? `APPROACH TO 10m · ${rangeReadout}`
+          : `SCAN READY · ${rangeReadout} · PRESS E / INTERACT`;
     }
   }
   if (started && dialogueBox.hidden) {
