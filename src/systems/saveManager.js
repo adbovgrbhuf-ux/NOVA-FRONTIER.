@@ -14,6 +14,8 @@ const DEFAULT_SAVE = Object.freeze({
 const cloneDefault = () => JSON.parse(JSON.stringify(DEFAULT_SAVE));
 
 const PLANET_IDS = new Set(['kepler-outpost', 'vesper-9', 'nacre', 'orison']);
+const GRAPHICS_LEVELS = new Set(['low', 'medium', 'high', 'ultra']);
+const CAMERA_MODES = new Set(['first-person', 'third-person']);
 
 function finiteNumber(value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
   const number = Number(value);
@@ -39,6 +41,8 @@ function normalizeSave(parsed) {
     : [...defaults.navigation.visited];
   if (!visited.includes(currentPlanet)) visited.push(currentPlanet);
   const language = ['en', 'ar', 'tr'].includes(rawSettings.language) ? rawSettings.language : defaults.settings.language;
+  const graphics = GRAPHICS_LEVELS.has(rawSettings.graphics) ? rawSettings.graphics : defaults.settings.graphics;
+  const camera = CAMERA_MODES.has(rawSettings.camera) ? rawSettings.camera : defaults.settings.camera;
   return {
     ...defaults,
     ...parsed,
@@ -54,6 +58,8 @@ function normalizeSave(parsed) {
       ...DEFAULT_SAVE.settings,
       ...rawSettings,
       language,
+      graphics,
+      camera,
       subtitles: typeof rawSettings.subtitles === 'boolean' ? rawSettings.subtitles : defaults.settings.subtitles,
       voiceVolume: finiteNumber(rawSettings.voiceVolume, defaults.settings.voiceVolume, 0, 1),
       musicVolume: finiteNumber(rawSettings.musicVolume, defaults.settings.musicVolume, 0, 1),
