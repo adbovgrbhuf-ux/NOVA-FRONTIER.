@@ -417,7 +417,10 @@ export function createPlanetWorlds(scene) {
         aurora.rotation.set(0.12 + i * 0.08, -0.45 + i * 0.32, 0.16 + i * 0.09);
         aurora.name = 'Orison polar aurora band ' + (i + 1);
         group.add(aurora);
-        auroraBands.push({ mesh: aurora, material: auroraMaterial, phase: i * 1.7 });
+        auroraBands.push({
+          mesh: aurora, material: auroraMaterial, phase: i * 1.7,
+          baseY: aurora.position.y, baseRotationY: aurora.rotation.y
+        });
       }
       environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,phase:0,baseIntensity:1.2});
     }
@@ -469,8 +472,8 @@ export function createPlanetWorlds(scene) {
             for (const band of effect.auroraBands ?? []) {
               const wave = 0.5 + 0.5 * Math.sin(elapsed * 0.22 + band.phase);
               band.material.opacity = 0.07 + wave * 0.13;
-              band.mesh.rotation.y += delta * (0.006 + band.phase * 0.001);
-              band.mesh.position.y += Math.sin(elapsed * 0.18 + band.phase) * delta * 0.22;
+              band.mesh.rotation.y = band.baseRotationY + Math.sin(elapsed * 0.12 + band.phase) * 0.055;
+              band.mesh.position.y = band.baseY + Math.sin(elapsed * 0.18 + band.phase) * 1.15;
             }
           }
         }
