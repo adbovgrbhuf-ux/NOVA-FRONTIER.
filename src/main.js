@@ -1419,13 +1419,12 @@ function animate() {
       saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
       saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
       saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
-      saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
-      saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
       saveState.crewOperationProgress = { ...crewOperationProgress };
       saveState.crewExperience = { ...crewExperience };
       saveState.resources.credits = inventory.credits;
       saveState.inventory = inventory;
       renderCampaignPanel(campaignPanel, saveState, language);
+      if (crewOperationCompleted) persistShipState();
     }
     crewReadoutAccumulator += dt;
     if (crewReadoutAccumulator >= 3) {
