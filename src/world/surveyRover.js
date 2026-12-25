@@ -97,6 +97,59 @@ export function createSurveyRover(scene) {
   windshield.position.set(0, 2.2, .75);
   body.add(windshield);
 
+  // External protective frame and wheel guards, kept on the rover root so
+  // these details remain visible when the bundled NASA model is loaded.
+  const armorMaterial = new THREE.MeshStandardMaterial({
+    color: 0x344b58, metalness: 0.82, roughness: 0.34
+  });
+  const edgeMaterial = new THREE.MeshStandardMaterial({
+    color: 0xa9c0ca, metalness: 0.9, roughness: 0.24
+  });
+  const bumperFront = new THREE.Mesh(new THREE.BoxGeometry(3.95, 0.34, 0.32), armorMaterial);
+  bumperFront.position.set(0, 0.94, 2.72);
+  bumperFront.castShadow = true;
+  rover.add(bumperFront);
+  const bumperRear = new THREE.Mesh(new THREE.BoxGeometry(3.95, 0.34, 0.32), armorMaterial);
+  bumperRear.position.set(0, 0.94, -2.72);
+  bumperRear.castShadow = true;
+  rover.add(bumperRear);
+  for (const side of [-1, 1]) {
+    const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 4.75), edgeMaterial);
+    sideRail.position.set(side * 2.05, 1.45, 0);
+    sideRail.castShadow = true;
+    rover.add(sideRail);
+    for (const z of [-1.85, 0, 1.85]) {
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 1.25), armorMaterial);
+      guard.position.set(side * 1.95, 1.67, z);
+      guard.rotation.x = z * 0.025;
+      guard.castShadow = true;
+      rover.add(guard);
+      const guardRidge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 1.08), edgeMaterial);
+      guardRidge.position.set(side * 2.08, 1.77, z);
+      rover.add(guardRidge);
+    }
+    const serviceHandle = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 6, 16, Math.PI), edgeMaterial);
+    serviceHandle.position.set(side * 1.92, 1.92, -0.75);
+    serviceHandle.rotation.z = Math.PI / 2;
+    rover.add(serviceHandle);
+  }
+  // Four compact corner marker lights improve the rover's silhouette.
+  const cornerMarkers = [];
+  for (const x of [-1.82, 1.82]) {
+    for (const z of [-2.72, 2.72]) {
+      const marker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.13, 0.1),
+        new THREE.MeshStandardMaterial({
+          color: 0x75dff3, emissive: 0x1b8197,
+          emissiveIntensity: 1.15, metalness: 0.35, roughness: 0.25
+        })
+      );
+      marker.position.set(x, 1.16, z);
+      rover.add(marker);
+      cornerMarkers.push(marker);
+    }
+  }
+
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 1.8, 8), hull);
   mast.position.set(0, 3.15, -1.7);
   body.add(mast);
