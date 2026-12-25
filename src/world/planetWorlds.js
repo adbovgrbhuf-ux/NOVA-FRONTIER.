@@ -377,7 +377,21 @@ export function createPlanetWorlds(scene) {
       const waterMaterial = new THREE.MeshPhysicalMaterial({color:0x287c9a,roughness:.2,metalness:.08,transparent:true,opacity:.48,clearcoat:.8});
       const water=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),waterMaterial);
       water.rotation.x=-Math.PI/2;water.position.y=.08;group.add(water);
-      environmentEffects.push({kind:'ocean-surface',water,waterMaterial,phase:0});
+      const rippleEffects = [];
+      for (let i = 0; i < 6; i += 1) {
+        const rippleMaterial = new THREE.MeshBasicMaterial({
+          color: 0x9ceeff, transparent: true, opacity: 0.2, depthWrite: false
+        });
+        const ripple = new THREE.Mesh(
+          new THREE.TorusGeometry(2.4 + (i % 3) * 0.55, 0.035, 6, 48),
+          rippleMaterial
+        );
+        ripple.rotation.x = -Math.PI / 2;
+        ripple.position.set(-38 + i * 15, 0.105, -76 - (i % 2) * 11);
+        group.add(ripple);
+        rippleEffects.push({ mesh: ripple, material: rippleMaterial, phase: i * 1.05 });
+      }
+      environmentEffects.push({kind:'ocean-surface',water,waterMaterial,rippleEffects,phase:0});
       for(let i=0;i<8;i++){
         const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
         ice.position.set(-55+i*15,2.5,-90-seeded(i+950,35));group.add(ice);
@@ -427,6 +441,12 @@ export function createPlanetWorlds(scene) {
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+            for (const ripple of effect.rippleEffects ?? []) {
+              const wave = 0.5 + 0.5 * Math.sin(elapsed * 0.82 + ripple.phase);
+              const scale = 0.88 + wave * 0.34;
+              ripple.mesh.scale.set(scale, scale, scale);
+              ripple.material.opacity = 0.08 + wave * 0.2;
+            }
           } else if (effect.kind === 'polar-glow') {
             effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(elapsed * 0.34) * 0.12);
           }
