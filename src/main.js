@@ -1320,6 +1320,25 @@ function animate() {
     direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     camera.rotation.y = yaw;
     velocity.lerp(direction.multiplyScalar(speed), response);
+    if (roverDriving) {
+      // Resolve rover velocity into forward and sideways components.
+      // Planet traction damps lateral slip without abruptly changing throttle response.
+      const tractionByPlanet = {
+        'kepler-outpost': 0.9,
+        'vesper-9': 0.78,
+        nacre: 0.56,
+        orison: 0.64
+      };
+      const traction = tractionByPlanet[navigation.currentPlanet] ?? 0.9;
+      const forwardAxis = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const sideAxis = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const forwardVelocity = velocity.dot(forwardAxis);
+      const sideVelocity = velocity.dot(sideAxis);
+      const slipDamping = 1 - Math.exp(-(braking ? 18 : 5.5 + traction * 5) * dt);
+      const correctedSideVelocity = THREE.MathUtils.lerp(sideVelocity, 0, slipDamping);
+      velocity.x = forwardAxis.x * forwardVelocity + sideAxis.x * correctedSideVelocity;
+      velocity.z = forwardAxis.z * forwardVelocity + sideAxis.z * correctedSideVelocity;
+    }
     const previousPosition = camera.position.clone();
     camera.position.addScaledVector(velocity, dt);
     if (!inBridge && !inNacreObservatory && !inVesperRelay && !inOrisonCave) {
