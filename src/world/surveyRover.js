@@ -267,15 +267,78 @@ export function createSurveyRover(scene) {
 
   const wheels = [];
   const wheelAnchors = [];
+  const tireMaterial = new THREE.MeshStandardMaterial({
+    color: 0x11191f, roughness: 0.98, metalness: 0.04
+  });
+  const treadMaterial = new THREE.MeshStandardMaterial({
+    color: 0x26343d, roughness: 0.94, metalness: 0.08
+  });
+  const rimMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8b9da7, roughness: 0.34, metalness: 0.82
+  });
+  const hubMaterial = new THREE.MeshStandardMaterial({
+    color: 0x354b58, roughness: 0.38, metalness: 0.76
+  });
   for (const x of [-1.95, 1.95]) {
     for (const z of [-1.85, 0, 1.85]) {
       const steeringPivot = new THREE.Group();
       steeringPivot.position.set(x, 0, z);
       rover.add(steeringPivot);
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.72, .72, .42, 16), dark);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(0, .78, 0);
+
+      // Six detailed wheel assemblies: rubber tire, raised traction blocks,
+      // metallic side rings and a recessed central hub.
+      const wheel = new THREE.Group();
+      wheel.name = 'Six-wheel rover traction assembly';
+      wheel.position.set(0, 0.78, 0);
       steeringPivot.add(wheel);
+
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.46, 28, 1), tireMaterial);
+      tire.rotation.z = Math.PI / 2;
+      tire.castShadow = true;
+      tire.receiveShadow = true;
+      wheel.add(tire);
+
+      for (let treadIndex = 0; treadIndex < 22; treadIndex += 1) {
+        const angle = (treadIndex / 22) * Math.PI * 2;
+        const tread = new THREE.Mesh(
+          new THREE.BoxGeometry(0.49, 0.13, 0.2),
+          treadMaterial
+        );
+        tread.position.set(0, Math.cos(angle) * 0.715, Math.sin(angle) * 0.715);
+        tread.rotation.x = angle;
+        tread.castShadow = true;
+        tread.receiveShadow = true;
+        wheel.add(tread);
+      }
+
+      for (const side of [-1, 1]) {
+        const sideRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.49, 0.045, 8, 28),
+          rimMaterial
+        );
+        sideRing.rotation.y = Math.PI / 2;
+        sideRing.position.x = side * 0.235;
+        sideRing.castShadow = true;
+        wheel.add(sideRing);
+
+        const hub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.29, 0.29, 0.075, 16),
+          hubMaterial
+        );
+        hub.rotation.z = Math.PI / 2;
+        hub.position.x = side * 0.245;
+        hub.castShadow = true;
+        wheel.add(hub);
+
+        const hubCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.12, 0.085, 12),
+          glow
+        );
+        hubCap.rotation.z = Math.PI / 2;
+        hubCap.position.x = side * 0.29;
+        wheel.add(hubCap);
+      }
+
       wheels.push(wheel);
       wheelAnchors.push({ x, z, wheel, steeringPivot });
     }
