@@ -348,6 +348,80 @@ export function createShipInterior(scene) {
       group.add(bulkhead);
       animatedEngineParts.push({ bulkheadPanels: doorPanels, bulkheadWarning: warningMaterial });
 
+      // Thermal monitoring network: insulated coolant pipes, sensor nodes and a live heat console.
+      const thermalPipeMaterial = new THREE.MeshStandardMaterial({ color: 0x526d79, metalness: 0.84, roughness: 0.24 });
+      const thermalGlowMaterial = new THREE.MeshStandardMaterial({
+        color: 0x45dfff,
+        emissive: 0x087da8,
+        emissiveIntensity: 1.45,
+        metalness: 0.18,
+        roughness: 0.28
+      });
+      const thermalCurves = [];
+      for (const side of [-1, 1]) {
+        const pipeCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 10.15, 1.0, -7.2),
+          new THREE.Vector3(side * 10.15, 1.7, -5.4),
+          new THREE.Vector3(side * 10.15, 3.0, -3.5),
+          new THREE.Vector3(side * 10.15, 3.8, 0),
+          new THREE.Vector3(side * 10.15, 3.0, 3.5),
+          new THREE.Vector3(side * 10.15, 1.7, 5.4),
+          new THREE.Vector3(side * 10.15, 1.0, 7.2)
+        ]);
+        const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipeCurve, 48, 0.2, 12, false), thermalPipeMaterial);
+        group.add(pipe);
+        thermalCurves.push(pipeCurve);
+        for (const z of [-5.4, 0, 5.4]) {
+          const sensor = new THREE.Group();
+          sensor.position.set(side * 10.15, 3.25, z);
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.42, 16), sharedTrim);
+          collar.rotation.z = Math.PI / 2;
+          sensor.add(collar);
+          const lens = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), thermalGlowMaterial.clone());
+          lens.position.x = side * 0.25;
+          sensor.add(lens);
+          const sensorLight = new THREE.PointLight(0x35cfff, 1.2, 3.8);
+          sensorLight.position.copy(lens.position);
+          sensor.add(sensorLight);
+          group.add(sensor);
+          animatedEngineParts.push({ thermalLens: lens, thermalLight: sensorLight, phase: z * 0.18 + side });
+        }
+      }
+      const thermalConsole = new THREE.Group();
+      thermalConsole.position.set(0, 6.35, -10.72);
+      const consoleBody = new THREE.Mesh(new THREE.BoxGeometry(7.4, 1.05, 0.38), sharedHull);
+      thermalConsole.add(consoleBody);
+      const consoleScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.9, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0x082331, emissive: 0x07516b, emissiveIntensity: 1.15, metalness: 0.12, roughness: 0.24 })
+      );
+      consoleScreen.position.z = 0.205;
+      thermalConsole.add(consoleScreen);
+      const thermalBars = [];
+      for (let barIndex = 0; barIndex < 12; barIndex++) {
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.12 + (barIndex % 4) * 0.09, 0.06),
+          new THREE.MeshStandardMaterial({
+            color: barIndex > 8 ? 0xff7658 : 0x42d9ff,
+            emissive: barIndex > 8 ? 0xb52b18 : 0x087da8,
+            emissiveIntensity: 1.2,
+            metalness: 0.1,
+            roughness: 0.3
+          })
+        );
+        bar.position.set(-2.85 + barIndex * 0.52, -0.12 + (barIndex % 3) * 0.045, 0.25);
+        thermalConsole.add(bar);
+        thermalBars.push(bar);
+      }
+      const scanLine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.58, 0.035),
+        new THREE.MeshStandardMaterial({ color: 0x9bf2ff, emissive: 0x38cfff, emissiveIntensity: 2.2 })
+      );
+      scanLine.position.set(-3.15, 0, 0.27);
+      thermalConsole.add(scanLine);
+      group.add(thermalConsole);
+      animatedEngineParts.push({ thermalBars, scanLine, thermalConsole });
+
       // Central HVAC trunks and three powered ceiling ventilation fans.
       for (const side of [-1, 1]) {
         const duct = new THREE.Mesh(
@@ -737,6 +811,19 @@ export function createShipInterior(scene) {
           const travel = (elapsed * 0.32 + part.phase) % 1;
           part.powerCablePulse.position.copy(part.curve.getPoint(travel));
           part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
+        }
+        if (part.thermalLens) {
+          const heatPulse = 0.7 + (Math.sin(elapsed * 2.6 + part.phase) + 1) * 0.85;
+          part.thermalLens.material.emissiveIntensity = heatPulse;
+          if (part.thermalLight) part.thermalLight.intensity = 0.45 + heatPulse * 0.9;
+        }
+        if (part.thermalBars) {
+          part.thermalBars.forEach((bar, index) => {
+            const level = 0.55 + (Math.sin(elapsed * 1.4 + index * 0.46) + 1) * 0.42;
+            bar.scale.y = level;
+            bar.material.emissiveIntensity = 0.7 + level * 0.9;
+          });
+          if (part.scanLine) part.scanLine.position.x = -3.15 + ((elapsed * 0.72) % 1) * 6.3;
         }
         if (part.fanRotor) part.fanRotor.rotation.y += delta * (1.45 + Math.sin(elapsed * 0.32 + part.phase) * 0.12);
         if (part.airflow) part.airflow.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.5 + part.phase) + 1) * 0.6;
