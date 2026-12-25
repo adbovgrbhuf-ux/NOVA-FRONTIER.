@@ -200,6 +200,7 @@ const groundScannerName = document.querySelector('#ground-scanner-name');
 const groundScannerStatus = document.querySelector('#ground-scanner-status');
 const groundScannerProgress = document.querySelector('#ground-scanner-progress');
 let scannerCooldown = 0;
+let sentinelPromptShown = false;
 const roverExtractionEffects = [];
 if (roverDriveButton) roverDriveButton.hidden = !roverDeployed || inBridge;
 
@@ -1105,6 +1106,13 @@ function animate() {
   planetWorlds.update(dt, worldElapsed);
   planetFauna.update(dt, worldElapsed, camera.position);
   vesperSentinel.update(dt, worldElapsed);
+  const sentinelContact = started ? vesperSentinel.getNearby(camera.position, 24) : null;
+  if (sentinelContact && !sentinelPromptShown) {
+    sentinelPromptShown = true;
+    showToast('ANCIENT SENTINEL DETECTED · APPROACH AND PRESS E TO SCAN ITS CONTROL CORE.');
+  } else if (!sentinelContact) {
+    sentinelPromptShown = false;
+  }
   const scannerBlocked = inBridge || inOrisonCave || inVesperRelay || inNacreObservatory;
   const faunaContact = started && !scannerBlocked ? planetFauna.getNearby(camera.position, 22) : null;
   if (xenobiologyAlert) {
