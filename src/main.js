@@ -1270,6 +1270,14 @@ function scanGroundResources() {
     showToast(`GROUND SCANNER: Signal at ${Math.round(signal.distance)}m · Move closer.`);
     return;
   }
+  const scanEnergyCost = 2.5 + roverUpgradeLevel * 0.35;
+  if (roverBattery < scanEnergyCost) {
+    showToast(`GROUND SCANNER: INSUFFICIENT ROVER POWER · NEED ${scanEnergyCost.toFixed(1)}%`);
+    return;
+  }
+  // A successful high-resolution ground scan draws power from the rover battery.
+  roverBattery = Math.max(0, roverBattery - scanEnergyCost);
+  if (roverPowerReadout) roverPowerReadout.textContent = `${Math.round(roverBattery)} / ${getRoverBatteryCapacity()}`;
   saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, signal.id])];
   const planetSurvey = getGroundScannerProgress(navigation.currentPlanet, saveState.discoveredEntries);
   const surveyRewardKey = `ground-survey-complete-${navigation.currentPlanet}`;
