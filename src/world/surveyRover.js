@@ -799,13 +799,22 @@ export function createSurveyRover(scene) {
       });
 
       const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-      const left = samples.slice(0, 3).reduce((sum, value) => sum + value, 0) / 3;
-      const right = samples.slice(3, 6).reduce((sum, value) => sum + value, 0) / 3;
-      // Local -Z is the rover's forward direction: classify the front axle accordingly.
-      const frontSamples = samples.filter((value, index) => wheelAnchors[index].z < 0);
-      const rearSamples = samples.filter((value, index) => wheelAnchors[index].z > 0);
-      const front = frontSamples.reduce((sum, value) => sum + value, 0) / frontSamples.length;
-      const rear = rearSamples.reduce((sum, value) => sum + value, 0) / rearSamples.length;
+      // Derive axle and side averages from anchor coordinates, not array ordering.
+      // Local -Z is forward; negative X is the rover's left side.
+      const averageFor = predicate => {
+        let total = 0;
+        let count = 0;
+        samples.forEach((value, index) => {
+          if (!predicate(wheelAnchors[index])) return;
+          total += value;
+          count += 1;
+        });
+        return count ? total / count : average;
+      };
+      const left = averageFor(anchor => anchor.x < 0);
+      const right = averageFor(anchor => anchor.x > 0);
+      const front = averageFor(anchor => anchor.z < 0);
+      const rear = averageFor(anchor => anchor.z > 0);
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
 
       // Height samples already include each planet's terrain offset.
@@ -820,11 +829,24 @@ export function createSurveyRover(scene) {
       rover.position.y = suspensionHeight;
       body.position.y = 0;
 
-      // Smooth the chassis attitude so small heightfield changes do not cause jitter.
-      const targetPitch = THREE.MathUtils.clamp((front - rear) * 0.045, -0.11, 0.11);
-      const targetRoll = THREE.MathUtils.clamp((left - right) * 0.055, -0.1, 0.1);
-      chassisPitch = THREE.MathUtils.lerp(chassisPitch, targetPitch, response);
-      chassisRoll = THREE.MathUtils.lerp(chassisRoll, targetRoll, response);
+      // Estimate chassis attitude from the actual wheelbase and track width.
+      // atan2 keeps the slope response proportional on both gentle and steep terrain.
+      const wheelbase = 3.7;
+      const trackWidth = 3.9;
+      const targetPitch = THREE.MathUtils.clamp(
+        Math.atan2(front - rear, wheelbase),
+        -0.18,
+        0.18
+      );
+      const targetRoll = THREE.MathUtils.clamp(
+        Math.atan2(right - left, trackWidth),
+        -0.16,
+        0.16
+      );
+      // A slightly slower response at speed reduces abrupt body movement while turning.
+      const attitudeResponse = 1 - Math.exp(-Math.max(0, delta) * (speed > 8 ? 6.5 : 9.5));
+      chassisPitch = THREE.MathUtils.lerp(chassisPitch, targetPitch, attitudeResponse);
+      chassisRoll = THREE.MathUtils.lerp(chassisRoll, targetRoll, attitudeResponse);
       body.rotation.x = chassisPitch;
       body.rotation.z = chassisRoll;
       if (realRoverModel) {
