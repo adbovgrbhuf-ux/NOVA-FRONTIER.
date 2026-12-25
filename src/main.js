@@ -278,7 +278,7 @@ const planetSites = createPlanetSites(scene);
 const orisonCave = createOrisonCave(scene);
 const vesperResearchRelay = createVesperResearchRelay(scene);
 const vesperSentinel = createVesperSentinel(scene);
-vesperSentinel.setActive(navigation.currentPlanet === 'vesper-9' && !saveState.discoveredEntries.includes('vesper-sentinel-disabled'));
+vesperSentinel.setActive(navigation.currentPlanet === 'vesper-9' && saveState.missionId >= 6 && !saveState.discoveredEntries.includes('vesper-sentinel-disabled'));
 const nacreObservatory = createNacreObservatory(scene);
 const planetFauna = createPlanetFauna(scene);
 planetFauna.setActive(navigation.currentPlanet);
@@ -566,7 +566,7 @@ jumpButton?.addEventListener('click', () => {
   planetWorlds.setActive(navigation.currentPlanet);
   planetSites.setActive(navigation.currentPlanet);
   planetFauna.setActive(navigation.currentPlanet);
-  vesperSentinel.setActive(navigation.currentPlanet === 'vesper-9' && !saveState.discoveredEntries.includes('vesper-sentinel-disabled'));
+  vesperSentinel.setActive(navigation.currentPlanet === 'vesper-9' && saveState.missionId >= 6 && !saveState.discoveredEntries.includes('vesper-sentinel-disabled'));
   orisonCave.setVisible(false);
   inOrisonCave = false;
   vesperResearchRelay.setVisible(false);
