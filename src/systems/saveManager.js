@@ -61,7 +61,7 @@ export function exportSave(state) {
 
 export function importSave(jsonText) {
   const parsed = JSON.parse(jsonText);
-  if (parsed?.version !== 1 || !Number.isInteger(parsed.missionId) || parsed.missionId < 1 || parsed.missionId > 10) {
+  if (parsed?.version !== 1 || !Number.isInteger(parsed.missionId) || parsed.missionId < 1 || parsed.missionId > 11) {
     throw new Error('Invalid NOVA FRONTIER save file.');
   }
   return {
