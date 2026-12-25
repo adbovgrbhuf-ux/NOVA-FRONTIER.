@@ -1196,6 +1196,81 @@ export function createShipInterior(scene) {
       group.add(galley);
       animatedQuarterParts.push({ galley, statusLights, tapGlow, galleyLight, phase: 2.1 });
 
+      // Panoramic observation viewport with a layered 3D starfield and distant ringed world.
+      const viewport = new THREE.Group();
+      viewport.position.set(0, 4.95, -11.48);
+      const viewportFrame = new THREE.Mesh(new THREE.BoxGeometry(10.4, 5.25, 0.42), sharedTrim);
+      viewport.add(viewportFrame);
+      const viewportGlass = new THREE.Mesh(
+        new THREE.PlaneGeometry(9.72, 4.58),
+        new THREE.MeshStandardMaterial({
+          color: 0x071827, emissive: 0x061a2b, emissiveIntensity: 0.8,
+          metalness: 0.38, roughness: 0.16, transparent: true, opacity: 0.96
+        })
+      );
+      viewportGlass.position.z = 0.23;
+      viewport.add(viewportGlass);
+      const viewportInner = new THREE.Mesh(
+        new THREE.BoxGeometry(9.9, 4.76, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x193b4b, metalness: 0.78, roughness: 0.24 })
+      );
+      viewportInner.position.z = 0.16;
+      viewport.add(viewportInner);
+      const panorama = new THREE.Group();
+      panorama.position.z = 0.31;
+      const starMaterial = new THREE.MeshBasicMaterial({ color: 0xc8efff });
+      const starGeometry = new THREE.SphereGeometry(0.026, 6, 5);
+      const stars = [];
+      for (let i = 0; i < 76; i++) {
+        const star = new THREE.Mesh(starGeometry, starMaterial);
+        const x = -4.55 + ((i * 37) % 91) / 10;
+        const y = -2.05 + ((i * 23) % 41) / 10;
+        star.position.set(x, y, -0.04 - (i % 5) * 0.018);
+        star.scale.setScalar(0.55 + (i % 4) * 0.32);
+        panorama.add(star);
+        stars.push({ mesh: star, phase: i * 0.71 });
+      }
+      const distantPlanet = new THREE.Group();
+      distantPlanet.position.set(2.55, 0.08, -0.18);
+      const planetBody = new THREE.Mesh(
+        new THREE.SphereGeometry(0.92, 40, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0x426c83, emissive: 0x102c43, emissiveIntensity: 0.42,
+          metalness: 0.12, roughness: 0.82
+        })
+      );
+      distantPlanet.add(planetBody);
+      const planetAtmosphere = new THREE.Mesh(
+        new THREE.TorusGeometry(0.98, 0.045, 8, 64),
+        new THREE.MeshBasicMaterial({ color: 0x68dfff, transparent: true, opacity: 0.72 })
+      );
+      planetAtmosphere.rotation.x = 0.42;
+      distantPlanet.add(planetAtmosphere);
+      const planetRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.38, 0.075, 8, 72),
+        new THREE.MeshStandardMaterial({ color: 0x9bb8c5, metalness: 0.58, roughness: 0.48, emissive: 0x263e50, emissiveIntensity: 0.35 })
+      );
+      planetRing.rotation.set(1.18, 0.16, -0.18);
+      distantPlanet.add(planetRing);
+      panorama.add(distantPlanet);
+      const viewportGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(9.95, 0.055, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x6feaff, emissive: 0x159cc5, emissiveIntensity: 1.5 })
+      );
+      viewportGlow.position.set(0, -2.47, 0.22);
+      viewport.add(viewportGlow);
+      viewport.add(panorama);
+      for (const x of [-5.12, 5.12]) {
+        const sideBrace = new THREE.Mesh(new THREE.BoxGeometry(0.22, 5.15, 0.28), sharedHull);
+        sideBrace.position.set(x, 0, 0.24);
+        viewport.add(sideBrace);
+      }
+      const viewportLamp = new THREE.PointLight(0x3acfff, 1.0, 8.5);
+      viewportLamp.position.set(0, 0, 0.95);
+      viewport.add(viewportLamp);
+      group.add(viewport);
+      animatedQuarterParts.push({ viewport, stars, distantPlanet, planetAtmosphere, planetRing, viewportGlow, viewportLamp, phase: 1.35 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1447,6 +1522,17 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.stars) {
+          part.stars.forEach(({ mesh, phase }) => {
+            const twinkle = 0.55 + (Math.sin(elapsed * 2.2 + phase) + 1) * 0.48;
+            mesh.scale.setScalar(twinkle);
+          });
+          part.distantPlanet.rotation.y = elapsed * 0.035;
+          part.planetAtmosphere.rotation.z = elapsed * 0.12;
+          part.planetRing.rotation.z = -0.08 + Math.sin(elapsed * 0.18 + part.phase) * 0.035;
+          part.viewportGlow.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 1.25 + part.phase) + 1) * 0.55;
+          part.viewportLamp.intensity = 0.7 + (Math.sin(elapsed * 0.8 + part.phase) + 1) * 0.35;
+        }
         if (part.statusLights) {
           part.statusLights.forEach((light, index) => {
             light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * (2.4 + index * 0.18) + part.phase + index) + 1) * 0.85;
