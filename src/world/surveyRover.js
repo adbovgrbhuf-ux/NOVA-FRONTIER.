@@ -794,13 +794,18 @@ export function createSurveyRover(scene) {
         light.intensity = illuminated ? 1.35 : 0;
       });
     },
-    updateDust(delta, speed, terrainId) {
+    updateDust(delta, speed, terrainId, traction = 1, throttle = 0, braking = false) {
       const profile = dustProfiles[terrainId] ?? dustProfiles['kepler-outpost'];
+      const wheelSlip = THREE.MathUtils.clamp(
+        (1 - THREE.MathUtils.clamp(traction, 0, 1)) * Math.abs(throttle)
+          + (braking ? (1 - THREE.MathUtils.clamp(traction, 0, 1)) * 0.7 : 0),
+        0, 1
+      );
       dustMaterial.color.setHex(profile.color);
-      dustMaterial.size = profile.size;
-      const moving = speed > profile.threshold;
+      dustMaterial.size = profile.size * (1 + wheelSlip * 0.38);
+      const moving = speed > profile.threshold || wheelSlip > 0.18;
       dustTrail.visible = moving || dustLives.some(life => life > 0);
-      if (moving) dustSpawnAccumulator += delta * Math.min(speed * profile.rate, 20);
+      if (moving) dustSpawnAccumulator += delta * Math.min(speed * profile.rate + wheelSlip * 7.5, 24);
       while (dustSpawnAccumulator >= 1) {
         dustSpawnAccumulator -= 1;
         const index = dustCursor++ % dustCount;
@@ -811,8 +816,13 @@ export function createSurveyRover(scene) {
         dustPositions[offset] = cross * 2.6;
         dustPositions[offset + 1] = 0.16 + phase * 0.34;
         dustPositions[offset + 2] = 2.25 + (1 - phase) * 1.2;
-        dustLives[index] = profile.lifetime * (0.72 + phase * 0.56);
-        dustVelocities[index].set(cross * profile.drift, profile.lift * (0.55 + phase * 0.7), profile.drift * (0.72 + phase * 0.62));
+        dustLives[index] = profile.lifetime * (0.72 + phase * 0.56) * (1 + wheelSlip * 0.28);
+        const sprayBoost = 1 + wheelSlip * 1.65;
+        dustVelocities[index].set(
+          cross * profile.drift * sprayBoost,
+          profile.lift * (0.55 + phase * 0.7) * sprayBoost,
+          profile.drift * (0.72 + phase * 0.62) * sprayBoost
+        );
       }
       let liveParticles = 0;
       for (let index = 0; index < dustCount; index += 1) {
