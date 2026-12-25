@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+
+// Individually modeled NOVA-01 crew placeholders. Face references can be
+// matched more precisely when the original portraits are available as assets.
+export function createCrewCharacters() {
+  const group = new THREE.Group();
+  group.name = 'NOVA-01 named crew - full 3D characters';
+  const crew = [
+    { id:'abdullah', name:'ABDULLAH', role:'COMMANDER', x:-7.2, skin:0xb87955, hair:0x171313, suit:0x263847, accent:0x57d9f2, moustache:true, wavy:true },
+    { id:'adrian', name:'ADRIAN', role:'PILOT', x:-4.8, skin:0xc58d6c, hair:0x34251e, suit:0x35434a, accent:0x8ab7ff },
+    { id:'elena', name:'ELENA', role:'SCIENTIST', x:-2.4, skin:0xd5a17f, hair:0x4b3025, suit:0x3a4b50, accent:0x73e0c1, longHair:true },
+    { id:'sarah', name:'SARAH', role:'SECURITY', x:0, skin:0xc58e72, hair:0x241b19, suit:0x3c3540, accent:0xf0a36a, longHair:true },
+    { id:'marcus', name:'MARCUS', role:'CHIEF ENGINEER', x:2.4, skin:0xb77d60, hair:0x302b29, suit:0x38434b, accent:0xffb46b },
+    { id:'kareem', name:'KAREEM', role:'RESEARCHER', x:4.8, skin:0xc18a69, hair:0x211c19, suit:0x344b4a, accent:0x9bd6a7 },
+    { id:'hassan', name:'HASSAN', role:'OPERATIONS', x:7.2, skin:0xb97f61, hair:0x1d1a19, suit:0x394052, accent:0xb8a3ff }
+  ];
+  const sphere = new THREE.SphereGeometry(1, 20, 16);
+  const capsule = (radius, length, material) => new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,5,12),material);
+  const makeLabel = (name, role, accent) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(4,16,25,0.88)';
+    ctx.beginPath(); ctx.roundRect(8,8,496,112,16); ctx.fill();
+    ctx.strokeStyle = '#'+accent.toString(16).padStart(6,'0'); ctx.lineWidth = 4; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px Arial'; ctx.fillText(name,256,55);
+    ctx.fillStyle = '#9ed8e8'; ctx.font = 'bold 19px Arial'; ctx.fillText(role,256,91);
+    const texture = new THREE.CanvasTexture(canvas);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));
+    sprite.scale.set(2.8,0.7,1); sprite.position.set(0,3.35,0);
+    return sprite;
+  };
+  for (const member of crew) {
+    const root = new THREE.Group();
+    root.name = 'Crew '+member.name;
+    root.position.set(member.x,0,-8.5);
+    root.rotation.y = Math.PI;
+    const skin = new THREE.MeshStandardMaterial({color:member.skin,roughness:0.78});
+    const hair = new THREE.MeshStandardMaterial({color:member.hair,roughness:0.9});
+    const suit = new THREE.MeshStandardMaterial({color:member.suit,metalness:0.28,roughness:0.62});
+    const armor = new THREE.MeshStandardMaterial({color:0x8497a1,metalness:0.62,roughness:0.38});
+    const glow = new THREE.MeshStandardMaterial({color:member.accent,emissive:member.accent,emissiveIntensity:1.25,metalness:0.3,roughness:0.3});
+    const boot = new THREE.MeshStandardMaterial({color:0x111b22,roughness:0.9});
+    const add = (geo,mat,pos,scale) => { const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;root.add(m);return m; };
+    // Torso, utility vest and life-support pack.
+    add(new THREE.BoxGeometry(0.9,1.02,0.48),suit,[0,1.55,0]);
+    add(new THREE.BoxGeometry(0.98,0.32,0.52),armor,[0,1.91,0]);
+    add(new THREE.BoxGeometry(0.55,0.72,0.24),suit,[0,1.52,0.34]);
+    add(new THREE.BoxGeometry(0.5,0.82,0.3),armor,[0,1.53,0.48]);
+    add(new THREE.BoxGeometry(0.12,0.45,0.05),glow,[-0.36,1.55,-0.25]);
+    add(new THREE.BoxGeometry(0.12,0.45,0.05),glow,[0.36,1.55,-0.25]);
+    // Articulated arms and gloves.
+    const armPivots=[];
+    for(const side of [-1,1]){
+      const arm=new THREE.Group();arm.position.set(side*0.57,1.87,0);root.add(arm);
+      add.call(null,new THREE.SphereGeometry(0.19,14,12),armor,[0,0,0]);
+      const upper=new THREE.Mesh(capsule(0.135,0.38,suit));upper.position.set(0,-0.3,0);upper.castShadow=true;arm.add(upper);
+      const elbow=new THREE.Group();elbow.position.set(0,-0.57,0);arm.add(elbow);
+      const fore=new THREE.Mesh(capsule(0.12,0.35,armor));fore.position.y=-0.23;fore.castShadow=true;elbow.add(fore);
+      const hand=new THREE.Mesh(sphere,boot);hand.scale.set(0.12,0.15,0.11);hand.position.set(0,-0.5,0);hand.castShadow=true;elbow.add(hand);
+      armPivots.push({arm,elbow,side});
+    }
+    // Legs with knee joints.
+    const legPivots=[];
+    for(const side of [-1,1]){
+      const hip=new THREE.Group();hip.position.set(side*0.24,1.08,0);root.add(hip);
+      const thigh=new THREE.Mesh(capsule(0.17,0.42,suit));thigh.position.y=-0.28;thigh.castShadow=true;hip.add(thigh);
+      const knee=new THREE.Group();knee.position.y=-0.55;hip.add(knee);
+      const shin=new THREE.Mesh(capsule(0.14,0.4,armor));shin.position.y=-0.25;shin.castShadow=true;knee.add(shin);
+      const foot=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.18,0.48),boot);foot.position.set(0,-0.52,-0.08);foot.castShadow=true;knee.add(foot);
+      legPivots.push({hip,knee,side});
+    }
+    // Human head, ears, nose, eyes and individualized hair silhouette.
+    add(new THREE.SphereGeometry(0.265,24,20),skin,[0,2.42,0]);
+    add(new THREE.SphereGeometry(0.285,24,18),hair,[0,2.59,0.015],[1.02,0.64,1.0]);
+    if(member.longHair){
+      add(new THREE.CapsuleGeometry(0.09,0.48,4,10),hair,[-0.235,2.36,0.09]);
+      add(new THREE.CapsuleGeometry(0.09,0.48,4,10),hair,[0.235,2.36,0.09]);
+    } else {
+      add(new THREE.SphereGeometry(0.2,16,12),hair,[0,2.67,-0.06],[1,0.42,0.8]);
+    }
+    const eyeMat=new THREE.MeshStandardMaterial({color:0x15191b,roughness:0.35});
+    for(const side of [-1,1]){
+      add(new THREE.SphereGeometry(0.032,10,8),eyeMat,[side*0.105,2.44,-0.235]);
+      add(new THREE.SphereGeometry(0.055,10,8),skin,[side*0.26,2.39,0]);
+    }
+    add(new THREE.ConeGeometry(0.055,0.12,8),skin,[0,2.37,-0.27],[0.72,1,0.8]);
+    if(member.moustache){
+      const moustacheMat=new THREE.MeshStandardMaterial({color:0x211817,roughness:1});
+      add(new THREE.SphereGeometry(0.07,12,8),moustacheMat,[-0.055,2.31,-0.255],[1.1,0.42,0.45]);
+      add(new THREE.SphereGeometry(0.07,12,8),moustacheMat,[0.055,2.31,-0.255],[1.1,0.42,0.45]);
+      // Thick, wavy hair is the commander reference's key silhouette.
+      for(let i=0;i<5;i++) add(new THREE.SphereGeometry(0.075,10,8),hair,[-0.16+i*0.08,2.77+Math.sin(i*1.4)*0.035,-0.015],[1,0.8,1]);
+    }
+    add(makeLabel(member.name,member.role,member.accent),new THREE.Group(),[0,0,0]);
+    // Shoulder insignia and chest identity marker.
+    const badge=add(new THREE.BoxGeometry(0.24,0.18,0.045),glow,[0.24,1.78,-0.255]);
+    badge.userData.memberId=member.id;
+    root.userData={memberId:member.id,memberName:member.name,role:member.role,armPivots,legPivots,walkClock:Math.random()*6.28};
+    group.add(root);
+  }
+  return {
+    group,
+    update(delta,elapsed){
+      for(const root of group.children){
+        const d=root.userData;
+        d.walkClock+=delta;
+        const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.012;
+        root.position.y=breathe;
+        for(const limb of d.armPivots){
+          limb.arm.rotation.x=Math.sin(elapsed*0.65+d.walkClock+limb.side)*0.025;
+          limb.elbow.rotation.x=-0.12;
+        }
+        for(const limb of d.legPivots) limb.hip.rotation.x=Math.sin(elapsed*0.5+d.walkClock+limb.side)*0.012;
+      }
+    }
+  };
+}
