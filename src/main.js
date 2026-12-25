@@ -225,7 +225,11 @@ mount.appendChild(renderer.domElement);
 const playerAvatar = createPlayerAvatar(scene);
 const shipBridge = createShipBridge(scene);
 for (const member of crewState) {
-  if (member.assignedTask) shipBridge.userData.setCrewActivity?.(member.id, member.assignedTask);
+  if (member.assignedTask) {
+    const duration = getCrewOperationDuration(member.assignedTask, member.id);
+    const progress = Number(crewOperationProgress[member.id] ?? 0) / duration;
+    shipBridge.userData.setCrewActivity?.(member.id, member.assignedTask, progress);
+  }
 }
 const shipExterior = createShipExterior(scene);
 shipBridge.position.set(0, 0, 45);
@@ -1373,6 +1377,7 @@ function animate() {
       const duration = getCrewOperationDuration(member.assignedTask, member.id);
       const elapsed = Math.min(duration, Math.max(0, Number(crewOperationProgress[member.id] ?? 0) + dt));
       crewOperationProgress[member.id] = elapsed;
+      shipBridge.userData.setCrewActivity?.(member.id, member.assignedTask, elapsed / duration);
       if (elapsed < duration) continue;
       const completedTask = member.assignedTask;
       shipBridge.userData.setCrewActivity?.(member.id, null);
