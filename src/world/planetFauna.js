@@ -118,8 +118,6 @@ export function createPlanetFauna(scene){
           if(part.userData.legIndex!==undefined)part.rotation.x=Math.sin(t*5+part.userData.legIndex)*(.28+alert*.18);
           if(part.userData.fin)part.rotation.y=Math.sin(t*2.8)*(.22+alert*.3);
         });
-        const aura=object.children.find(child=>child.isPointLight);
-        if(aura)aura.intensity=1.1+Math.sin(t*3)*.18+alert*.65+scanResponse*2.4;
         const reaction=object.userData.scanReaction;
         let scanResponse=0;
         if(reaction && reaction.remaining>0){
@@ -133,6 +131,8 @@ export function createPlanetFauna(scene){
           object.scale.setScalar(responseScale);
           if(reaction.remaining===0)object.scale.setScalar(1);
         }
+        const aura=object.children.find(child=>child.isPointLight);
+        if(aura)aura.intensity=1.1+Math.sin(t*3)*.18+alert*.65+scanResponse*2.4;
         const pulse=object.userData.scanPulse;
         if(pulse && pulse.remaining>0){
           pulse.remaining=Math.max(0,pulse.remaining-delta);
