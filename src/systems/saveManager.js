@@ -13,21 +13,32 @@ const DEFAULT_SAVE = Object.freeze({
 
 const cloneDefault = () => JSON.parse(JSON.stringify(DEFAULT_SAVE));
 
+function normalizeSave(parsed) {
+  const defaults = cloneDefault();
+  const completedMissions = Array.isArray(parsed.completedMissions)
+    ? [...new Set(parsed.completedMissions.filter(id => Number.isInteger(id) && id >= 1 && id <= 10))].sort((a, b) => a - b)
+    : defaults.completedMissions;
+  const discoveredEntries = Array.isArray(parsed.discoveredEntries)
+    ? [...new Set(parsed.discoveredEntries.filter(entry => typeof entry === 'string' && entry.length > 0))]
+    : defaults.discoveredEntries;
+  return {
+    ...defaults,
+    ...parsed,
+    resources: { ...DEFAULT_SAVE.resources, ...(parsed.resources ?? {}) },
+    settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings ?? {}) },
+    navigation: { ...DEFAULT_SAVE.navigation, ...(parsed.navigation ?? {}) },
+    completedMissions,
+    discoveredEntries
+  };
+}
+
 export function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return cloneDefault();
     const parsed = JSON.parse(raw);
     if (parsed?.version !== 1) return cloneDefault();
-    return {
-      ...cloneDefault(),
-      ...parsed,
-      resources: { ...DEFAULT_SAVE.resources, ...parsed.resources },
-      settings: { ...DEFAULT_SAVE.settings, ...parsed.settings },
-      navigation: { ...DEFAULT_SAVE.navigation, ...parsed.navigation },
-      completedMissions: Array.isArray(parsed.completedMissions) ? parsed.completedMissions : [],
-      discoveredEntries: Array.isArray(parsed.discoveredEntries) ? parsed.discoveredEntries : []
-    };
+    return normalizeSave(parsed);
   } catch (error) {
     console.warn('NOVA save could not be read; starting with a fresh local profile.', error);
     return cloneDefault();
@@ -64,11 +75,5 @@ export function importSave(jsonText) {
   if (parsed?.version !== 1 || !Number.isInteger(parsed.missionId) || parsed.missionId < 1 || parsed.missionId > 11) {
     throw new Error('Invalid NOVA FRONTIER save file.');
   }
-  return {
-    ...cloneDefault(),
-    ...parsed,
-    resources: { ...DEFAULT_SAVE.resources, ...parsed.resources },
-    settings: { ...DEFAULT_SAVE.settings, ...parsed.settings },
-    navigation: { ...DEFAULT_SAVE.navigation, ...parsed.navigation }
-  };
+  return normalizeSave(parsed);
 }
