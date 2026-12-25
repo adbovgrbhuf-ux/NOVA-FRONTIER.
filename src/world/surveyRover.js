@@ -300,7 +300,10 @@ export function createSurveyRover(scene) {
       const signal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.08), turnSignalMaterial.clone());
       signal.position.set(x, 1.55, z);
       rover.add(signal);
-      turnSignals.push({ mesh: signal, side: Math.sign(x) });
+      const signalLight = new THREE.PointLight(0xffa33b, 0, 4.5, 2);
+      signalLight.position.set(x, 1.55, z + Math.sign(z) * 0.12);
+      rover.add(signalLight);
+      turnSignals.push({ mesh: signal, light: signalLight, side: Math.sign(x) });
     }
   }
   let steeringInput = 0;
@@ -712,6 +715,7 @@ export function createSurveyRover(scene) {
       chassisRoll = THREE.MathUtils.clamp(chassisRoll - localX * strength * 0.03, -0.18, 0.18);
     },
     setDriveEffects(active, braking, reversing = false) {
+      if (!active) steeringInput = 0;
       headlamps.forEach(light => { light.intensity = active ? 3.4 : 0; });
       headlampHousings.forEach(lens => { lens.material.emissiveIntensity = active ? 2.1 : 0.45; });
       brakeLamps.forEach(({ lens, light }) => {
@@ -783,9 +787,11 @@ export function createSurveyRover(scene) {
       scanSweep.scale.setScalar(active ? 1 : 0.82);
       signalElapsed += delta;
       const blinking = Math.sin(signalElapsed * 8.5) > 0.05;
-      turnSignals.forEach(({ mesh, side }) => {
+      turnSignals.forEach(({ mesh, light, side }) => {
         const selected = Math.abs(steeringInput) > 0.12 && Math.sign(steeringInput) === side;
-        mesh.material.emissiveIntensity = selected && blinking ? 3.2 : 0.25;
+        const illuminated = selected && blinking;
+        mesh.material.emissiveIntensity = illuminated ? 3.2 : 0.25;
+        light.intensity = illuminated ? 1.35 : 0;
       });
     },
     updateDust(delta, speed, terrainId) {
