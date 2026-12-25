@@ -1324,7 +1324,9 @@ function animate() {
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
-      roverBattery = THREE.MathUtils.clamp(roverBattery - (boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009) * dt, 0, 100);
+      const roverDrain = boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009;
+      const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed);
+      roverBattery = THREE.MathUtils.clamp(roverBattery + (solarCharge - roverDrain) * dt, 0, 100);
       roverMotorTemperature = THREE.MathUtils.clamp(
         roverMotorTemperature + (boostingNow ? 7.5 : velocity.length() > 0.5 ? 2.1 : 0.35) * dt - (brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
         20, 112
