@@ -16,6 +16,7 @@
 .campaign-panel h2{font:600 16px Orbitron;margin:10px 0 6px}
 .campaign-mission{font:11px Orbitron;color:#75d8f0;margin:0 0 6px}
 .campaign-objective{font-size:13px;color:#c3d7e0;margin:0 0 10px;line-height:1.35}
+.campaign-complete-status{margin:10px 0;padding:9px 11px;border:1px solid #79ddb788;background:#12352d88;color:#9af0c9;font:600 10px Orbitron;letter-spacing:1px;text-align:center}
 .campaign-progress{height:3px;background:#203a49;margin:9px 0 12px}.campaign-progress i{display:block;height:100%;background:#57d8f5}
 .campaign-panel details{border-top:1px solid #6bc9e533;padding:8px 0;color:#dcecf3}
 .campaign-panel summary{cursor:pointer;font:10px Orbitron;letter-spacing:1px;color:#85d9ec}
