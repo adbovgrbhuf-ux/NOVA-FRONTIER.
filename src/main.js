@@ -412,7 +412,15 @@ roomActionButton?.addEventListener('click', () => {
     if (roomActionStatus) roomActionStatus.textContent = `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`;
     showToast(`HANGAR: Survey rover ${roverDeployed ? 'deployed' : 'recalled'}.`);
   } else {
-    if (activeShipRoom === 'bridge' && saveState.missionId === 8 && !saveState.completedMissions.includes(8)) {
+    if (activeShipRoom === 'bridge' && saveState.missionId === 6 && !saveState.completedMissions.includes(6)) {
+      const hasVesperSurvey = saveState.discoveredEntries.some(id => id === 'vesper-spore');
+      if (!hasVesperSurvey) {
+        showToast('NOVA AI: Vesper-9 survey data missing. Return to the planet and scan a local lifeform first.');
+        return;
+      }
+      showToast('ELENA: Vesper-9 survey uploaded. NOVA AI: Environmental signature matched to the beacon network.');
+      finishMission(6, 'MISSION 06 COMPLETE · Vesper-9 survey transmitted to NOVA-01.');
+    } else if (activeShipRoom === 'bridge' && saveState.missionId === 8 && !saveState.completedMissions.includes(8)) {
       const evidenceCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
         .filter(id => saveState.discoveredEntries.includes(id)).length;
       if (evidenceCount < 3) {
@@ -589,6 +597,11 @@ function inspectNacreArchive() {
   persistShipState();
   renderCampaignPanel(campaignPanel,saveState,language);
   showToast(nearby.text+' · RESEARCH +1 · CREDITS +10');
+  const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
+    .filter(id => saveState.discoveredEntries.includes(id)).length;
+  if (archiveCount === 3 && saveState.missionId === 7 && !saveState.completedMissions.includes(7)) {
+    finishMission(7, 'MISSION 07 COMPLETE · All Vesper-9 laboratory records recovered and transmitted.');
+  }
 }
 
 function enterVesperRelay() {
@@ -732,9 +745,6 @@ function interactNearby() {
       renderCampaignPanel(campaignPanel, saveState, language);
       playExtractionSound(signal.kind);
       showToast(`ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
-      if (navigation.currentPlanet === 'vesper-9' && saveState.missionId === 6 && !saveState.completedMissions.includes(6)) {
-        finishMission(6, 'MISSION 06 COMPLETE · Vesper-9 environmental signature identified and recorded.');
-      }
     }
     return;
   }
