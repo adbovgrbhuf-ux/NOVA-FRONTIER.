@@ -416,9 +416,13 @@ export function createPlanetWorlds(scene) {
         if (weather) {
           for (let index = 0; index < weather.count; index += 1) {
             const offset = index * 3;
-            weather.positions[offset] += weather.velocities[offset] * delta;
+            const particlePhase = index * 0.173;
+            const gust = Math.sin(elapsed * (weather.snow ? 0.72 : weather.mist ? 0.24 : 0.46) + particlePhase);
+            const crossWind = Math.cos(elapsed * 0.31 + particlePhase * 0.63);
+            const windStrength = weather.snow ? 1.25 : weather.mist ? 0.42 : 1.8;
+            weather.positions[offset] += (weather.velocities[offset] + gust * windStrength) * delta;
             weather.positions[offset + 1] += weather.velocities[offset + 1] * delta;
-            weather.positions[offset + 2] += weather.velocities[offset + 2] * delta;
+            weather.positions[offset + 2] += (weather.velocities[offset + 2] + crossWind * windStrength * (weather.snow ? 0.42 : 0.18)) * delta;
             if (weather.positions[offset + 1] < -1) {
               weather.positions[offset] = seeded(index + Math.floor(elapsed * 3) + 7800, 220) - 110;
               weather.positions[offset + 1] = 34 + seeded(index + 7900, 12);
@@ -426,6 +430,10 @@ export function createPlanetWorlds(scene) {
             } else if (weather.positions[offset + 1] > 48) {
               weather.positions[offset + 1] = 1;
             }
+            if (weather.positions[offset] < -125) weather.positions[offset] = 125;
+            else if (weather.positions[offset] > 125) weather.positions[offset] = -125;
+            if (weather.positions[offset + 2] < -175) weather.positions[offset + 2] = 75;
+            else if (weather.positions[offset + 2] > 75) weather.positions[offset + 2] = -175;
           }
           weather.geometry.attributes.position.needsUpdate = true;
         }
