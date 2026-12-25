@@ -9,6 +9,17 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   const completed = new Set(saveState.completedMissions);
   const discovered = new Set(saveState.discoveredEntries ?? []);
   const scannedLifeforms = LIFEFORM_CATALOG.filter(item => discovered.has(item.id));
+  const assignedCrew = Array.isArray(saveState.crewAssignments) ? saveState.crewAssignments : [];
+  const crewTaskLabels = {
+    'survey-landing-zone': 'SURVEY LANDING ZONE',
+    'analyze-planetary-readings': 'ANALYZE PLANETARY READINGS',
+    'secure-expedition-perimeter': 'SECURE EXPEDITION PERIMETER',
+    'inspect-ship-power-grid': 'INSPECT SHIP POWER GRID',
+    'catalog-ancient-artifacts': 'CATALOG ANCIENT ARTIFACTS',
+    'coordinate-resource-logistics': 'COORDINATE RESOURCE LOGISTICS'
+  };
+  const crewNames = Object.fromEntries(CREW.map(member => [member.id, member.name]));
+
   const planetDeposits = [
     { id: 'kepler-outpost', name: 'KEPLER OUTPOST' },
     { id: 'vesper-9', name: 'VESPER-9' },
@@ -32,6 +43,9 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
       <div class="campaign-progress"><i style="width:${completed.size * 10}%"></i></div>
       <details class="crew-details"><summary>CREW MANIFEST · 8</summary>
         <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role}</span></li>`).join('')}</ul>
+      </details>
+      <details class="crew-details crew-operations"><summary>ACTIVE CREW OPERATIONS · ${assignedCrew.length}/6</summary>
+        ${assignedCrew.length ? `<ul>${assignedCrew.map(item => `<li><strong>${crewNames[item.crewId] ?? 'UNKNOWN CREW'}</strong><span>${crewTaskLabels[item.taskId] ?? 'UNREGISTERED OPERATION'} · ASSIGNED</span></li>`).join('')}</ul>` : '<p>NO FIELD OPERATIONS ASSIGNED · Use the command console to assign crew duties.</p>'}
       </details>
       <details class="mission-list"><summary>MISSION LOG · 10</summary>
         <ol>${CAMPAIGN.flatMap(item => item.missions).map(item => `<li class="${completed.has(item.id) ? 'is-complete' : item.id === mission.id ? 'is-current' : ''}"><span>${String(item.id).padStart(2, '0')}</span> ${item.title}</li>`).join('')}</ol>
