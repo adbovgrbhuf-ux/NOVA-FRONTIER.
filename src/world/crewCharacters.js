@@ -127,7 +127,15 @@ export function createCrewCharacters() {
     // Shoulder insignia and chest identity marker.
     const badge=add(new THREE.BoxGeometry(0.24,0.18,0.045),glow,[0.24,1.78,-0.255]);
     badge.userData.memberId=member.id;
-    root.userData={memberId:member.id,memberName:member.name,role:member.role,armPivots,legPivots,walkClock:Math.random()*6.28};
+    root.userData={
+      memberId:member.id,
+      memberName:member.name,
+      role:member.role,
+      armPivots,
+      legPivots,
+      walkClock:Math.random()*6.28,
+      gesturePhase: member.id.length * 0.73
+    };
     group.add(root);
   }
   return {
@@ -146,10 +154,20 @@ export function createCrewCharacters() {
           : d.memberId === 'sarah' ? 0.025
           : d.memberId === 'marcus' ? 0.055
           : d.memberId === 'hassan' ? 0.035 : 0.02;
+        const commandGesture = Math.pow(Math.max(0, Math.sin(elapsed * 0.62 + d.gesturePhase)), 10);
+        const consoleGesture = Math.pow(Math.max(0, Math.sin(elapsed * 0.48 + d.gesturePhase)), 8);
         for(const limb of d.armPivots){
-          limb.arm.rotation.x=Math.sin(phase+limb.side)*roleMotion*0.38;
-          limb.arm.rotation.z=limb.side*(0.025+Math.sin(phase*0.7)*0.012);
-          limb.elbow.rotation.x=-0.12+Math.sin(phase*0.8+limb.side)*roleMotion*0.22;
+          const isRight = limb.side > 0;
+          let gesture = 0;
+          if(d.memberId === 'abdullah' && isRight) gesture = commandGesture * 0.48;
+          else if((d.memberId === 'elena' || d.memberId === 'kareem') && isRight) gesture = consoleGesture * 0.3;
+          else if(d.memberId === 'adrian' && !isRight) gesture = Math.sin(elapsed * 0.32 + d.gesturePhase) * 0.1;
+          else if(d.memberId === 'marcus' && isRight) gesture = Math.sin(elapsed * 0.38 + d.gesturePhase) * 0.13;
+          else if(d.memberId === 'hassan' && !isRight) gesture = Math.sin(elapsed * 0.42 + d.gesturePhase) * 0.12;
+          else if(d.memberId === 'sarah') gesture = Math.sin(elapsed * 0.2 + d.gesturePhase) * 0.025;
+          limb.arm.rotation.x=Math.sin(phase+limb.side)*roleMotion*0.38-gesture;
+          limb.arm.rotation.z=limb.side*(0.025+Math.sin(phase*0.7)*0.012)+(isRight?gesture*0.42:-gesture*0.28);
+          limb.elbow.rotation.x=-0.12+Math.sin(phase*0.8+limb.side)*roleMotion*0.22+gesture*0.72;
         }
         for(const limb of d.legPivots){
           limb.hip.rotation.x=Math.sin(phase*0.62+limb.side)*0.009;
