@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { loadRealModel, fitModelToSize } from './realAssetLoader.js';
 
 /**
  * Procedural third-person EVA explorer with articulated limbs.
@@ -52,16 +51,29 @@ export function createPlayerAvatar(scene) {
     box(root, [0.12, 0.34, 0.13], dark, [side * 0.39, 1.15, 0.36]);
   }
 
-  // Helmet and reflective face shield.
-  addMesh(root, new THREE.CylinderGeometry(0.27, 0.3, 0.18, 16), armor, [0, 2.0, 0]);
-  addMesh(root, new THREE.SphereGeometry(0.32, 24, 18), suit, [0, 2.34, 0]);
-  addMesh(root, new THREE.SphereGeometry(0.255, 24, 18), visor, [0, 2.35, -0.12], [1, 0.78, 0.62]);
-  box(root, [0.18, 0.045, 0.04], glow, [0, 2.49, -0.285]);
-  for (const side of [-1, 1]) {
-    addMesh(root, new THREE.SphereGeometry(0.075, 12, 10), glow, [side * 0.28, 2.34, -0.02]);
-    const comm = addMesh(root, new THREE.CylinderGeometry(0.045, 0.045, 0.16, 8), dark, [side * 0.3, 2.12, 0.02]);
-    comm.rotation.z = Math.PI / 2;
+  // Commander Abdullah's uncovered face, preserving the supplied reference traits.
+  const skin = new THREE.MeshStandardMaterial({ color: 0xb98264, roughness: 0.82 });
+  const hair = new THREE.MeshStandardMaterial({ color: 0x171514, roughness: 0.96 });
+  const eyes = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: 0.4 });
+  const face = addMesh(root, new THREE.SphereGeometry(0.255, 24, 20), skin, [0, 2.34, -0.015], [0.88, 1.08, 0.78]);
+  addMesh(root, new THREE.SphereGeometry(0.27, 24, 18), hair, [0, 2.52, 0.025], [1.03, 0.63, 0.94]);
+  // Thick wavy hairline and side curls.
+  for (let i = 0; i < 7; i++) {
+    addMesh(root, new THREE.SphereGeometry(0.075, 12, 10), hair,
+      [-0.19 + i * 0.063, 2.69 + Math.sin(i * 1.25) * 0.035, -0.035], [1, 0.85, 1]);
   }
+  for (const side of [-1, 1]) {
+    addMesh(root, new THREE.SphereGeometry(0.045, 12, 10), skin, [side * 0.235, 2.32, -0.005]);
+    addMesh(root, new THREE.SphereGeometry(0.031, 10, 8), eyes, [side * 0.095, 2.38, -0.205]);
+    addMesh(root, new THREE.SphereGeometry(0.072, 12, 8), hair, [side * 0.055, 2.245, -0.205], [1.1, 0.38, 0.5]);
+  }
+  addMesh(root, new THREE.ConeGeometry(0.047, 0.105, 8), skin, [0, 2.31, -0.22], [0.72, 1, 0.8]);
+  // Light moustache, kept subtle to match the approved Abdullah portrait.
+  addMesh(root, new THREE.SphereGeometry(0.061, 12, 8), hair, [-0.047, 2.255, -0.235], [1.1, 0.35, 0.45]);
+  addMesh(root, new THREE.SphereGeometry(0.061, 12, 8), hair, [0.047, 2.255, -0.235], [1.1, 0.35, 0.45]);
+  // Captain collar and small chest insignia.
+  box(root, [0.68, 0.14, 0.55], armor, [0, 1.99, 0]);
+  box(root, [0.16, 0.12, 0.045], glow, [0.28, 1.78, -0.28]);
 
   // Articulated shoulder, elbow and wrist pivots. Forward is local -Z.
   const armPivots = [];
@@ -111,28 +123,7 @@ export function createPlayerAvatar(scene) {
   shadow.rotation.x = -Math.PI / 2;
   scene.add(root);
 
-  let realSuit = null;
-  loadRealModel('/assets/models/nasa-astronaut.glb').then(model => {
-    fitModelToSize(model, 2.58);
-    model.name = 'Textured EVA explorer suit - NASA 3D Resources';
-    model.traverse(object => {
-      if (!object.isMesh) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-      if (object.material) {
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        materials.forEach(material => { material.needsUpdate = true; });
-      }
-    });
-    for (const child of root.children) {
-      if (child !== shadow) child.visible = false;
-    }
-    root.add(model);
-    realSuit = model;
-    root.userData.realSuitLoaded = true;
-  }).catch(error => {
-    console.warn('Bundled EVA model unavailable; keeping the articulated fallback suit.', error);
-  });
+  root.userData.characterIdentity = 'Abdullah - commander face reference traits';
 
   let walkTime = 0;
   return {
@@ -162,7 +153,7 @@ export function createPlayerAvatar(scene) {
       }
       root.position.y = jumpHeight + Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
       root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
-      if (realSuit) realSuit.rotation.y = Math.sin(walkTime * 0.35) * 0.012;
+      face.rotation.y = Math.sin(walkTime * 0.35) * 0.012;
     }
   };
 }
