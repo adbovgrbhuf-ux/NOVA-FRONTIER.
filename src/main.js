@@ -93,6 +93,10 @@ const crewAssignments = [
   { crewId: 'kareem', taskId: 'catalog-ancient-artifacts', label: 'KAREEM · RESEARCH · CATALOG ARTIFACTS' },
   { crewId: 'hassan', taskId: 'coordinate-resource-logistics', label: 'HASSAN · OPERATIONS · COORDINATE LOGISTICS' }
 ];
+// Resume assignment rotation after reload and prioritize crew members without an active task.
+const activeCrewIds = new Set(crewState.filter(member => member.assignedTask).map(member => member.id));
+const nextUnassignedIndex = crewAssignments.findIndex(item => !activeCrewIds.has(item.crewId));
+crewAssignmentIndex = nextUnassignedIndex >= 0 ? nextUnassignedIndex : 0;
 let inventory = saveState.inventory ?? createInventory();
 let navigation = createNavigationState(saveState.navigation);
 currentWeather = getEnvironment(navigation.currentPlanet);
