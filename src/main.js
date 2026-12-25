@@ -209,6 +209,7 @@ const roverDashboard = document.querySelector('#rover-dashboard');
 const roverSpeedReadout = document.querySelector('#rover-speed');
 const roverPowerReadout = document.querySelector('#rover-power');
 const roverSolarStatus = document.querySelector('#rover-solar-status');
+const roverScannerUpgradeReadout = document.querySelector('#rover-scanner-upgrade-readout');
 const roverTemperatureReadout = document.querySelector('#rover-temperature');
 const roverLightStatus = document.querySelector('#rover-light-status');
 const roverBrakeIndicator = document.querySelector('#rover-brake-indicator');
@@ -1165,6 +1166,7 @@ function scanGroundResources() {
 }
 
 function updateGroundScannerHUD() {
+  if (roverScannerUpgradeReadout) roverScannerUpgradeReadout.textContent = `SCANNER L${roverUpgradeLevel} · RANGE ${getGroundScannerRange(roverUpgradeLevel)}m · LOCK ${getGroundScannerLockRange(roverUpgradeLevel)}m`;
   const progress = getGroundScannerProgress(navigation.currentPlanet, saveState.discoveredEntries);
   const surveyedPlanets = ['kepler-outpost', 'vesper-9', 'nacre', 'orison'];
   const expeditionTotals = surveyedPlanets.reduce((totals, planetId) => {
