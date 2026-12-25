@@ -183,7 +183,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -303,6 +303,15 @@ export function createShipInterior(scene) {
         if (part.trolley) {
           part.trolley.position.x = Math.sin(elapsed * 0.24 + part.phase) * 2.4;
           part.trolley.rotation.z = Math.sin(elapsed * 0.24 + part.phase) * 0.025;
+        }
+        // A restrained pendulum motion gives the suspended service hook
+        // a believable sense of weight without clipping into the rover.
+        if (part.hoistCable) {
+          part.hoistCable.rotation.z = Math.sin(elapsed * 1.15 + part.phase) * 0.035;
+        }
+        if (part.hoistHook) {
+          part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
+          part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
         }
         if (part.beacon) {
           part.beacon.rotation.y = elapsed * 1.8;
