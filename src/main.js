@@ -449,7 +449,18 @@ function enterShipRoom(roomId) {
   const room = shipInterior.getRoomInfo(roomId);
   if (interiorStatus) interiorStatus.textContent = `NOVA-01 · ${room.label} ONLINE`;
   if (roomActionButton) {
-    const actions = { bridge: 'RUN BRIDGE DIAGNOSTICS', engine: 'CHARGE SHIP POWER · 1 ALLOY', quarters: 'RESTORE SUIT OXYGEN', hangar: roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER' };
+    const entries = saveState.discoveredEntries ?? [];
+    const finalProtocol = saveState.missionId === 10;
+    const actions = {
+      bridge: finalProtocol
+        ? entries.includes('final-protocol-core-stabilized') ? 'CONFIRM RETURN VECTOR' : entries.includes('final-protocol-authorized') ? 'FINAL PROTOCOL · ENGINEERING PENDING' : 'AUTHORIZE FINAL PROTOCOL'
+        : 'RUN BRIDGE DIAGNOSTICS',
+      engine: finalProtocol && entries.includes('final-protocol-authorized') && !entries.includes('final-protocol-core-stabilized')
+        ? 'STABILIZE NETWORK CORE'
+        : 'CHARGE SHIP POWER · 1 ALLOY',
+      quarters: 'RESTORE SUIT OXYGEN',
+      hangar: roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER'
+    };
     roomActionButton.textContent = actions[roomId] ?? 'RUN ROOM SYSTEM';
   }
   if (roomActionStatus) roomActionStatus.textContent = roomId === 'hangar' ? `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}` : 'SYSTEMS READY · LOCAL SAVE ENABLED';
@@ -460,6 +471,16 @@ interiorButtons.forEach(button => button.addEventListener('click', () => enterSh
 roomActionButton?.addEventListener('click', () => {
   if (!inBridge) return;
   if (activeShipRoom === 'engine') {
+    if (saveState.missionId === 10 && !saveState.completedMissions.includes(10)
+      && (saveState.discoveredEntries ?? []).includes('final-protocol-authorized')
+      && !(saveState.discoveredEntries ?? []).includes('final-protocol-core-stabilized')) {
+      saveState.discoveredEntries = [...new Set([...(saveState.discoveredEntries ?? []), 'final-protocol-core-stabilized'])];
+      if (roomActionStatus) roomActionStatus.textContent = 'NETWORK CORE STABLE · RETURN SYSTEMS READY';
+      showToast('MARCUS: Network core stabilized. ADRIAN: Return vector can now be plotted.');
+      persistShipState();
+      if (roomActionButton) roomActionButton.textContent = 'CHARGE SHIP POWER · 1 ALLOY';
+      return;
+    }
     if (saveState.missionId === 5 && !saveState.completedMissions.includes(5)) {
       shipState.power = Math.min(100, shipState.power + 25);
       shipState.fuel = Math.max(0, shipState.fuel - 1);
@@ -506,10 +527,24 @@ roomActionButton?.addEventListener('click', () => {
       showToast('SARAH: Security recommends a controlled approach. ELENA: The signal is connected to the ancient network. Your command is confirmed.');
       finishMission(8, 'MISSION 08 COMPLETE · Abdullah authorizes the expedition to the network core.');
     } else if (activeShipRoom === 'bridge' && saveState.missionId === 10 && !saveState.completedMissions.includes(10)) {
-      if (!saveState.discoveredEntries.includes('orison-ancient-core')) {
+      const entries = saveState.discoveredEntries ?? [];
+      if (!entries.includes('orison-ancient-core')) {
         showToast('NOVA AI: Final protocol unavailable. Recover the ancient network core first.');
         return;
       }
+      if (!entries.includes('final-protocol-authorized')) {
+        saveState.discoveredEntries = [...entries, 'final-protocol-authorized'];
+        if (roomActionStatus) roomActionStatus.textContent = 'FINAL PROTOCOL AUTHORIZED · ENGINEERING CHECK REQUIRED';
+        showToast('ABDULLAH: Authorize the return protocol. NOVA AI: Authorization accepted. Marcus must stabilize the network core before departure.');
+        persistShipState();
+        if (roomActionButton) roomActionButton.textContent = 'FINAL PROTOCOL · ENGINEERING PENDING';
+        return;
+      }
+      if (!entries.includes('final-protocol-core-stabilized')) {
+        showToast('NOVA AI: Return vector locked. Visit the Engine Room and stabilize the network core first.');
+        return;
+      }
+      showToast('ADRIAN: Return vector confirmed. ELENA: Research archive secured. SARAH: Crew accounted for. MARCUS: NOVA-01 systems stable. ABDULLAH: Bring everyone home.');
       finishMission(10, 'CAMPAIGN COMPLETE · NOVA-01 and its crew are cleared for the journey home.');
     } else {
       showToast('COMMAND BRIDGE: Navigation and ship systems are online.');
