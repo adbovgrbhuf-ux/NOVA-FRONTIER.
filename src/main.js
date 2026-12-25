@@ -11,6 +11,7 @@ import { createPlanetWorlds } from './world/planetWorlds.js';
 import { createPlanetSites } from './world/planetSites.js';
 import { createOrisonCave } from './world/orisonCave.js';
 import { createVesperResearchRelay } from './world/vesperResearchRelay.js';
+import { createVesperSentinel } from './world/vesperSentinel.js';
 import { createNacreObservatory } from './world/nacreObservatory.js';
 import { createPlanetFauna } from './world/planetFauna.js';
 import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
@@ -275,6 +276,8 @@ const roverScannerGuide = createRoverScannerGuide(scene);
 const planetSites = createPlanetSites(scene);
 const orisonCave = createOrisonCave(scene);
 const vesperResearchRelay = createVesperResearchRelay(scene);
+const vesperSentinel = createVesperSentinel(scene);
+vesperSentinel.setActive(navigation.currentPlanet === 'vesper-9' && !saveState.discoveredEntries.includes('vesper-sentinel-disabled'));
 const nacreObservatory = createNacreObservatory(scene);
 const planetFauna = createPlanetFauna(scene);
 planetFauna.setActive(navigation.currentPlanet);
@@ -562,6 +565,7 @@ jumpButton?.addEventListener('click', () => {
   planetWorlds.setActive(navigation.currentPlanet);
   planetSites.setActive(navigation.currentPlanet);
   planetFauna.setActive(navigation.currentPlanet);
+  vesperSentinel.setActive(navigation.currentPlanet === 'vesper-9' && !saveState.discoveredEntries.includes('vesper-sentinel-disabled'));
   orisonCave.setVisible(false);
   inOrisonCave = false;
   vesperResearchRelay.setVisible(false);
@@ -802,6 +806,23 @@ function interactNearby() {
       return;
     }
     showToast('NOVA AI: Explore the cave chamber. The exit is behind you.');
+    return;
+  }
+  const sentinelContact = vesperSentinel.getNearby(camera.position, 10);
+  if (sentinelContact) {
+    if (vesperSentinel.deactivate()) {
+      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'vesper-sentinel-disabled'])];
+      saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 2;
+      inventory.credits += 20;
+      saveState.resources.credits = inventory.credits;
+      persistShipState();
+      renderCampaignPanel(campaignPanel, saveState, language);
+      if (saveState.missionId === 6 && !saveState.completedMissions.includes(6)) {
+        finishMission(6, 'ELENA: Sentinel control core secured. Research +2 · Credits +20. Mission 06 complete.');
+      } else {
+        showToast('SENTINEL DISABLED: Control core secured. Research +2 · Credits +20.');
+      }
+    }
     return;
   }
   const beaconDistance = camera.position.distanceTo(beacon.position);
@@ -1083,6 +1104,7 @@ function animate() {
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
   planetWorlds.update(dt, worldElapsed);
   planetFauna.update(dt, worldElapsed, camera.position);
+  vesperSentinel.update(dt, worldElapsed);
   const scannerBlocked = inBridge || inOrisonCave || inVesperRelay || inNacreObservatory;
   const faunaContact = started && !scannerBlocked ? planetFauna.getNearby(camera.position, 22) : null;
   if (xenobiologyAlert) {
