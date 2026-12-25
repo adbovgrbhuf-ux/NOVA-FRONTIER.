@@ -1379,7 +1379,9 @@ function animate() {
       xenobiologyAlertTitle.textContent = alreadyScanned ? 'LIFEFORM CATALOGUED' : 'LIFEFORM DETECTED';
       xenobiologyAlertName.textContent = faunaContact.name.toUpperCase();
       const specimenRecord = lifeformCatalog.find(entry => entry.id === faunaContact.id);
-      const rangeReadout = `${Math.round(faunaContact.distance)}m · ${specimenRecord?.classification ?? 'UNCLASSIFIED'}`;
+      const cataloguedCount = lifeformCatalog.filter(entry => saveState.discoveredEntries.includes(entry.id)).length;
+      const catalogProgress = `CATALOG ${cataloguedCount}/${lifeformCatalog.length}`;
+      const rangeReadout = `${Math.round(faunaContact.distance)}m · ${specimenRecord?.classification ?? 'UNCLASSIFIED'} · ${catalogProgress}`;
       xenobiologyAlertStatus.textContent = alreadyScanned
         ? `CATALOGUED · ${rangeReadout} · DATA STORED`
         : faunaContact.distance > 10
