@@ -575,6 +575,11 @@ function inspectNacreArchive() {
   }
   if (saveState.discoveredEntries.includes(nearby.id)) {
     showToast(`ARCHIVE: ${nearby.title} is already stored in the mission journal.`);
+    const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
+      .filter(id => saveState.discoveredEntries.includes(id)).length;
+    if (archiveCount === 3 && saveState.missionId === 7 && !saveState.completedMissions.includes(7)) {
+      finishMission(7, 'MISSION 07 COMPLETE · All Vesper-9 laboratory records recovered and transmitted.');
+    }
     return;
   }
   saveState.discoveredEntries=[...new Set([...saveState.discoveredEntries,nearby.id])];
@@ -781,7 +786,8 @@ function enterGateSymbol(symbolIndex) {
     if (camera.position.distanceTo(orisonCave.getPuzzlePosition()) > 8) return;
     cavePuzzle = pressGateSymbol(cavePuzzle, symbolIndex);
     if (cavePuzzle.solved) {
-      if (!saveState.discoveredEntries.includes('orison-ancient-core')) {
+      const firstCoreRecovery = !saveState.discoveredEntries.includes('orison-ancient-core');
+      if (firstCoreRecovery) {
         saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'orison-ancient-core'])];
         saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 3;
         inventory.credits += 30;
@@ -789,7 +795,7 @@ function enterGateSymbol(symbolIndex) {
         persistShipState();
         renderCampaignPanel(campaignPanel, saveState, language);
       }
-      showToast('ELENA: Ancient ice-core data recovered. Research +3 · Credits +30.');
+      showToast(firstCoreRecovery ? 'ELENA: Ancient ice-core data recovered. Research +3 · Credits +30.' : 'ELENA: Previously recovered network core data verified.');
       if (saveState.missionId === 9 && !saveState.completedMissions.includes(9)) {
         finishMission(9, 'MISSION 09 COMPLETE · The ancient network core has been recovered.');
       }
