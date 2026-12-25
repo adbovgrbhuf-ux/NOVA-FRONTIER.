@@ -117,6 +117,26 @@ export function createShipInterior(scene) {
         animatedEngineParts.push({ bead: coolantBead, curve: conduitCurve, phase: i * 0.23 });
       }
     } else if(id === 'hangar'){
+      // Four compact docking pylons frame the rover service bay.
+      const dockIndicators = [];
+      for (const x of [-4.15, 4.15]) {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.22, 1.35), sharedTrim);
+        base.position.set(x, 0.12, 1);
+        group.add(base);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.25, 0.38), sharedTrim);
+        post.position.set(x, 1.28, 1);
+        group.add(post);
+        const indicator = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 1.35, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0xffbd58, emissive: 0xff8a24, emissiveIntensity: 1.25, metalness: 0.2, roughness: 0.3 })
+        );
+        indicator.position.set(x, 1.38, 0.78);
+        group.add(indicator);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.62), accent);
+        cap.position.set(x, 2.48, 1);
+        group.add(cap);
+        dockIndicators.push(indicator);
+      }
       const vehicle = new THREE.Group();
       surveyRover = vehicle;
       const body = new THREE.Mesh(new THREE.BoxGeometry(5,1.1,3),sharedTrim);
@@ -183,7 +203,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -324,6 +344,10 @@ export function createShipInterior(scene) {
           if (part.guideStrips) {
             const pulse = 1.1 + (Math.sin(elapsed * 3.2 + part.phase) + 1) * 0.65;
             for (const strip of part.guideStrips) strip.material.emissiveIntensity = pulse;
+          }
+          if (part.dockIndicators) {
+            const dockPulse = 0.65 + (Math.sin(elapsed * 2.4 + part.phase) + 1) * 0.55;
+            for (const indicator of part.dockIndicators) indicator.material.emissiveIntensity = dockPulse;
           }
         }
       }
