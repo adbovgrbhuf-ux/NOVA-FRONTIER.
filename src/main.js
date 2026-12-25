@@ -1387,10 +1387,28 @@ function animate() {
       if (completedTask === 'analyze-planetary-readings' || completedTask === 'catalog-ancient-artifacts' || completedTask === 'survey-landing-zone') {
         saveState.resources.researchData = Number(saveState.resources.researchData ?? 0) + 1;
       }
+      let specialistReward = '';
+      if (crewSpecializations[member.id] === completedTask) {
+        if (member.id === 'elena' || member.id === 'kareem') {
+          saveState.resources.researchData = Number(saveState.resources.researchData ?? 0) + 1;
+          specialistReward = ' · SPECIALIST BONUS: +1 RESEARCH DATA';
+        } else if (member.id === 'marcus') {
+          shipState.power = Math.min(100, shipState.power + 5);
+          specialistReward = ' · SPECIALIST BONUS: +5 SHIP POWER';
+        } else if (member.id === 'sarah') {
+          crewState = crewState.map(item => item.id === member.id
+            ? { ...item, trust: Math.min(100, item.trust + 2) }
+            : item);
+          specialistReward = ' · SPECIALIST BONUS: +2 TRUST';
+        } else {
+          inventory.credits += 6;
+          specialistReward = ' · SPECIALIST BONUS: +6 CREDITS';
+        }
+      }
       crewOperationCompleted = true;
       const completedMember = crewState.find(item => item.id === member.id);
       const promotionNotice = promotedLevel > previousLevel ? ` · PROMOTED TO CREW LEVEL ${promotedLevel + 1} · TRUST +2` : '';
-      showToast(`NOVA AI: ${completedMember.name.toUpperCase()} completed ${completedTask.replaceAll('-', ' ').toUpperCase()} · +12 CREDITS${promotionNotice}.`);
+      showToast(`NOVA AI: ${completedMember.name.toUpperCase()} completed ${completedTask.replaceAll('-', ' ').toUpperCase()} · +12 CREDITS${specialistReward}${promotionNotice}.`);
     }
     saveState.crewOperationProgress = { ...crewOperationProgress };
     crewOperationUiAccumulator += dt;
