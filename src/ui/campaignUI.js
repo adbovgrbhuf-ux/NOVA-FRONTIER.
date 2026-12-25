@@ -22,6 +22,32 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   const crewNames = Object.fromEntries(CREW.map(member => [member.id, member.name]));
   const crewTrust = saveState.crewTrust && typeof saveState.crewTrust === 'object' ? saveState.crewTrust : {};
 
+  const archiveIds = ['vesper-relay-log-01', 'vesper-relay-log-02', 'vesper-relay-log-03'];
+  const archiveLabels = ['EVACUATION RECORD', 'THERMAL ANALYSIS', 'ELENA FIELD NOTES'];
+  const stage = (label, done) => ({ label, done: Boolean(done) });
+  let liveStages = [];
+  if (mission.id === 6) {
+    liveStages = [stage('SCAN A VESPER-9 LIFEFORM', discovered.has('vesper-spore'))];
+  } else if (mission.id === 7) {
+    liveStages = archiveIds.map((id, index) => stage(archiveLabels[index], discovered.has(id)));
+  } else if (mission.id === 8) {
+    liveStages = archiveIds.map((id, index) => stage(archiveLabels[index], discovered.has(id)));
+    liveStages.push(stage('COMMANDER BRIEFING APPROVED', completed.has(8)));
+  } else if (mission.id === 9) {
+    liveStages = [stage('SOLVE THE ANCIENT CONSOLE AND RECOVER THE NETWORK CORE', discovered.has('orison-ancient-core'))];
+  } else if (mission.id === 10) {
+    liveStages = [
+      stage('ANCIENT NETWORK CORE RECOVERED', discovered.has('orison-ancient-core')),
+      stage('FINAL PROTOCOL AUTHORIZED', discovered.has('final-protocol-authorized')),
+      stage('NETWORK CORE STABILIZED', discovered.has('final-protocol-core-stabilized')),
+      stage('RETURN VECTOR CONFIRMED · CAMPAIGN COMPLETE', completed.has(10))
+    ];
+  }
+  const liveStageMarkup = liveStages.length ? `<details class="mission-objective-steps mission-live-status" open>
+    <summary>MISSION ${String(mission.id).padStart(2, '0')} · LIVE PROGRESS ${liveStages.filter(item => item.done).length}/${liveStages.length}</summary>
+    <ol>${liveStages.map((item, index) => `<li class="${item.done ? 'is-complete' : 'is-pending'}"><span>${item.done ? '✓' : String(index + 1).padStart(2, '0')}</span>${item.label}</li>`).join('')}</ol>
+  </details>` : '';
+
 
   const planetDeposits = [
     { id: 'kepler-outpost', name: 'KEPLER OUTPOST' },
@@ -43,6 +69,7 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
         <summary>MISSION ${String(mission.id).padStart(2, '0')} · FIELD OBJECTIVES</summary>
         <ol>${mission.beats.map((beat, index) => `<li><span>${String(index + 1).padStart(2, '0')}</span>${beat}</li>`).join('')}</ol>
       </details>`}
+      ${liveStageMarkup}
       <div class="campaign-progress"><i style="width:${campaignComplete ? 100 : completed.size * 10}%"></i></div>
       <details class="crew-details"><summary>CREW MANIFEST · 8</summary>
         <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role}</span></li>`).join('')}</ul>
