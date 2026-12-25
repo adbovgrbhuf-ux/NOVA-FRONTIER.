@@ -566,10 +566,38 @@ export function createPlanetWorlds(scene) {
       const plankton = new THREE.Points(planktonGeometry, planktonMaterial);
       plankton.name = 'Nacre bioluminescent ocean plankton';
       group.add(plankton);
+      // Natural bubble columns rise from submerged vents and fracture pockets.
+      const bubbleCount = 72;
+      const bubbleGeometry = new THREE.BufferGeometry();
+      const bubblePositions = new Float32Array(bubbleCount * 3);
+      const bubbleSeeds = new Float32Array(bubbleCount);
+      const bubbleOrigins = new Float32Array(bubbleCount * 2);
+      for (let bubbleIndex = 0; bubbleIndex < bubbleCount; bubbleIndex += 1) {
+        const offset = bubbleIndex * 3;
+        const seed = seeded(bubbleIndex + 16100);
+        const ventIndex = bubbleIndex % 4;
+        const originX = [-48, -14, 27, 58][ventIndex] + (seed - 0.5) * 5;
+        const originZ = [-72, -38, -91, -55][ventIndex] + (seeded(bubbleIndex + 16200) - 0.5) * 6;
+        bubbleSeeds[bubbleIndex] = seed;
+        bubbleOrigins[bubbleIndex * 2] = originX;
+        bubbleOrigins[bubbleIndex * 2 + 1] = originZ;
+        bubblePositions[offset] = originX;
+        bubblePositions[offset + 1] = -0.6 - seeded(bubbleIndex + 16300, 6.2);
+        bubblePositions[offset + 2] = originZ;
+      }
+      bubbleGeometry.setAttribute('position', new THREE.BufferAttribute(bubblePositions, 3));
+      const bubbleMaterial = new THREE.PointsMaterial({
+        color: 0xc8f7ff, size: 0.19, transparent: true,
+        opacity: 0.58, depthWrite: false, sizeAttenuation: true
+      });
+      const bubbles = new THREE.Points(bubbleGeometry, bubbleMaterial);
+      bubbles.name = 'Nacre rising underwater bubble columns';
+      group.add(bubbles);
       environmentEffects.push({
         kind:'ocean-surface',water,waterMaterial,rippleEffects,causticFields,
         plankton,planktonMaterial,planktonGeometry,planktonPositions,planktonBase,planktonSeeds,
-        planktonCount,phase:0
+        planktonCount,bubbles,bubbleMaterial,bubbleGeometry,bubblePositions,bubbleSeeds,bubbleOrigins,bubbleCount,
+        phase:0
       });
       for(let i=0;i<8;i++){
         const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
@@ -791,6 +819,22 @@ export function createPlanetWorlds(scene) {
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+            if (effect.bubblePositions) {
+              for (let bubbleIndex = 0; bubbleIndex < effect.bubbleCount; bubbleIndex += 1) {
+                const offset = bubbleIndex * 3;
+                const seed = effect.bubbleSeeds[bubbleIndex];
+                const rise = 0.42 + seed * 0.58;
+                effect.bubblePositions[offset + 1] += delta * rise;
+                const phase = elapsed * (0.7 + seed * 0.9) + seed * Math.PI * 2;
+                effect.bubblePositions[offset] = effect.bubbleOrigins[bubbleIndex * 2] + Math.sin(phase) * (0.18 + seed * 0.22);
+                effect.bubblePositions[offset + 2] = effect.bubbleOrigins[bubbleIndex * 2 + 1] + Math.cos(phase * 0.83) * (0.16 + seed * 0.2);
+                if (effect.bubblePositions[offset + 1] > -0.24) {
+                  effect.bubblePositions[offset + 1] = -6.2 - seed * 0.8;
+                }
+              }
+              effect.bubbleGeometry.attributes.position.needsUpdate = true;
+              effect.bubbleMaterial && (effect.bubbleMaterial.opacity = 0.38 + (0.5 + 0.5 * Math.sin(elapsed * 0.76)) * 0.26);
+            }
             if (effect.planktonPositions) {
               for (let particle = 0; particle < effect.planktonCount; particle += 1) {
                 const offset = particle * 3;
