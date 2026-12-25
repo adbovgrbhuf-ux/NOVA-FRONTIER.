@@ -135,6 +135,32 @@ export function createCrewCharacters() {
     taskBeaconRing.rotation.x = Math.PI / 2;
     taskBeaconRing.visible = false;
     root.add(taskBeaconRing);
+    // A compact personal work console appears only while this crew member is assigned.
+    const workConsole = new THREE.Group();
+    workConsole.position.set(0.98, 1.88, 0.02);
+    const consoleFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.42, 0.075),
+      new THREE.MeshStandardMaterial({ color: 0x172630, metalness: 0.78, roughness: 0.3 })
+    );
+    workConsole.add(consoleFrame);
+    const consoleScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.49, 0.32),
+      new THREE.MeshBasicMaterial({ color: member.accent, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    );
+    consoleScreen.position.z = -0.041;
+    workConsole.add(consoleScreen);
+    const consoleBars = [];
+    for (let i = 0; i < 3; i += 1) {
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.055, 0.035, 0.012),
+        new THREE.MeshBasicMaterial({ color: i === 0 ? 0x7cf4ff : member.accent, transparent: true, opacity: 0.9 })
+      );
+      bar.position.set(-0.16 + i * 0.15, -0.105, -0.052);
+      workConsole.add(bar);
+      consoleBars.push(bar);
+    }
+    workConsole.visible = false;
+    root.add(workConsole);
     // Facial definition: brows, mouth and subtle cheek structure for readable 3D faces.
     const browMat = new THREE.MeshStandardMaterial({ color: member.hair, roughness: 0.92 });
     for (const side of [-1, 1]) {
@@ -184,7 +210,10 @@ export function createCrewCharacters() {
       taskTrack,
       taskFill,
       taskBeacon,
-      taskBeaconRing
+      taskBeaconRing,
+      workConsole,
+      consoleScreen,
+      consoleBars
     };
     group.add(root);
   }
@@ -206,8 +235,16 @@ export function createCrewCharacters() {
         d.taskFill.visible = Boolean(activityState);
         d.taskBeacon.visible = Boolean(activityState);
         d.taskBeaconRing.visible = Boolean(activityState);
+        d.workConsole.visible = Boolean(activityState);
         if (activityState) {
           const taskPulse = 0.85 + Math.sin(elapsed * 3.4 + d.gesturePhase) * 0.18;
+          d.consoleScreen.material.opacity = 0.48 + taskPulse * 0.2;
+          d.consoleScreen.material.color.setHSL(0.52 + Math.sin(elapsed * 0.7 + d.gesturePhase) * 0.025, 0.8, 0.58);
+          d.consoleBars.forEach((bar, index) => {
+            const signal = 0.35 + (Math.sin(elapsed * (1.6 + index * 0.45) + d.gesturePhase + index) + 1) * 0.28;
+            bar.scale.y = signal;
+            bar.material.opacity = 0.55 + signal * 0.35;
+          });
           d.taskBeacon.material.emissiveIntensity = taskPulse;
           d.taskBeacon.scale.setScalar(0.88 + taskPulse * 0.12);
           d.taskBeaconRing.rotation.z += delta * 0.9;
