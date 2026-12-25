@@ -74,6 +74,12 @@ let saveAccumulator = 0;
 let crewReadoutAccumulator = 0;
 let crewOperationUiAccumulator = 0;
 let crewOperationProgress = { ...(saveState.crewOperationProgress ?? {}) };
+let crewExperience = { ...(saveState.crewExperience ?? {}) };
+const crewLevel = crewId => Math.min(5, Math.floor(Math.max(0, Number(crewExperience[crewId] ?? 0)) / 3));
+const getCrewOperationDuration = (taskId, crewId) => {
+  const base = crewOperationDurations[taskId] ?? 150;
+  return Math.max(60, base * (1 - crewLevel(crewId) * 0.05));
+};
 const crewOperationDurations = {
   'survey-landing-zone': 120,
   'analyze-planetary-readings': 150,
@@ -90,7 +96,8 @@ let currentWeather;
 let crewState = createCrewState().map(member => ({
   ...member,
   trust: Math.max(0, Math.min(100, Number(saveState.crewTrust?.[member.id] ?? member.trust))),
-  fatigue: Math.max(0, Math.min(100, Number(saveState.crewFatigue?.[member.id] ?? member.fatigue)))
+  fatigue: Math.max(0, Math.min(100, Number(saveState.crewFatigue?.[member.id] ?? member.fatigue))),
+  experience: Math.max(0, Math.min(15, Number(saveState.crewExperience?.[member.id] ?? 0)))
 }));
 if (Array.isArray(saveState.crewAssignments)) {
   for (const assignment of saveState.crewAssignments) {
@@ -469,6 +476,7 @@ function persistShipState() {
   saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
   saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
   saveState.crewOperationProgress = { ...crewOperationProgress };
+  saveState.crewExperience = { ...crewExperience };
   saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
   writeSave(saveState);
 }
@@ -800,6 +808,7 @@ function assignNextCrewOperation() {
     .map(member => ({ crewId: member.id, taskId: member.assignedTask }));
   crewOperationProgress[assignment.crewId] = 0;
   saveState.crewOperationProgress = { ...crewOperationProgress };
+  saveState.crewExperience = { ...crewExperience };
   const result = writeSave(saveState);
   renderCampaignPanel(campaignPanel, saveState, language);
   updateCrewConditionReadout();
@@ -1346,7 +1355,7 @@ function animate() {
     let crewOperationCompleted = false;
     for (const member of crewState) {
       if (!member.assignedTask) continue;
-      const duration = crewOperationDurations[member.assignedTask] ?? 150;
+      const duration = getCrewOperationDuration(member.assignedTask, member.id);
       const elapsed = Math.min(duration, Math.max(0, Number(crewOperationProgress[member.id] ?? 0) + dt));
       crewOperationProgress[member.id] = elapsed;
       if (elapsed < duration) continue;
@@ -1355,6 +1364,8 @@ function animate() {
         ? { ...item, trust: Math.min(100, item.trust + 3), fatigue: Math.max(0, item.fatigue - 2) }
         : item);
       delete crewOperationProgress[member.id];
+      crewExperience[member.id] = Math.min(15, Number(crewExperience[member.id] ?? 0) + 1);
+      saveState.crewExperience = { ...crewExperience };
       inventory.credits += 12;
       if (completedTask === 'analyze-planetary-readings' || completedTask === 'catalog-ancient-artifacts' || completedTask === 'survey-landing-zone') {
         saveState.resources.researchData = Number(saveState.resources.researchData ?? 0) + 1;
@@ -1373,6 +1384,7 @@ function animate() {
       saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
       saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
       saveState.crewOperationProgress = { ...crewOperationProgress };
+      saveState.crewExperience = { ...crewExperience };
       saveState.resources.credits = inventory.credits;
       saveState.inventory = inventory;
       renderCampaignPanel(campaignPanel, saveState, language);
