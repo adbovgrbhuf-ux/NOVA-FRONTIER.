@@ -163,11 +163,13 @@ export function createSurveyRover(scene) {
     color: 0x123b61, metalness: 0.48, roughness: 0.26,
     emissive: 0x071a30, emissiveIntensity: 0.35
   });
+  const solarWings = [];
   for (const side of [-1, 1]) {
     const wing = new THREE.Group();
     wing.position.set(side * 1.72, 2.42, -0.1);
     wing.rotation.z = side * -0.035;
     rover.add(wing);
+    solarWings.push(wing);
     const panelBase = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.075, 2.25), solarFrameMaterial);
     panelBase.position.x = side * 0.88;
     panelBase.castShadow = true;
@@ -618,7 +620,16 @@ export function createSurveyRover(scene) {
         lens.material.emissiveIntensity = active && reversing ? 2.6 : 0.25;
       });
     },
+    getSolarChargeRate(terrainId, elapsed) {
+      const sunlight = terrainId === 'vesper-9' ? 0.42 : terrainId === 'nacre' ? 0.72 : terrainId === 'orison' ? 0.58 : 1;
+      const panelExposure = 0.88 + Math.max(0, Math.sin(elapsed * 0.025)) * 0.12;
+      return 0.012 * sunlight * panelExposure;
+    },
     updateSensor(delta, elapsed, active) {
+      solarWings.forEach((wing, index) => {
+        wing.rotation.z = (index === 0 ? -1 : 1) * (0.035 + Math.sin(elapsed * 0.18) * 0.008);
+      });
+      solarCellMaterial.emissiveIntensity = active ? 0.62 : 0.35;
       sensorHead.rotation.y = Math.sin(elapsed * 0.42) * 0.72;
       sensorHead.rotation.x = Math.sin(elapsed * 0.7) * 0.08;
       const pulse = 0.65 + (Math.sin(elapsed * 3.2) + 1) * 0.45;
