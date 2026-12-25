@@ -1562,7 +1562,8 @@ function animate() {
       roverUphillLoad = THREE.MathUtils.clamp(forwardGrade, 0, 0.65);
       const slopeGrip = THREE.MathUtils.clamp(1 - Math.hypot(roverSlopeGradientX, roverSlopeGradientZ) * 1.4, 0.62, 1);
       const uphillSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, forwardGrade) * 0.65 + Math.max(0, -forwardGrade) * 0.12, 0.72, 1.08);
-      const baseSpeed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11;
+      const thermalSpeedLimit = roverMotorTemperature >= 95 ? 0.62 : roverMotorTemperature >= 85 ? 0.82 : 1;
+      const baseSpeed = roverBattery <= 0 ? 0 : (forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11) * thermalSpeedLimit;
       speed = baseSpeed * surfaceProfile.speed * uphillSpeedFactor;
       const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1) * surfaceProfile.steering * slopeGrip;
       const steeringDirection = forwardInput < 0 ? -1 : 1;
