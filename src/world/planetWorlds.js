@@ -605,7 +605,38 @@ export function createPlanetWorlds(scene) {
         group.add(cluster);
         glacialClusters.push({ cluster, crystals, glint, phase: clusterIndex * 0.91, baseX: clusterX, baseZ: clusterZ });
       }
-      environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,glacialClusters,phase:0,baseIntensity:1.2});
+      // Subsurface fracture lines reveal luminous blue ice beneath Orison's snow crust.
+      const iceFractures = [];
+      for (let fractureIndex = 0; fractureIndex < 10; fractureIndex += 1) {
+        const originX = -92 + seeded(fractureIndex + 13200, 184);
+        const originZ = -132 + seeded(fractureIndex + 13300, 166);
+        const direction = seeded(fractureIndex + 13400, Math.PI * 2);
+        const length = 10 + seeded(fractureIndex + 13500, 17);
+        const points = [];
+        for (let pointIndex = 0; pointIndex < 5; pointIndex += 1) {
+          const along = (pointIndex / 4 - 0.5) * length;
+          const bend = Math.sin(pointIndex * 1.7 + fractureIndex) * 1.15;
+          points.push(new THREE.Vector3(
+            originX + Math.cos(direction) * along - Math.sin(direction) * bend,
+            0.018,
+            originZ + Math.sin(direction) * along + Math.cos(direction) * bend
+          ));
+        }
+        const curve = new THREE.CatmullRomCurve3(points);
+        const fractureMaterial = new THREE.MeshBasicMaterial({
+          color: fractureIndex % 3 === 0 ? 0xa9f2ff : 0x65cce9,
+          transparent: true, opacity: 0.22,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const fracture = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 28, 0.045 + seeded(fractureIndex + 13600, 0.035), 5, false),
+          fractureMaterial
+        );
+        fracture.name = 'Orison luminous subsurface ice fracture ' + (fractureIndex + 1);
+        group.add(fracture);
+        iceFractures.push({ mesh: fracture, material: fractureMaterial, phase: fractureIndex * 0.73 });
+      }
+      environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,glacialClusters,iceFractures,phase:0,baseIntensity:1.2});
     }
     group.userData.collisionCircles = collisionCircles;
     group.userData.weatherField = weatherField;
@@ -713,6 +744,11 @@ export function createPlanetWorlds(scene) {
             }
           } else if (effect.kind === 'polar-glow') {
             effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(elapsed * 0.34) * 0.12);
+            for (const fracture of effect.iceFractures ?? []) {
+              const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.56 + fracture.phase);
+              fracture.material.opacity = 0.09 + pulse * 0.25;
+              fracture.mesh.scale.y = 0.82 + pulse * 0.36;
+            }
             for (const cluster of effect.glacialClusters ?? []) {
               const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 0.82 + cluster.phase);
               cluster.cluster.position.x = cluster.baseX + Math.sin(elapsed * 0.09 + cluster.phase) * 0.55;
