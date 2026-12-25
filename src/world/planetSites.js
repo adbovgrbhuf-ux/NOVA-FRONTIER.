@@ -138,6 +138,7 @@ function addPerimeterDetails(group, stone, glow, accent, seedOffset) {
 export function createPlanetSites(scene) {
   const groups = {};
   const targets = [];
+  const animatedHardware = [];
   for (const [planetId, data] of Object.entries(SITE_DEFINITIONS)) {
     const group = new THREE.Group();
     group.name = data.label;
@@ -161,6 +162,35 @@ export function createPlanetSites(scene) {
     }
     addPerimeterDetails(group, stone, glow, data.accent, planetId.length);
     addSiteHardware(group, stone, glow, data.accent, data.kind);
+
+    // Rotating navigation beacon ring gives every landmark a distinct animated silhouette.
+    const beaconAssembly = new THREE.Group();
+    beaconAssembly.position.set(0, data.kind === 'cave' ? 6.2 : 7.8, -7.8);
+    const beaconRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.05, .075, 8, 36),
+      new THREE.MeshStandardMaterial({
+        color: data.accent,
+        emissive: data.accent,
+        emissiveIntensity: 1.35,
+        metalness: .35,
+        roughness: .28
+      })
+    );
+    beaconRing.rotation.x = Math.PI / 2;
+    beaconAssembly.add(beaconRing);
+    const beaconCore = new THREE.Mesh(
+      new THREE.SphereGeometry(.24, 12, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: data.accent,
+        emissiveIntensity: 2.1
+      })
+    );
+    beaconAssembly.add(beaconCore);
+    const beaconLight = new THREE.PointLight(data.accent, 1.1, 16);
+    beaconAssembly.add(beaconLight);
+    group.add(beaconAssembly);
+    animatedHardware.push({ beaconAssembly, beaconRing, beaconCore, beaconLight, phase: planetId.length * .73 });
     group.position.set(...data.position);
     group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
     group.visible=false;scene.add(group);groups[planetId]=group;
@@ -168,6 +198,15 @@ export function createPlanetSites(scene) {
   }
   return {
     setActive(planetId){for(const [id,group] of Object.entries(groups))group.visible=id===planetId;},
+    update(elapsed = 0) {
+      for (const item of animatedHardware) {
+        const pulse = .72 + (Math.sin(elapsed * 2.1 + item.phase) + 1) * .22;
+        item.beaconAssembly.rotation.y = elapsed * .42 + item.phase;
+        item.beaconRing.rotation.z = elapsed * .9;
+        item.beaconCore.scale.setScalar(.88 + pulse * .18);
+        item.beaconLight.intensity = pulse * 1.35;
+      }
+    },
     getTargets(){return targets;}
   };
 }
