@@ -27,7 +27,7 @@ import { createSurveyRover, createRoverExtractionEffect } from './world/surveyRo
 import { createRoverScannerGuide } from './world/roverScannerGuide.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 import { resolveCircleCollisions } from './systems/worldCollision.js';
-import { getNearestGroundSignal, getGroundScannerProgress, getGroundSignalNodes, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
+import { getNearestGroundSignal, getGroundScannerProgress, getGroundSignalNodes, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE, getGroundScannerRange, getGroundScannerLockRange } from './systems/groundScanner.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -496,7 +496,7 @@ function enterShipRoom(roomId) {
   if (roverUpgradeButton) {
     roverUpgradeButton.hidden = roomId !== 'hangar';
     roverUpgradeButton.disabled = roverUpgradeLevel >= 3;
-    roverUpgradeButton.textContent = roverUpgradeLevel >= 3 ? 'ROVER UPGRADE MAX · LEVEL 3' : `UPGRADE ROVER · L${roverUpgradeLevel + 1} · 2 ALLOY / 1 CRYSTAL / 50 CR`;
+    roverUpgradeButton.textContent = roverUpgradeLevel >= 3 ? 'ROVER UPGRADE MAX · LEVEL 3' : `UPGRADE ROVER · L${roverUpgradeLevel + 1} · +20% BATTERY / +8m SCAN · 2 ALLOY / 1 CRYSTAL / 50 CR`;
   }
   if (roomActionStatus) {
     const entries = saveState.discoveredEntries ?? [];
@@ -533,7 +533,7 @@ document.querySelector('#rover-upgrade-button')?.addEventListener('click', () =>
   if (roomActionStatus) roomActionStatus.textContent = `ROVER POWER SYSTEM · LEVEL ${roverUpgradeLevel} · CAPACITY ${getRoverBatteryCapacity()}%`;
   persistShipState();
   renderCampaignPanel(campaignPanel, saveState, language);
-  showToast(`ROVER UPGRADE COMPLETE: LEVEL ${roverUpgradeLevel} · BATTERY CAPACITY +20% · SOLAR EFFICIENCY IMPROVED.`);
+  showToast(`ROVER UPGRADE COMPLETE: LEVEL ${roverUpgradeLevel} · BATTERY +20% · SOLAR +18% · SCANNER RANGE ${getGroundScannerRange(roverUpgradeLevel)}m.`);
 });
 
 roomActionButton?.addEventListener('click', () => {
@@ -1130,11 +1130,11 @@ function scanGroundResources() {
     return;
   }
   const signal = getNearestGroundSignal(navigation.currentPlanet, surveyRover.group.position, yaw, saveState.discoveredEntries);
-  if (!signal || signal.distance > GROUND_SCANNER_RANGE) {
+  if (!signal || signal.distance > getGroundScannerRange(roverUpgradeLevel)) {
     showToast('GROUND SCANNER: No mineral or archaeological signal in range.');
     return;
   }
-  if (signal.distance > GROUND_SCANNER_LOCK_RANGE) {
+  if (signal.distance > getGroundScannerLockRange(roverUpgradeLevel)) {
     showToast(`GROUND SCANNER: Signal at ${Math.round(signal.distance)}m · Move closer.`);
     return;
   }
@@ -1175,17 +1175,17 @@ function updateGroundScannerHUD() {
   }, { recovered: 0, total: 0 });
   if (groundScannerProgress) groundScannerProgress.textContent = `PLANET ${progress.recovered}/${progress.total} · EXPEDITION ${expeditionTotals.recovered}/${expeditionTotals.total}`;
   if (!roverDriving) {
-    roverScannerGuide.update(surveyRover.group.position, null, navigation.currentPlanet, false, worldElapsed);
+    roverScannerGuide.update(surveyRover.group.position, null, navigation.currentPlanet, false, worldElapsed, getGroundScannerRange(roverUpgradeLevel));
     if (groundScannerAlert) groundScannerAlert.hidden = true;
     return;
   }
   const signal = getNearestGroundSignal(navigation.currentPlanet, surveyRover.group.position, yaw, saveState.discoveredEntries);
-  roverScannerGuide.update(surveyRover.group.position, signal, navigation.currentPlanet, Boolean(signal && signal.distance <= GROUND_SCANNER_RANGE), worldElapsed);
-  const inRange = Boolean(signal && signal.distance <= GROUND_SCANNER_RANGE);
+  roverScannerGuide.update(surveyRover.group.position, signal, navigation.currentPlanet, Boolean(signal && signal.distance <= getGroundScannerRange(roverUpgradeLevel)), worldElapsed, getGroundScannerRange(roverUpgradeLevel));
+  const inRange = Boolean(signal && signal.distance <= getGroundScannerRange(roverUpgradeLevel));
   if (groundScannerAlert) groundScannerAlert.hidden = !inRange;
   if (roverScanButton) {
     roverScanButton.hidden = false;
-    roverScanButton.disabled = !signal || signal.distance > GROUND_SCANNER_LOCK_RANGE || scannerCooldown > 0;
+    roverScanButton.disabled = !signal || signal.distance > getGroundScannerLockRange(roverUpgradeLevel) || scannerCooldown > 0;
     roverScanButton.textContent = scannerCooldown > 0 ? `SCAN ${scannerCooldown.toFixed(1)}s` : 'SCAN';
   }
   if (!inRange) {
@@ -1195,7 +1195,7 @@ function updateGroundScannerHUD() {
   }
   if (groundScannerName) groundScannerName.textContent = signal.label;
   if (groundScannerStatus) {
-    groundScannerStatus.textContent = signal.distance <= GROUND_SCANNER_LOCK_RANGE
+    groundScannerStatus.textContent = signal.distance <= getGroundScannerLockRange(roverUpgradeLevel)
       ? `LOCKED · ${signal.direction} · ${Math.round(signal.distance)}m · PRESS R / SCAN`
       : `SIGNAL · ${signal.direction} · ${Math.round(signal.distance)}m · MOVE CLOSER`;
   }
