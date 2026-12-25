@@ -11,3 +11,18 @@ export const OPENING_CINEMATIC = [
 export function getDialogue(language = 'en') {
   return OPENING_CINEMATIC.map(line => ({ speaker: line.speaker, text: line[language] ?? line.en }));
 }
+
+export const FINAL_EPILOGUE = [
+  { speaker: 'NOVA AI', en: 'Return vector confirmed. All primary systems are stable.', ar: 'تم تأكيد مسار العودة. جميع الأنظمة الأساسية مستقرة.', tr: 'Dönüş rotası onaylandı. Tüm ana sistemler kararlı.' },
+  { speaker: 'Adrian', en: 'Stars ahead, Commander. NOVA-01 is on the way home.', ar: 'النجوم أمامنا أيها القائد. سفينة NOVA-01 في طريق العودة إلى الوطن.', tr: 'Önümüzde yıldızlar var Komutanım. NOVA-01 eve dönüyor.' },
+  { speaker: 'Elena', en: 'The archive is secure. What we found here will change our understanding of the frontier.', ar: 'الأرشيف محفوظ. ما اكتشفناه هنا سيغير فهمنا للحدود المجهولة.', tr: 'Arşiv güvende. Burada bulduklarımız sınır hakkındaki anlayışımızı değiştirecek.' },
+  { speaker: 'Kareem', en: 'The ancient network is quiet now. Its records will remain with us.', ar: 'أصبحت الشبكة القديمة هادئة الآن. وستبقى سجلاتها محفوظة لدينا.', tr: 'Kadim ağ artık sessiz. Kayıtları bizimle kalacak.' },
+  { speaker: 'Marcus', en: 'Engines steady. Power core stable. The ship is ready for the journey.', ar: 'المحركات مستقرة. ونواة الطاقة تعمل بثبات. السفينة جاهزة للرحلة.', tr: 'Motorlar dengeli. Güç çekirdeği kararlı. Gemi yolculuğa hazır.' },
+  { speaker: 'Sarah', en: 'Crew accounted for. Everyone is aboard and safe.', ar: 'تم التأكد من سلامة الطاقم. الجميع على متن السفينة وبخير.', tr: 'Mürettebat kontrol edildi. Herkes gemide ve güvende.' },
+  { speaker: 'Abdullah', en: 'We came looking for a signal. We are returning with a future worth protecting. NOVA-01, take us home.', ar: 'انطلقنا بحثًا عن إشارة، ونعود ومعنا مستقبل يستحق الحماية. يا NOVA-01، أعيدينا إلى الوطن.', tr: 'Bir sinyali aramak için yola çıktık. Korunmaya değer bir gelecekle dönüyoruz. NOVA-01, bizi eve götür.' },
+  { speaker: 'NOVA AI', en: 'Mission Protocol complete, Commander. A new horizon awaits.', ar: 'اكتمل بروتوكول المهمة أيها القائد. أفق جديد ينتظرنا.', tr: 'Görev Protokolü tamamlandı Komutanım. Yeni bir ufuk bizi bekliyor.' }
+];
+
+export function getFinalEpilogue(language = 'en') {
+  return FINAL_EPILOGUE.map(line => ({ speaker: line.speaker, text: line[language] ?? line.en }));
+}
