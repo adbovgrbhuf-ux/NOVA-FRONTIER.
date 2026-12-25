@@ -631,6 +631,84 @@ export function createShipInterior(scene) {
       }
       animatedEngineParts.push({ powerBusRuns });
 
+      // Dedicated reserve-cell feed to the thermal monitoring console.
+      // This is a single isolated branch, kept separate from the three overhead busways.
+      const thermalFeedCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-7.65, 3.82, -5.65),
+        new THREE.Vector3(-7.55, 4.55, -7.15),
+        new THREE.Vector3(-6.35, 5.55, -8.85),
+        new THREE.Vector3(-3.75, 6.12, -10.18),
+        new THREE.Vector3(-0.45, 6.28, -10.43)
+      ]);
+      const thermalFeedSleeve = new THREE.Mesh(
+        new THREE.TubeGeometry(thermalFeedCurve, 56, 0.19, 12, false),
+        new THREE.MeshStandardMaterial({ color: 0x263d4b, metalness: 0.86, roughness: 0.27 })
+      );
+      group.add(thermalFeedSleeve);
+      const thermalFeedCoreMaterial = new THREE.MeshStandardMaterial({
+        color: 0x8beeff,
+        emissive: 0x16a9d2,
+        emissiveIntensity: 1.8,
+        metalness: 0.18,
+        roughness: 0.22
+      });
+      const thermalFeedCore = new THREE.Mesh(
+        new THREE.TubeGeometry(thermalFeedCurve, 56, 0.052, 9, false),
+        thermalFeedCoreMaterial
+      );
+      group.add(thermalFeedCore);
+      for (let clampIndex = 0; clampIndex <= 7; clampIndex++) {
+        const t = clampIndex / 7;
+        const clamp = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.045, 8, 20), sharedTrim);
+        clamp.position.copy(thermalFeedCurve.getPoint(t));
+        clamp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), thermalFeedCurve.getTangent(t).normalize());
+        group.add(clamp);
+      }
+      const cellConnector = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.31, 0.31, 0.32, 20),
+        sharedTrim
+      );
+      cellConnector.position.set(-7.65, 3.82, -5.65);
+      cellConnector.rotation.x = Math.PI / 2;
+      group.add(cellConnector);
+      const consoleConnector = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.29, 0.29, 0.3, 20),
+        sharedTrim
+      );
+      consoleConnector.position.set(-0.45, 6.28, -10.43);
+      consoleConnector.rotation.x = Math.PI / 2;
+      group.add(consoleConnector);
+      const thermalFeedPulseMaterial = new THREE.MeshStandardMaterial({
+        color: 0xc5f8ff,
+        emissive: 0x42dfff,
+        emissiveIntensity: 3.1,
+        metalness: 0.08,
+        roughness: 0.18
+      });
+      const thermalFeedPulses = [];
+      for (let pulseIndex = 0; pulseIndex < 3; pulseIndex++) {
+        const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), thermalFeedPulseMaterial);
+        pulse.position.copy(thermalFeedCurve.getPoint(pulseIndex / 3));
+        group.add(pulse);
+        const pulseLight = new THREE.PointLight(0x42dfff, 1.35, 2.6);
+        pulse.add(pulseLight);
+        thermalFeedPulses.push({ mesh: pulse, phase: pulseIndex / 3 });
+      }
+      const feedStatusLamp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0x6dffc2, emissive: 0x16b978, emissiveIntensity: 2.1 })
+      );
+      feedStatusLamp.position.set(-0.45, 6.66, -10.43);
+      group.add(feedStatusLamp);
+      animatedEngineParts.push({
+        thermalPowerFeed: true,
+        thermalFeedCurve,
+        thermalFeedPulses,
+        thermalFeedCoreMaterial,
+        feedStatusLamp,
+        phase: 0.35
+      });
+
       // Overhead automated maintenance gantry with two articulated service arms.
       const maintenanceRail = new THREE.Group();
       maintenanceRail.position.set(0, 7.78, 7.25);
@@ -1100,6 +1178,16 @@ export function createShipInterior(scene) {
           const travel = (elapsed * 0.32 + part.phase) % 1;
           part.powerCablePulse.position.copy(part.curve.getPoint(travel));
           part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
+        }
+        if (part.thermalPowerFeed) {
+          part.thermalFeedPulses.forEach(({ mesh, phase }) => {
+            const travel = (elapsed * 0.22 + phase) % 1;
+            mesh.position.copy(part.thermalFeedCurve.getPoint(travel));
+            mesh.scale.setScalar(0.86 + Math.sin(elapsed * 5.2 + phase * 8) * 0.14);
+          });
+          const loadWave = 0.7 + (Math.sin(elapsed * 1.65 + part.phase) + 1) * 0.28;
+          part.thermalFeedCoreMaterial.emissiveIntensity = 1.0 + loadWave * 1.5;
+          part.feedStatusLamp.material.emissiveIntensity = 1.1 + loadWave * 1.8;
         }
         if (part.toolStatusLights) {
           part.toolStatusLights.forEach((light, index) => {
