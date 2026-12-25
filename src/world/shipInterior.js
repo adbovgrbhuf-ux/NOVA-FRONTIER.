@@ -1128,6 +1128,69 @@ export function createShipInterior(scene) {
           alignmentGates.push({ gate, scannerPivot, lens, beam, statusBar, scanLight, phase: (x + z) * 0.7 });
         }
       }
+      // Six synchronized wheel-test rollers provide a dedicated mechanical drivetrain inspection station.
+      const wheelTestRollers = [];
+      const testPlatform = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.28, 5.2), sharedHull);
+      testPlatform.position.set(0, 0.2, 1);
+      group.add(testPlatform);
+      const platformRails = [];
+      for (const side of [-1, 1]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 5.05), accent);
+        rail.position.set(side * 3.78, 0.43, 1);
+        group.add(rail);
+        platformRails.push(rail);
+      }
+      for (const wheelX of [-2.45, 0, 2.45]) {
+        for (const side of [-1, 1]) {
+          const roller = new THREE.Group();
+          roller.position.set(wheelX, 0.66, 1 + side * 1.58);
+          const drum = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.48, 0.48, 1.12, 28, 1, false),
+            new THREE.MeshStandardMaterial({ color: 0x344b5b, metalness: 0.88, roughness: 0.26 })
+          );
+          drum.rotation.z = Math.PI / 2;
+          roller.add(drum);
+          const leftRim = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.055, 10, 28), accent);
+          leftRim.rotation.y = Math.PI / 2;
+          leftRim.position.x = -0.53;
+          roller.add(leftRim);
+          const rightRim = leftRim.clone();
+          rightRim.position.x = 0.53;
+          roller.add(rightRim);
+          const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.42, 16), sharedTrim);
+          axle.rotation.z = Math.PI / 2;
+          roller.add(axle);
+          const sensor = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.16, 0.18),
+            new THREE.MeshStandardMaterial({ color: 0x65eaff, emissive: 0x169fc4, emissiveIntensity: 1.8 })
+          );
+          sensor.position.set(0, 0.52, 0);
+          roller.add(sensor);
+          const support = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.42, 0.42), sharedTrim);
+          support.position.y = -0.34;
+          roller.add(support);
+          group.add(roller);
+          wheelTestRollers.push({ roller, drum, sensor, phase: wheelX * 0.2 + side * 0.65 });
+        }
+      }
+      const testConsole = new THREE.Group();
+      testConsole.position.set(5.25, 0, -3.2);
+      const consoleBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.42, 0.9), sharedTrim);
+      consoleBase.position.y = 0.24;
+      testConsole.add(consoleBase);
+      const consoleScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.05, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0x102b3b, emissive: 0x087da8, emissiveIntensity: 1.45, metalness: 0.2, roughness: 0.24 })
+      );
+      consoleScreen.position.set(0, 1.08, 0.47);
+      testConsole.add(consoleScreen);
+      const consoleLamp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 14, 12),
+        new THREE.MeshStandardMaterial({ color: 0x64efb0, emissive: 0x1acb83, emissiveIntensity: 2 })
+      );
+      consoleLamp.position.set(0.42, 0.78, 0.5);
+      testConsole.add(consoleLamp);
+      group.add(testConsole);
       // Overhead service gantry with a slowly traversing maintenance trolley.
       const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 18), sharedTrim);
       gantryRail.position.set(0, 7.35, -1.5);
@@ -1188,7 +1251,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, inspectionArms, alignmentGates, bayRing, bayMarkers, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, inspectionArms, alignmentGates, wheelTestRollers, testConsole, consoleLamp, bayRing, bayMarkers, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -2471,6 +2534,14 @@ export function createShipInterior(scene) {
         if (part.hoistHook) {
           part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
           part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
+        }
+        if (part.wheelTestRollers) {
+          part.wheelTestRollers.forEach((roller, index) => {
+            roller.drum.rotation.x += delta * (1.1 + Math.sin(elapsed * 0.7 + roller.phase) * 0.18);
+            roller.sensor.material.emissiveIntensity = 1.1 + (Math.sin(elapsed * 3.4 + roller.phase + index * 0.2) + 1) * 1.05;
+          });
+          part.consoleLamp.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 2.6) + 1) * 1.1;
+          part.testConsole.rotation.y = Math.sin(elapsed * 0.22) * 0.025;
         }
         if (part.alignmentGates) {
           part.alignmentGates.forEach((gate, index) => {
