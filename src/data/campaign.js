@@ -24,7 +24,7 @@ export const CAMPAIGN = [
   ]},
   { chapter: 4, title: 'The Hidden Truth', missions: [
     { id: 7, title: 'The Old Laboratory', location: 'Vesper-9 · Research Facility', objective: 'Recover all three laboratory records and transmit the evidence to NOVA-01.', beats: ['Land on Vesper-9 and enter the abandoned research relay.', 'Inspect the evacuation, thermal analysis, and Elena field-note terminals.', 'Return the complete archive to NOVA-01.'] },
-    { id: 8, title: 'The Commander’s Choice', location: 'NOVA-01 · Command Bridge', objective: 'Review the complete Vesper archive and authorize the expedition to the ancient network core.', beats: ['Bring all three Vesper-9 research records aboard.', 'Enter the command bridge and review the crew assessment.', 'Use RUN BRIDGE DIAGNOSTICS to confirm Abdullah’s command decision.'] }
+    { id: 8, title: 'The Commander’s Choice', location: 'NOVA-01 · Command Bridge', objective: 'Review the complete Vesper archive and authorize the expedition to the ancient network core.', beats: ['Bring all three Vesper-9 research records aboard.', 'Enter the command bridge and review the crew assessment.', 'Use REVIEW VESPER ARCHIVE after all three records are recovered to authorize the next expedition.'] }
   ]},
   { chapter: 5, title: 'The Final Confrontation', missions: [
     { id: 9, title: 'Heart of the Network', location: 'Orison · Subsurface Ice Cave', objective: 'Solve the ancient console sequence and recover the network core.', beats: ['Travel to Orison and enter the subsurface ice cave.', 'Activate the console symbols in the sequence 2, 3, 1.', 'Recover the ancient network core and its research data.'] }
