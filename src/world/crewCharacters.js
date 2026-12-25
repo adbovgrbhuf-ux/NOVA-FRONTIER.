@@ -237,12 +237,25 @@ export function createCrewCharacters() {
         d.taskBeaconRing.visible = Boolean(activityState);
         d.workConsole.visible = Boolean(activityState);
         if (activityState) {
+          const taskProfiles = {
+            survey: { hue: 0.53, rate: 1.15, spread: 0.9 },
+            analyze: { hue: 0.76, rate: 1.85, spread: 1.35 },
+            secure: { hue: 0.02, rate: 0.72, spread: 0.55 },
+            inspect: { hue: 0.12, rate: 1.35, spread: 1.05 },
+            catalog: { hue: 0.39, rate: 1.55, spread: 1.2 },
+            logistics: { hue: 0.58, rate: 0.95, spread: 0.72 }
+          };
+          const profileKey = Object.keys(taskProfiles).find(key => activity.includes(key)) ?? 'survey';
+          const profile = taskProfiles[profileKey];
           const taskPulse = 0.85 + Math.sin(elapsed * 3.4 + d.gesturePhase) * 0.18;
+          const taskHue = profile.hue + Math.sin(elapsed * 0.7 + d.gesturePhase) * 0.012;
           d.consoleScreen.material.opacity = 0.48 + taskPulse * 0.2;
-          d.consoleScreen.material.color.setHSL(0.52 + Math.sin(elapsed * 0.7 + d.gesturePhase) * 0.025, 0.8, 0.58);
+          d.consoleScreen.material.color.setHSL(taskHue, 0.82, 0.58);
           d.consoleBars.forEach((bar, index) => {
-            const signal = 0.35 + (Math.sin(elapsed * (1.6 + index * 0.45) + d.gesturePhase + index) + 1) * 0.28;
+            const signal = 0.24 + (Math.sin(elapsed * (profile.rate + index * 0.31) + d.gesturePhase + index * profile.spread) + 1) * 0.34;
             bar.scale.y = signal;
+            bar.scale.x = 0.72 + signal * 0.5;
+            bar.material.color.setHSL(taskHue + index * 0.025, 0.88, 0.62);
             bar.material.opacity = 0.55 + signal * 0.35;
           });
           d.taskBeacon.material.emissiveIntensity = taskPulse;
