@@ -189,6 +189,69 @@ export function createShipInterior(scene) {
         group.add(gauge);
         animatedEngineParts.push({ needle, statusLamp, phase: spec.labelPhase });
       }
+
+      // Dual power-distribution racks with animated bus bars and circuit status.
+      for (const side of [-1, 1]) {
+        const rack = new THREE.Group();
+        rack.position.set(side * 9.1, 3.25, -1.5);
+        const backplate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 5.4, 4.4), sharedHull);
+        rack.add(backplate);
+        for (let row = 0; row < 5; row++) {
+          const module = new THREE.Mesh(
+            new THREE.BoxGeometry(0.58, 0.72, 0.66),
+            row % 2 ? sharedTrim : sharedHull
+          );
+          module.position.set(side * 0.28, -1.85 + row * 0.9, -1.35 + (row % 2) * 0.18);
+          rack.add(module);
+          const moduleLight = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, 0.28, 0.3),
+            new THREE.MeshStandardMaterial({
+              color: row % 2 ? 0x4ed9ff : 0x83d8b8,
+              emissive: row % 2 ? 0x087da8 : 0x168a65,
+              emissiveIntensity: 1.4,
+              metalness: 0.2,
+              roughness: 0.3
+            })
+          );
+          moduleLight.position.set(side * 0.59, module.position.y, module.position.z);
+          rack.add(moduleLight);
+          animatedEngineParts.push({ moduleLight, phase: row * 0.62 + side });
+        }
+        const busBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 4.7, 0.22),
+          new THREE.MeshStandardMaterial({ color: 0xffb45c, emissive: 0xc45b18, emissiveIntensity: 1.3, metalness: 0.55, roughness: 0.28 })
+        );
+        busBar.position.set(side * 0.68, 0, 1.35);
+        rack.add(busBar);
+        const powerPulse = new THREE.Mesh(
+          new THREE.SphereGeometry(0.17, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0xffd18a, emissive: 0xff8a24, emissiveIntensity: 2.6, metalness: 0.1, roughness: 0.2 })
+        );
+        rack.add(powerPulse);
+        group.add(rack);
+        animatedEngineParts.push({ powerPulse, side, phase: side * 0.4 });
+      }
+
+      // Insulated trunk cables route power from the reactor to each distribution rack.
+      for (const side of [-1, 1]) {
+        const cableCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 2.1, 1.0, 1.0),
+          new THREE.Vector3(side * 4.0, 1.45, -1.0),
+          new THREE.Vector3(side * 6.2, 2.2, -1.5),
+          new THREE.Vector3(side * 8.7, 2.8, -1.5)
+        ]);
+        const cable = new THREE.Mesh(
+          new THREE.TubeGeometry(cableCurve, 32, 0.16, 10, false),
+          sharedTrim
+        );
+        group.add(cable);
+        const pulse = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 14, 12),
+          new THREE.MeshStandardMaterial({ color: 0x54dfff, emissive: 0x159acb, emissiveIntensity: 2.5, metalness: 0.1, roughness: 0.2 })
+        );
+        group.add(pulse);
+        animatedEngineParts.push({ powerCablePulse: pulse, curve: cableCurve, phase: side < 0 ? 0 : 0.5 });
+      }
     } else if(id === 'hangar'){
       // Four compact docking pylons frame the rover service bay.
       const dockIndicators = [];
@@ -466,6 +529,18 @@ export function createShipInterior(scene) {
         }
         if (part.statusLamp) {
           part.statusLamp.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 3.4 + part.phase) + 1) * 1.15;
+        }
+        if (part.moduleLight) {
+          part.moduleLight.material.emissiveIntensity = 0.75 + (Math.sin(elapsed * 3.1 + part.phase) + 1) * 0.85;
+        }
+        if (part.powerPulse) {
+          const travel = (elapsed * 0.28 + part.phase) % 1;
+          part.powerPulse.position.set(part.side * (9.1 + 0.72), 1.05 + travel * 4.45, -1.5 + Math.sin(elapsed * 1.4 + part.phase) * 0.12);
+        }
+        if (part.powerCablePulse && part.curve) {
+          const travel = (elapsed * 0.32 + part.phase) % 1;
+          part.powerCablePulse.position.copy(part.curve.getPoint(travel));
+          part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
         }
         if (part.bead && part.curve) {
           const flow = (elapsed * 0.22 + part.phase) % 1;
