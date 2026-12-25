@@ -124,6 +124,19 @@ export function createSurveyRover(scene) {
     rover.add(headlamp, headlamp.target);
     headlamps.push(headlamp);
   }
+  const turnSignals = [];
+  const turnSignalMaterial = new THREE.MeshStandardMaterial({ color: 0xffa33b, emissive: 0x9a3d08, emissiveIntensity: 0.35, metalness: 0.35, roughness: 0.28 });
+  for (const x of [-1.52, 1.52]) {
+    for (const z of [2.67, -2.67]) {
+      const signal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.08), turnSignalMaterial);
+      signal.position.set(x, 1.55, z);
+      rover.add(signal);
+      turnSignals.push({ mesh: signal, side: Math.sign(x) });
+    }
+  }
+  let steeringInput = 0;
+  let signalElapsed = 0;
+
   const brakeLamps = [];
   for (const x of [-1.05, 1.05]) {
     const lens = new THREE.Mesh(
@@ -281,8 +294,9 @@ export function createSurveyRover(scene) {
       for (const wheel of wheels) wheel.rotation.x += amount;
     },
     setSteering(angle) {
+      steeringInput = THREE.MathUtils.clamp(angle, -0.6, 0.6);
       for (const anchor of wheelAnchors) {
-        if (anchor.z > 0) anchor.steeringPivot.rotation.y = angle;
+        if (anchor.z > 0) anchor.steeringPivot.rotation.y = steeringInput;
       }
     },
     triggerExtraction() {
@@ -331,6 +345,12 @@ export function createSurveyRover(scene) {
       const pulse = 0.65 + (Math.sin(elapsed * 3.2) + 1) * 0.45;
       sensorBeacon.intensity = active ? pulse * 1.5 : pulse * 0.45;
       sensorLensMaterial.emissiveIntensity = active ? 2.4 : 1.1;
+      signalElapsed += delta;
+      const blinking = Math.sin(signalElapsed * 8.5) > 0.05;
+      turnSignals.forEach(({ mesh, side }) => {
+        const selected = Math.abs(steeringInput) > 0.12 && Math.sign(steeringInput) === side;
+        mesh.material.emissiveIntensity = selected && blinking ? 3.2 : 0.25;
+      });
     },
     updateDust(delta, speed, terrainId) {
       dustMaterial.color.setHex(dustTones[terrainId] ?? dustTones['kepler-outpost']);
