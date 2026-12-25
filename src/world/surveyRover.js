@@ -106,11 +106,22 @@ export function createSurveyRover(scene) {
   body.add(lamp);
 
   const headlamps = [];
+  const headlampHousings = [];
+  const headlampLensMaterial = new THREE.MeshStandardMaterial({ color: 0x8bdfff, emissive: 0x246b85, emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.22 });
   for (const x of [-1.15, 1.15]) {
+    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.18, 12), dark);
+    housing.rotation.x = Math.PI / 2;
+    housing.position.set(x, 1.8, 2.5);
+    rover.add(housing);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), headlampLensMaterial);
+    lens.position.set(x, 1.8, 2.6);
+    rover.add(lens);
+    headlampHousings.push(lens);
     const headlamp = new THREE.SpotLight(0x9beeff, 0, 34, Math.PI / 5, 0.45, 1.4);
     headlamp.position.set(x, 1.8, 2.45);
     headlamp.target.position.set(x, 0.8, 15);
-    body.add(headlamp, headlamp.target);
+    // Keep lighting outside the procedural body so it remains active with the bundled NASA rover model.
+    rover.add(headlamp, headlamp.target);
     headlamps.push(headlamp);
   }
   const brakeLamps = [];
@@ -286,6 +297,7 @@ export function createSurveyRover(scene) {
     },
     setDriveEffects(active, braking) {
       headlamps.forEach(light => { light.intensity = active ? 3.4 : 0; });
+      headlampHousings.forEach(lens => { lens.material.emissiveIntensity = active ? 2.1 : 0.45; });
       brakeLamps.forEach(({ lens, light }) => {
         light.intensity = active && braking ? 2.4 : 0;
         lens.material.emissiveIntensity = active && braking ? 3.2 : 0.5;
