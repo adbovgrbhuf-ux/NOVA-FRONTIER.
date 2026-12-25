@@ -1450,6 +1450,86 @@ export function createShipInterior(scene) {
       group.add(lifeSupport);
       animatedQuarterParts.push({ lifeSupport, lifeScreen, screenGrid, gaugeNeedles, gaugeRims, ventSlats, lifeStatusLights, lifeConsoleLamp, phase: 2.75 });
 
+      // Compact crew medical bay with a diagnostic cradle and animated scan arch.
+      const medBay = new THREE.Group();
+      medBay.position.set(8.95, 0, -5.25);
+      const medBase = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.42, 2.45), sharedHull);
+      medBase.position.y = 0.22;
+      medBay.add(medBase);
+      const medCushion = new THREE.Mesh(
+        new THREE.BoxGeometry(2.72, 0.34, 1.78),
+        new THREE.MeshStandardMaterial({ color: 0x315463, metalness: 0.24, roughness: 0.68 })
+      );
+      medCushion.position.set(0, 0.61, 0.05);
+      medBay.add(medCushion);
+      const headRest = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.28, 0.72), sharedTrim);
+      headRest.position.set(0, 0.83, -0.72);
+      medBay.add(headRest);
+      const scanArch = new THREE.Group();
+      scanArch.position.set(0, 1.45, 0.06);
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.105, 12, 52, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0x537b89, metalness: 0.82, roughness: 0.24 })
+      );
+      arch.rotation.z = Math.PI;
+      scanArch.add(arch);
+      const scanBand = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.035, 8, 52, Math.PI),
+        new THREE.MeshStandardMaterial({ color: 0x69e5ff, emissive: 0x159cc5, emissiveIntensity: 1.65, metalness: 0.42 })
+      );
+      scanBand.rotation.z = Math.PI;
+      scanBand.position.z = 0.035;
+      scanArch.add(scanBand);
+      const scanEmitters = [];
+      for (let i = 0; i < 7; i++) {
+        const angle = Math.PI + (i / 6) * Math.PI;
+        const emitter = new THREE.Mesh(
+          new THREE.SphereGeometry(0.075, 10, 8),
+          new THREE.MeshStandardMaterial({ color: 0x9af5ff, emissive: 0x22bde5, emissiveIntensity: 1.8 })
+        );
+        emitter.position.set(Math.cos(angle) * 1.18, Math.sin(angle) * 1.18, 0.08);
+        scanArch.add(emitter);
+        scanEmitters.push(emitter);
+      }
+      medBay.add(scanArch);
+      const medConsole = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.05, 0.22), sharedTrim);
+      medConsole.position.set(1.65, 1.35, -0.28);
+      medBay.add(medConsole);
+      const medDisplayMat = new THREE.MeshStandardMaterial({
+        color: 0x092331, emissive: 0x087da8, emissiveIntensity: 1.1,
+        metalness: 0.18, roughness: 0.22
+      });
+      const medDisplay = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.66), medDisplayMat);
+      medDisplay.position.set(1.65, 1.42, -0.155);
+      medBay.add(medDisplay);
+      const pulseTrace = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.035, 0.025),
+        new THREE.MeshBasicMaterial({ color: 0x72f2cf })
+      );
+      pulseTrace.position.set(1.65, 1.42, -0.125);
+      medBay.add(pulseTrace);
+      const medDrawers = [];
+      for (let i = 0; i < 3; i++) {
+        const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.32, 0.42), sharedTrim);
+        drawer.position.set(-1.25 + i * 0.05, 0.72 + i * 0.38, -0.72);
+        medBay.add(drawer);
+        const drawerHandle = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.045, 0.055), accent);
+        drawerHandle.position.set(-1.25 + i * 0.05, 0.72 + i * 0.38, -0.48);
+        medBay.add(drawerHandle);
+        medDrawers.push(drawer);
+      }
+      const medLamp = new THREE.PointLight(0x52dfff, 1.6, 6.5);
+      medLamp.position.set(0, 2.55, 0.15);
+      medBay.add(medLamp);
+      const medStatus = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0x74f0ce, emissive: 0x20b98b, emissiveIntensity: 1.7 })
+      );
+      medStatus.position.set(1.65, 0.76, -0.1);
+      medBay.add(medStatus);
+      group.add(medBay);
+      animatedQuarterParts.push({ scanArch, scanBand, scanEmitters, medDisplay, pulseTrace, medDrawers, medLamp, medStatus, phase: 3.4 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1701,6 +1781,21 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.scanArch) {
+          part.scanArch.position.y = 1.43 + Math.sin(elapsed * 0.48 + part.phase) * 0.035;
+          part.scanBand.rotation.z = Math.PI + Math.sin(elapsed * 0.72 + part.phase) * 0.12;
+          part.scanEmitters.forEach((emitter, index) => {
+            emitter.material.emissiveIntensity = 0.7 + (Math.sin(elapsed * 2.6 + index * 0.52 + part.phase) + 1) * 0.9;
+          });
+          part.medDisplay.material.emissiveIntensity = 0.75 + (Math.sin(elapsed * 1.4 + part.phase) + 1) * 0.42;
+          part.pulseTrace.position.x = 1.65 + Math.sin(elapsed * 1.9 + part.phase) * 0.12;
+          part.pulseTrace.scale.x = 0.72 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 0.18;
+          part.medDrawers.forEach((drawer, index) => {
+            drawer.position.x = -1.25 + index * 0.05 + Math.sin(elapsed * 0.35 + index) * 0.008;
+          });
+          part.medLamp.intensity = 1.0 + (Math.sin(elapsed * 1.1 + part.phase) + 1) * 0.5;
+          part.medStatus.material.emissiveIntensity = 0.8 + (Math.sin(elapsed * 3.0 + part.phase) + 1) * 1.0;
+        }
         if (part.gaugeNeedles) {
           part.gaugeNeedles.forEach((needle, index) => {
             needle.rotation.z = Math.sin(elapsed * (0.42 + index * 0.09) + part.phase + index * 1.8) * 0.62;
