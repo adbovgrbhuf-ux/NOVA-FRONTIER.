@@ -46,6 +46,7 @@ const campaignPanel = document.querySelector('#campaign-panel');
 const crewTaskButton = document.querySelector('#crew-task-button');
 const tradeButton = document.querySelector('#trade-button');
 const systemsStatus = document.querySelector('#systems-status');
+const crewConditionReadout = document.querySelector('#crew-condition-readout');
 const bridgeButton = document.querySelector('#bridge-button');
 const bridgePanel = document.querySelector('#bridge-panel');
 const bridgeStatus = document.querySelector('#bridge-status');
@@ -70,6 +71,7 @@ let dialoguePurpose = 'opening';
 let saveState = loadSave();
 let shipState = createShipState(saveState.resources);
 let saveAccumulator = 0;
+let crewReadoutAccumulator = 0;
 let lowResourceAlerted = false;
 let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item, scanStatus: saveState.discoveredEntries.includes(item.id) ? 'scanned' : 'unknown' }));
 let gatePuzzle = createGatePuzzle([2, 0, 1]);
@@ -100,6 +102,14 @@ const crewAssignments = [
 const activeCrewIds = new Set(crewState.filter(member => member.assignedTask).map(member => member.id));
 const nextUnassignedIndex = crewAssignments.findIndex(item => !activeCrewIds.has(item.crewId));
 crewAssignmentIndex = nextUnassignedIndex >= 0 ? nextUnassignedIndex : 0;
+function updateCrewConditionReadout() {
+  if (!crewConditionReadout) return;
+  const average = Math.round(crewState.reduce((sum, member) => sum + member.fatigue, 0) / Math.max(1, crewState.length));
+  const mostFatigued = [...crewState].sort((a, b) => b.fatigue - a.fatigue)[0];
+  const level = mostFatigued?.fatigue >= 75 ? 'REST REQUIRED' : mostFatigued?.fatigue >= 45 ? 'RECOVERY ADVISED' : 'CREW NOMINAL';
+  crewConditionReadout.textContent = `CREW CONDITION · AVG ${average}% · ${mostFatigued?.name?.toUpperCase() ?? 'CREW'} ${Math.round(mostFatigued?.fatigue ?? 0)}% · ${level}`;
+}
+
 let inventory = saveState.inventory ?? createInventory();
 let navigation = createNavigationState(saveState.navigation);
 currentWeather = getEnvironment(navigation.currentPlanet);
@@ -1289,6 +1299,11 @@ function animate() {
   }
   if (started && dialogueBox.hidden) {
     crewState = updateCrewCondition(crewState, dt, false);
+    crewReadoutAccumulator += dt;
+    if (crewReadoutAccumulator >= 3) {
+      crewReadoutAccumulator = 0;
+      updateCrewConditionReadout();
+    }
     const roomPowerLoad = activeShipRoom === 'quarters' ? 0.05 : activeShipRoom === 'engine' ? 0.18 : 0.12;
     shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge || roverDriving, powerLoad: roverDriving ? 0.2 : roomPowerLoad });
     if (oxygenReadout) oxygenReadout.textContent = `${Math.round(shipState.oxygen)}%`;
