@@ -867,6 +867,7 @@ function enterGateSymbol(symbolIndex) {
   if (inOrisonCave) {
     if (camera.position.distanceTo(orisonCave.getPuzzlePosition()) > 8) return;
     cavePuzzle = pressGateSymbol(cavePuzzle, symbolIndex);
+    orisonCave.setPuzzleProgress(cavePuzzle.input.length, cavePuzzle.solved);
     if (cavePuzzle.solved) {
       const firstCoreRecovery = !saveState.discoveredEntries.includes('orison-ancient-core');
       if (firstCoreRecovery) {
@@ -882,6 +883,7 @@ function enterGateSymbol(symbolIndex) {
         finishMission(9, 'MISSION 09 COMPLETE · The ancient network core has been recovered.');
       }
     } else if (cavePuzzle.input.length === 0 && cavePuzzle.attempts > 0) {
+      orisonCave.setPuzzleProgress(0, false);
       showToast('CONSOLE ACCESS DENIED. Try symbols 2, 3, 1.');
     } else {
       showToast(`CAVE SYMBOL ${symbolIndex + 1} ACCEPTED · ${cavePuzzle.input.length}/3`);
