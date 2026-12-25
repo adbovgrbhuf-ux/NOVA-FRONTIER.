@@ -344,6 +344,52 @@ export function createSurveyRover(scene) {
     }
   }
 
+  // Rocker-bogie inspired suspension: visible links and dampers for all six wheels.
+  const suspensionLinks = [];
+  const suspensionMetal = new THREE.MeshStandardMaterial({
+    color: 0x607987, metalness: 0.86, roughness: 0.28
+  });
+  const damperMetal = new THREE.MeshStandardMaterial({
+    color: 0xb8c9cf, metalness: 0.92, roughness: 0.2
+  });
+  const jointMetal = new THREE.MeshStandardMaterial({
+    color: 0x263b46, metalness: 0.78, roughness: 0.32
+  });
+  function makeSuspensionLink(start, end, radius, material) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 10), material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    rover.add(mesh);
+    const a = new THREE.Vector3(...start);
+    const b = new THREE.Vector3(...end);
+    suspensionLinks.push({ mesh, start: a, end: b });
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.65, 10, 8), jointMetal);
+    joint.position.copy(a);
+    rover.add(joint);
+    const endJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.65, 10, 8), jointMetal);
+    endJoint.position.copy(b);
+    rover.add(endJoint);
+    return mesh;
+  }
+  wheelAnchors.forEach(({ x, z }) => {
+    const wheelPoint = [x, 0.78, z];
+    const chassisPoint = [x * 0.72, 1.22, z * 0.72];
+    const rockerPoint = [x * 0.9, 0.98, z * 0.86];
+    makeSuspensionLink(chassisPoint, rockerPoint, 0.105, suspensionMetal);
+    makeSuspensionLink(rockerPoint, wheelPoint, 0.085, suspensionMetal);
+    makeSuspensionLink([x * 0.58, 1.52, z * 0.66], wheelPoint, 0.052, damperMetal);
+  });
+
+  function updateSuspensionLink(link, wheelOffset = 0) {
+    const start = link.start;
+    const end = link.end;
+    const adjustedEnd = new THREE.Vector3(end.x, end.y + wheelOffset, end.z);
+    const direction = adjustedEnd.clone().sub(start);
+    link.mesh.position.copy(start).add(adjustedEnd).multiplyScalar(0.5);
+    link.mesh.scale.y = direction.length();
+    link.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  }
+
   // Lightweight terrain dust trail: pooled particles, no per-frame allocations.
   const dustCount = 36;
   const dustPositions = new Float32Array(dustCount * 3);
@@ -533,7 +579,10 @@ export function createSurveyRover(scene) {
       }
 
       wheelAnchors.forEach(({ wheel }, index) => {
-        wheel.position.y = .78 + (samples[index] - average) * 0.8;
+        const wheelOffset = (samples[index] - average) * 0.8;
+        wheel.position.y = .78 + wheelOffset;
+        const linksForWheel = suspensionLinks.slice(index * 3, index * 3 + 3);
+        linksForWheel.forEach(link => updateSuspensionLink(link, wheelOffset));
       });
     }
   };
