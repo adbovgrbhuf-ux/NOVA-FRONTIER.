@@ -1464,6 +1464,8 @@ function animate() {
     const braking = roverDriving && (keys.Space || keys.KeyX);
     let speed;
     let response;
+    let roverSlopeGradientX = 0;
+    let roverSlopeGradientZ = 0;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
       const surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
@@ -1472,16 +1474,16 @@ function animate() {
       const roverSampleX = camera.position.x;
       const roverSampleZ = camera.position.z - 3.4;
       const slopeSampleDistance = 2.5;
-      const slopeGradientX = (
+      roverSlopeGradientX = (
         planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX + slopeSampleDistance, roverSampleZ)
         - planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX - slopeSampleDistance, roverSampleZ)
       ) / (slopeSampleDistance * 2);
-      const slopeGradientZ = (
+      roverSlopeGradientZ = (
         planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX, roverSampleZ + slopeSampleDistance)
         - planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX, roverSampleZ - slopeSampleDistance)
       ) / (slopeSampleDistance * 2);
-      const forwardGrade = slopeGradientX * -Math.sin(yaw) + slopeGradientZ * -Math.cos(yaw);
-      const slopeGrip = THREE.MathUtils.clamp(1 - Math.hypot(slopeGradientX, slopeGradientZ) * 1.4, 0.62, 1);
+      const forwardGrade = roverSlopeGradientX * -Math.sin(yaw) + roverSlopeGradientZ * -Math.cos(yaw);
+      const slopeGrip = THREE.MathUtils.clamp(1 - Math.hypot(roverSlopeGradientX, roverSlopeGradientZ) * 1.4, 0.62, 1);
       const uphillSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, forwardGrade) * 0.65 + Math.max(0, -forwardGrade) * 0.12, 0.72, 1.08);
       const baseSpeed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11;
       speed = baseSpeed * surfaceProfile.speed * uphillSpeedFactor;
@@ -1502,6 +1504,21 @@ function animate() {
     direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     camera.rotation.y = yaw;
     velocity.lerp(direction.multiplyScalar(speed), response);
+    if (roverDriving && !braking) {
+      // Gravity pulls the rover downhill even when the throttle is released.
+      // Apply the horizontal component of the local terrain gradient before grip damping.
+      const slopeMagnitude = Math.hypot(roverSlopeGradientX, roverSlopeGradientZ);
+      const gravityScale = 9.81 / Math.sqrt(1 + slopeMagnitude * slopeMagnitude);
+      velocity.x -= roverSlopeGradientX * gravityScale * dt;
+      velocity.z -= roverSlopeGradientZ * gravityScale * dt;
+      const coastingSpeedLimit = Math.max(speed, 5) * 1.18;
+      const coastingSpeed = Math.hypot(velocity.x, velocity.z);
+      if (coastingSpeed > coastingSpeedLimit) {
+        const speedScale = coastingSpeedLimit / coastingSpeed;
+        velocity.x *= speedScale;
+        velocity.z *= speedScale;
+      }
+    }
     if (roverDriving) {
       // Resolve rover velocity into forward and sideways components.
       // Use the same biome profile that drives speed, steering and rolling resistance.
