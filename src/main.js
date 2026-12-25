@@ -1054,7 +1054,7 @@ function animate() {
         roverBrakeIndicator.textContent = brakingNow ? 'BRAKE ACTIVE' : boostingNow ? 'BOOST ACTIVE' : 'BRAKE OFF';
         roverBrakeIndicator.classList.toggle('is-active', brakingNow);
       }
-      surveyRover.setDriveEffects(true, brakingNow);
+      surveyRover.setDriveEffects(true, brakingNow, forwardInput < 0);
       camera.position.y = surveyRover.group.position.y + 5.2;
       camera.position.x -= Math.sin(yaw) * 3.2;
       camera.position.z += Math.cos(yaw) * 3.2;
