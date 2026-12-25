@@ -1299,7 +1299,8 @@ function animate() {
     let response;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
-      speed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : boost ? 18 : 11;
+      const thermalLimited = roverMotorTemperature >= 95;
+      speed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : thermalLimited ? (boost ? 10 : 8) : boost ? 18 : 11;
       const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1);
       const steeringDirection = forwardInput < 0 ? -1 : 1;
       if (!braking && lateralInput !== 0) {
@@ -1389,6 +1390,11 @@ function animate() {
         showToast('ROVER POWER EMPTY: Return to the NOVA-01 hangar to recharge.');
       }
       if (roverTemperatureReadout) roverTemperatureReadout.textContent = Math.round(roverMotorTemperature);
+      if (roverTemperatureReadout) roverTemperatureReadout.dataset.state = roverMotorTemperature >= 95 ? 'warning' : roverMotorTemperature >= 75 ? 'hot' : 'normal';
+      if (roverSolarStatus && roverMotorTemperature >= 95) {
+        roverSolarStatus.textContent = 'THERMAL PROTECTION · REDUCE THROTTLE';
+        roverSolarStatus.dataset.state = 'warning';
+      }
       if (roverLightStatus) roverLightStatus.textContent = 'HEADLAMPS ACTIVE';
       if (roverBrakeIndicator) {
         roverBrakeIndicator.textContent = brakingNow ? 'BRAKE ACTIVE' : boostingNow ? 'BOOST ACTIVE' : 'BRAKE OFF';
