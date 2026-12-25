@@ -1300,16 +1300,19 @@ function animate() {
     let response;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
-      speed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11;
-      const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1);
+      const surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
+      const baseSpeed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11;
+      speed = baseSpeed * surfaceProfile.speed;
+      const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1) * surfaceProfile.steering;
       const steeringDirection = forwardInput < 0 ? -1 : 1;
       if (!braking && lateralInput !== 0) {
         yaw += lateralInput * 1.15 * steeringScale * steeringDirection * dt;
       }
       if (braking) direction.set(0, 0, 0);
       else direction.set(0, 0, -forwardInput);
-      response = braking ? 1 - Math.exp(-15 * dt) : 1 - Math.exp(-(forwardInput !== 0 ? 4.2 : 2.6) * dt);
-      surveyRover.setSteering(lateralInput * 0.42);
+      const coastResponse = forwardInput !== 0 ? 4.2 : 2.6 / surfaceProfile.rollingResistance;
+      response = braking ? 1 - Math.exp(-15 * dt) : 1 - Math.exp(-coastResponse * dt);
+      surveyRover.setSteering(lateralInput * 0.42 * surfaceProfile.steering);
     } else {
       speed = keys.ShiftLeft ? 15 : 8;
       response = 1 - Math.exp(-10 * dt);
