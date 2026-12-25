@@ -1354,6 +1354,102 @@ export function createShipInterior(scene) {
       group.add(hydroponics);
       animatedQuarterParts.push({ hydroponics, growLights, leaves, nutrientPipes, reservoirGauge, growLamp, phase: 0.85 });
 
+      // Environmental life-support console: atmosphere, humidity and water-loop telemetry.
+      const lifeSupport = new THREE.Group();
+      lifeSupport.position.set(11.18, 3.35, 1.25);
+      lifeSupport.rotation.y = -Math.PI / 2;
+      const lifePanel = new THREE.Mesh(new THREE.BoxGeometry(3.75, 2.65, 0.34), sharedTrim);
+      lifeSupport.add(lifePanel);
+      const lifeInset = new THREE.Mesh(
+        new THREE.BoxGeometry(3.48, 2.38, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x102431, metalness: 0.58, roughness: 0.3 })
+      );
+      lifeInset.position.z = 0.2;
+      lifeSupport.add(lifeInset);
+      const lifeScreenMat = new THREE.MeshStandardMaterial({
+        color: 0x082331, emissive: 0x087da8, emissiveIntensity: 0.95,
+        metalness: 0.18, roughness: 0.22
+      });
+      const lifeScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.76), lifeScreenMat);
+      lifeScreen.position.set(0, 0.68, 0.27);
+      lifeSupport.add(lifeScreen);
+      const screenGrid = [];
+      for (let i = 0; i < 5; i++) {
+        const trace = new THREE.Mesh(
+          new THREE.BoxGeometry(1.22, 0.025, 0.018),
+          new THREE.MeshBasicMaterial({ color: i % 2 ? 0x42c9df : 0x70efca })
+        );
+        trace.position.set(0, 0.91 - i * 0.13, 0.29);
+        lifeSupport.add(trace);
+        screenGrid.push(trace);
+      }
+      const gaugeNeedles = [];
+      const gaugeRims = [];
+      for (let i = 0; i < 3; i++) {
+        const x = -1.22 + i * 1.22;
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.36, 0.055, 8, 36),
+          new THREE.MeshStandardMaterial({ color: 0x83d8b8, emissive: 0x168a65, emissiveIntensity: 0.8, metalness: 0.65 })
+        );
+        rim.position.set(x, -0.62, 0.28);
+        lifeSupport.add(rim);
+        gaugeRims.push(rim);
+        const dialFace = new THREE.Mesh(
+          new THREE.CircleGeometry(0.29, 28),
+          new THREE.MeshStandardMaterial({ color: 0x142e3a, emissive: 0x06151e, emissiveIntensity: 0.4 })
+        );
+        dialFace.position.set(x, -0.62, 0.275);
+        lifeSupport.add(dialFace);
+        for (let tick = 0; tick < 7; tick++) {
+          const angle = -Math.PI * 0.78 + tick * Math.PI * 0.26;
+          const mark = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.09, 0.025), accent);
+          mark.position.set(x + Math.cos(angle) * 0.235, -0.62 + Math.sin(angle) * 0.235, 0.31);
+          mark.rotation.z = angle - Math.PI / 2;
+          lifeSupport.add(mark);
+        }
+        const needle = new THREE.Mesh(
+          new THREE.BoxGeometry(0.035, 0.25, 0.035),
+          new THREE.MeshStandardMaterial({ color: 0xffc77b, emissive: 0x8d4b16, emissiveIntensity: 0.75 })
+        );
+        needle.position.set(x, -0.56, 0.34);
+        needle.rotation.z = -0.55 + i * 0.38;
+        lifeSupport.add(needle);
+        gaugeNeedles.push(needle);
+      }
+      const ventHousing = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.38, 0.22), sharedHull);
+      ventHousing.position.set(0, -1.48, 0.19);
+      lifeSupport.add(ventHousing);
+      const ventSlats = [];
+      for (let i = 0; i < 9; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.29, 0.09), sharedTrim);
+        slat.position.set(-1.16 + i * 0.29, -1.48, 0.34);
+        slat.rotation.z = -0.22;
+        lifeSupport.add(slat);
+        ventSlats.push(slat);
+      }
+      const lifeStatusLights = [];
+      for (let i = 0; i < 3; i++) {
+        const status = new THREE.Mesh(
+          new THREE.SphereGeometry(0.07, 10, 8),
+          new THREE.MeshStandardMaterial({ color: [0x6ce5c0, 0x58d5ff, 0xffc36c][i], emissive: [0x168a65, 0x087da8, 0x8d5a18][i], emissiveIntensity: 1.3 })
+        );
+        status.position.set(1.42, 0.88 - i * 0.28, 0.3);
+        lifeSupport.add(status);
+        lifeStatusLights.push(status);
+      }
+      const lifePipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 2.4, 12),
+        new THREE.MeshStandardMaterial({ color: 0x4b9da6, emissive: 0x12545e, emissiveIntensity: 0.6, metalness: 0.72 })
+      );
+      lifePipe.position.set(-1.95, 0.05, -0.02);
+      lifePipe.rotation.z = Math.PI / 2;
+      lifeSupport.add(lifePipe);
+      const lifeConsoleLamp = new THREE.PointLight(0x53d8d0, 1.35, 5.8);
+      lifeConsoleLamp.position.set(0, 0.3, 0.8);
+      lifeSupport.add(lifeConsoleLamp);
+      group.add(lifeSupport);
+      animatedQuarterParts.push({ lifeSupport, lifeScreen, screenGrid, gaugeNeedles, gaugeRims, ventSlats, lifeStatusLights, lifeConsoleLamp, phase: 2.75 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1605,6 +1701,26 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.gaugeNeedles) {
+          part.gaugeNeedles.forEach((needle, index) => {
+            needle.rotation.z = Math.sin(elapsed * (0.42 + index * 0.09) + part.phase + index * 1.8) * 0.62;
+          });
+          part.gaugeRims.forEach((rim, index) => {
+            rim.material.emissiveIntensity = 0.55 + (Math.sin(elapsed * 1.6 + part.phase + index) + 1) * 0.42;
+          });
+          part.screenGrid.forEach((trace, index) => {
+            trace.position.x = Math.sin(elapsed * 0.7 + index * 0.8) * 0.1;
+            trace.material.opacity = 0.55 + (Math.sin(elapsed * 2.1 + index + part.phase) + 1) * 0.2;
+          });
+          part.ventSlats.forEach((slat, index) => {
+            slat.rotation.z = -0.22 + Math.sin(elapsed * 0.55 + index * 0.16) * 0.035;
+          });
+          part.lifeStatusLights.forEach((light, index) => {
+            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * (2.0 + index * 0.32) + part.phase) + 1) * 0.85;
+          });
+          part.lifeScreen.material.emissiveIntensity = 0.72 + (Math.sin(elapsed * 1.25 + part.phase) + 1) * 0.28;
+          part.lifeConsoleLamp.intensity = 0.95 + (Math.sin(elapsed * 0.95 + part.phase) + 1) * 0.42;
+        }
         if (part.leaves) {
           part.leaves.forEach(({ mesh, phase }) => {
             mesh.rotation.z += Math.sin(elapsed * 0.72 + phase) * 0.0009;
