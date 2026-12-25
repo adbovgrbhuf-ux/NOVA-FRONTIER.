@@ -428,8 +428,25 @@ export function createPlanetWorlds(scene) {
         const plume = new THREE.Points(plumeGeometry, plumeMaterial);
         plume.frustumCulled = false;
         group.add(plume);
+        const plumeHazeMaterial = new THREE.MeshBasicMaterial({
+          color: 0xff8a45, transparent: true, opacity: 0.13,
+          side: THREE.DoubleSide, depthWrite: false
+        });
+        const plumeHaze = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.075, 8, 36), plumeHazeMaterial);
+        plumeHaze.rotation.x = Math.PI / 2;
+        plumeHaze.position.set(vent.position.x, 2.25, vent.position.z);
+        group.add(plumeHaze);
+        const upperHazeMaterial = new THREE.MeshBasicMaterial({
+          color: 0xffb06a, transparent: true, opacity: 0.08,
+          side: THREE.DoubleSide, depthWrite: false
+        });
+        const upperHaze = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.045, 8, 36), upperHazeMaterial);
+        upperHaze.rotation.x = Math.PI / 2;
+        upperHaze.position.set(vent.position.x, 3.15, vent.position.z);
+        group.add(upperHaze);
         environmentEffects.push({
-          kind:'thermal-vent',light,lavaMaterial,plume,plumeGeometry,plumePositions,plumeSeeds,
+          kind:'thermal-vent',light,lavaMaterial,plume,plumeMaterial,plumeGeometry,plumePositions,plumeSeeds,
+          plumeHaze,plumeHazeMaterial,upperHaze,upperHazeMaterial,
           plumeCount,originX:vent.position.x,originZ:vent.position.z,phase:i*1.37,baseIntensity:1.4
         });
       }
@@ -538,7 +555,15 @@ export function createPlanetWorlds(scene) {
               effect.plumePositions[offset + 2] = effect.originZ + Math.sin(seed * 19) * (0.3 + age * 1.5) + Math.cos(elapsed * 1.1 + seed * 9) * age * 0.8;
             }
             effect.plumeGeometry.attributes.position.needsUpdate = true;
-            effect.plume.material.opacity = 0.38 + flicker * 0.42;
+            effect.plumeMaterial.opacity = 0.38 + flicker * 0.42;
+            const hazePulse = 0.5 + 0.5 * Math.sin(elapsed * 1.9 + effect.phase);
+            const hazeScale = 0.78 + hazePulse * 0.52;
+            effect.plumeHaze.scale.set(hazeScale, hazeScale, hazeScale);
+            effect.plumeHaze.rotation.z += delta * 0.18;
+            effect.plumeHazeMaterial.opacity = 0.055 + hazePulse * 0.11;
+            effect.upperHaze.scale.set(0.72 + hazePulse * 0.72, 0.72 + hazePulse * 0.72, 0.72 + hazePulse * 0.72);
+            effect.upperHaze.rotation.z -= delta * 0.14;
+            effect.upperHazeMaterial.opacity = 0.025 + hazePulse * 0.075;
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
