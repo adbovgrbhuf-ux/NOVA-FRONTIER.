@@ -76,9 +76,19 @@ let crewOperationUiAccumulator = 0;
 let crewOperationProgress = { ...(saveState.crewOperationProgress ?? {}) };
 let crewExperience = { ...(saveState.crewExperience ?? {}) };
 const crewLevel = crewId => Math.min(5, Math.floor(Math.max(0, Number(crewExperience[crewId] ?? 0)) / 3));
+const crewSpecializations = {
+  adrian: 'survey-landing-zone',
+  elena: 'analyze-planetary-readings',
+  sarah: 'secure-expedition-perimeter',
+  marcus: 'inspect-ship-power-grid',
+  kareem: 'catalog-ancient-artifacts',
+  hassan: 'coordinate-resource-logistics'
+};
 const getCrewOperationDuration = (taskId, crewId) => {
   const base = crewOperationDurations[taskId] ?? 150;
-  return Math.max(60, base * (1 - crewLevel(crewId) * 0.05));
+  const levelFactor = 1 - crewLevel(crewId) * 0.05;
+  const specialistFactor = crewSpecializations[crewId] === taskId ? 0.85 : 1;
+  return Math.max(60, base * levelFactor * specialistFactor);
 };
 const crewOperationDurations = {
   'survey-landing-zone': 120,
