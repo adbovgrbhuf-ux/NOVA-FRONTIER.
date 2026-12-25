@@ -1590,6 +1590,9 @@ function animate() {
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
+      // Keep exterior vehicle lighting synchronized with live driving inputs.
+      // Brake lamps illuminate while braking; reverse lamps activate in reverse gear.
+      surveyRover.setDriveEffects(true, brakingNow, forwardInput < 0 && !brakingNow);
       const roverDrain = boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009;
       const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed, roverUpgradeLevel);
       const netBatteryRate = solarCharge - roverDrain;
