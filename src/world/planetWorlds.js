@@ -442,11 +442,12 @@ export function createPlanetWorlds(scene) {
     setActive(id){ for(const [key,group] of Object.entries(worlds)) group.visible=key===id; },
     get(id){ return worlds[id] ?? null; },
     getSurfaceHeight(id, x, z) {
-      const roughness = { 'vesper-9': 0.2, nacre: 0.045, orison: 0.15 }[id] ?? 0;
-      if (roughness === 0) return 0;
+      const roughness = { 'kepler-outpost': 0.07, 'vesper-9': 0.2, nacre: 0.045, orison: 0.15 }[id];
+      if (roughness === undefined) return 0;
       const broad = Math.sin(x * 0.075 + z * 0.035) * Math.cos(z * 0.06);
       const fine = Math.sin(x * 0.21 - z * 0.16) * 0.32;
-      return (broad + fine) * roughness - 0.12;
+      const terrainOffset = id === 'kepler-outpost' ? 0 : -0.12;
+      return (broad + fine) * roughness + terrainOffset;
     },
     getCollisionCircles(id){ return worlds[id]?.userData.collisionCircles ?? []; },
     setDiscoveredEntries(entries = []) {
