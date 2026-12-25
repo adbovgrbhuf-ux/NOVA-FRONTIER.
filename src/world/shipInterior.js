@@ -1611,6 +1611,89 @@ export function createShipInterior(scene) {
       group.add(cycle);
       animatedQuarterParts.push({ flywheel, crank, pedals, cycleScreen, cyclePulse, cycleLamp, phase: 4.15 });
 
+      // Emergency response cabinet with sealed kits, pressure gauges and animated readiness beacons.
+      const emergencyCabinet = new THREE.Group();
+      emergencyCabinet.position.set(0, 0, 8.65);
+      const cabinetShell = new THREE.MeshStandardMaterial({ color: 0x3a4b55, metalness: 0.78, roughness: 0.3 });
+      const cabinetDark = new THREE.MeshStandardMaterial({ color: 0x14232c, metalness: 0.42, roughness: 0.5 });
+      const cabinetRed = new THREE.MeshStandardMaterial({ color: 0x9d3d3b, emissive: 0x4b1111, emissiveIntensity: 0.55, metalness: 0.35 });
+      const cabinetFrame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.45, 0.48), cabinetShell);
+      cabinetFrame.position.set(0, 2.15, 0);
+      emergencyCabinet.add(cabinetFrame);
+      const cabinetInset = new THREE.Mesh(new THREE.BoxGeometry(4.08, 3.12, 0.12), cabinetDark);
+      cabinetInset.position.set(0, 2.15, 0.3);
+      emergencyCabinet.add(cabinetInset);
+      const cabinetDoors = [];
+      for (let side of [-1, 1]) {
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.92, 2.82, 0.13), cabinetRed);
+        door.position.set(side * 0.98, 2.15, 0.39);
+        emergencyCabinet.add(door);
+        const window = new THREE.Mesh(
+          new THREE.BoxGeometry(1.45, 1.15, 0.045),
+          new THREE.MeshStandardMaterial({ color: 0x193c48, emissive: 0x0c5c72, emissiveIntensity: 0.55, transparent: true, opacity: 0.82 })
+        );
+        window.position.set(side * 0.98, 2.35, 0.48);
+        emergencyCabinet.add(window);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.56, 0.12), cabinetShell);
+        handle.position.set(side * 0.18, 2.12, 0.52);
+        emergencyCabinet.add(handle);
+        cabinetDoors.push({ door, window });
+      }
+      const kitColors = [0xe6e9df, 0x77c9d5, 0xe5b65c, 0x9eb4c4];
+      const sealedKits = [];
+      for (let i = 0; i < 4; i++) {
+        const kit = new THREE.Mesh(
+          new THREE.BoxGeometry(0.52, 0.68, 0.22),
+          new THREE.MeshStandardMaterial({ color: kitColors[i], metalness: 0.22, roughness: 0.62 })
+        );
+        kit.position.set(-0.78 + i * 0.52, 2.25 + (i % 2) * 0.1, 0.55);
+        emergencyCabinet.add(kit);
+        const kitBand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.09, 0.24), cabinetRed);
+        kitBand.position.set(kit.position.x, kit.position.y, 0.57);
+        emergencyCabinet.add(kitBand);
+        sealedKits.push(kit);
+      }
+      const cabinetGaugeRims = [];
+      const cabinetNeedles = [];
+      for (let i = 0; i < 2; i++) {
+        const x = -1.08 + i * 2.16;
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.28, 0.045, 8, 32),
+          new THREE.MeshStandardMaterial({ color: 0x8de8ef, emissive: 0x167f91, emissiveIntensity: 0.9 })
+        );
+        rim.position.set(x, 0.78, 0.38);
+        emergencyCabinet.add(rim);
+        cabinetGaugeRims.push(rim);
+        const needle = new THREE.Mesh(
+          new THREE.BoxGeometry(0.035, 0.2, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0xffd28c, emissive: 0x8b511a, emissiveIntensity: 0.75 })
+        );
+        needle.position.set(x, 0.81, 0.44);
+        emergencyCabinet.add(needle);
+        cabinetNeedles.push(needle);
+      }
+      const readinessLights = [];
+      for (let i = 0; i < 3; i++) {
+        const light = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 12, 10),
+          new THREE.MeshStandardMaterial({ color: [0x6ce5c0, 0x68dfff, 0xffc36c][i], emissive: [0x168a65, 0x087da8, 0x8d5a18][i], emissiveIntensity: 1.4 })
+        );
+        light.position.set(-0.34 + i * 0.34, 0.32, 0.42);
+        emergencyCabinet.add(light);
+        readinessLights.push(light);
+      }
+      const cabinetLabel = new THREE.Mesh(
+        new THREE.BoxGeometry(1.65, 0.24, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x1a303b, emissive: 0x15556a, emissiveIntensity: 0.75 })
+      );
+      cabinetLabel.position.set(0, 3.65, 0.29);
+      emergencyCabinet.add(cabinetLabel);
+      const cabinetLamp = new THREE.PointLight(0x56dce8, 1.0, 5.2);
+      cabinetLamp.position.set(0, 3.35, 0.85);
+      emergencyCabinet.add(cabinetLamp);
+      group.add(emergencyCabinet);
+      animatedQuarterParts.push({ cabinetDoors, cabinetGaugeRims, cabinetNeedles, readinessLights, sealedKits, cabinetLabel, cabinetLamp, phase: 5.2 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1862,6 +1945,22 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.cabinetDoors) {
+          part.cabinetGaugeRims.forEach((rim, index) => {
+            rim.material.emissiveIntensity = 0.55 + (Math.sin(elapsed * 1.7 + index + part.phase) + 1) * 0.45;
+          });
+          part.cabinetNeedles.forEach((needle, index) => {
+            needle.rotation.z = Math.sin(elapsed * (0.38 + index * 0.08) + part.phase) * 0.58;
+          });
+          part.readinessLights.forEach((light, index) => {
+            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * (2.1 + index * 0.3) + part.phase) + 1) * 0.9;
+          });
+          part.sealedKits.forEach((kit, index) => {
+            kit.rotation.y = Math.sin(elapsed * 0.3 + index + part.phase) * 0.018;
+          });
+          part.cabinetLabel.material.emissiveIntensity = 0.6 + (Math.sin(elapsed * 1.1 + part.phase) + 1) * 0.3;
+          part.cabinetLamp.intensity = 0.7 + (Math.sin(elapsed * 0.85 + part.phase) + 1) * 0.42;
+        }
         if (part.flywheel) {
           part.flywheel.rotation.z = elapsed * 1.15 + part.phase;
           part.crank.rotation.z = elapsed * 2.2 + part.phase;
