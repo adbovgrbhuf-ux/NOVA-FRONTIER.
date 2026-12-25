@@ -1467,9 +1467,25 @@ function animate() {
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
       const surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
+      // Estimate the local ground gradient from the active planet heightfield.
+      // This gives the rover distinct uphill/downhill handling on every terrain.
+      const roverSampleX = camera.position.x;
+      const roverSampleZ = camera.position.z - 3.4;
+      const slopeSampleDistance = 2.5;
+      const slopeGradientX = (
+        planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX + slopeSampleDistance, roverSampleZ)
+        - planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX - slopeSampleDistance, roverSampleZ)
+      ) / (slopeSampleDistance * 2);
+      const slopeGradientZ = (
+        planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX, roverSampleZ + slopeSampleDistance)
+        - planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX, roverSampleZ - slopeSampleDistance)
+      ) / (slopeSampleDistance * 2);
+      const forwardGrade = slopeGradientX * -Math.sin(yaw) + slopeGradientZ * -Math.cos(yaw);
+      const slopeGrip = THREE.MathUtils.clamp(1 - Math.hypot(slopeGradientX, slopeGradientZ) * 1.4, 0.62, 1);
+      const uphillSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, forwardGrade) * 0.65 + Math.max(0, -forwardGrade) * 0.12, 0.72, 1.08);
       const baseSpeed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11;
-      speed = baseSpeed * surfaceProfile.speed;
-      const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1) * surfaceProfile.steering;
+      speed = baseSpeed * surfaceProfile.speed * uphillSpeedFactor;
+      const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1) * surfaceProfile.steering * slopeGrip;
       const steeringDirection = forwardInput < 0 ? -1 : 1;
       if (!braking && lateralInput !== 0) {
         yaw += lateralInput * 1.15 * steeringScale * steeringDirection * dt;
@@ -1489,7 +1505,7 @@ function animate() {
     if (roverDriving) {
       // Resolve rover velocity into forward and sideways components.
       // Use the same biome profile that drives speed, steering and rolling resistance.
-      const traction = surfaceProfile.traction;
+      const traction = surfaceProfile.traction * slopeGrip;
       const forwardAxis = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const sideAxis = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const forwardVelocity = velocity.dot(forwardAxis);
