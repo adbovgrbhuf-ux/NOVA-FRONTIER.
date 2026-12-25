@@ -16,6 +16,7 @@ export function createShipInterior(scene) {
   let surveyRover = null;
   const animatedEngineParts = [];
   const animatedHangarParts = [];
+  const animatedQuarterParts = [];
 
   function makeRoom(id, label, accentColor, details = 4) {
     const group = new THREE.Group();
@@ -245,6 +246,58 @@ export function createShipInterior(scene) {
       for(let i=0;i<3;i++){
         const bunk = new THREE.Mesh(new THREE.BoxGeometry(3.8,1.1,1.8),sharedTrim);
         bunk.position.set(-7+i*7,1.1,2.5); group.add(bunk);
+
+        // Individual crew berth: recessed headboard, reading light and live status panel.
+        const headboard = new THREE.Mesh(new THREE.BoxGeometry(3.95, 2.15, 0.34), sharedHull);
+        headboard.position.set(-7+i*7, 2.05, 3.45);
+        group.add(headboard);
+        const berthLight = new THREE.Mesh(
+          new THREE.BoxGeometry(2.9, 0.075, 0.09),
+          new THREE.MeshStandardMaterial({ color: 0x83d8b8, emissive: 0x36a982, emissiveIntensity: 1.15 })
+        );
+        berthLight.position.set(-7+i*7, 3.0, 3.23);
+        group.add(berthLight);
+        const statusPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.05, 0.62, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x153b43, emissive: 0x1a8790, emissiveIntensity: 0.8, metalness: 0.35, roughness: 0.25 })
+        );
+        statusPanel.position.set(-7+i*7+1.18, 2.25, 3.2);
+        group.add(statusPanel);
+        const statusBars = [];
+        for (let bar = 0; bar < 4; bar++) {
+          const line = new THREE.Mesh(
+            new THREE.BoxGeometry(0.56 - bar * 0.07, 0.045, 0.035),
+            new THREE.MeshStandardMaterial({ color: 0x8cebd4, emissive: 0x2bba9c, emissiveIntensity: 1.3 })
+          );
+          line.position.set(-7+i*7+1.0, 2.42 - bar * 0.13, 3.13);
+          group.add(line);
+          statusBars.push(line);
+        }
+        const readingLamp = new THREE.PointLight(0x83d8b8, 1.4, 4.5);
+        readingLamp.position.set(-7+i*7-1.1, 2.65, 3.0);
+        group.add(readingLamp);
+        animatedQuarterParts.push({ berthLight, statusPanel, statusBars, readingLamp, phase: i * 1.7 });
+      }
+
+      // Personal equipment lockers with tactile handles and illuminated identity strips.
+      for (let i = 0; i < 6; i++) {
+        const x = -9.2 + i * 3.68;
+        const locker = new THREE.Mesh(new THREE.BoxGeometry(1.55, 3.1, 0.82), sharedTrim);
+        locker.position.set(x, 1.9, -8.6);
+        group.add(locker);
+        const inset = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.55, 0.08), sharedHull);
+        inset.position.set(x, 1.9, -8.14);
+        group.add(inset);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 0.1), accent);
+        handle.position.set(x + 0.48, 1.95, -8.06);
+        group.add(handle);
+        const identity = new THREE.Mesh(
+          new THREE.BoxGeometry(0.78, 0.11, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x83d8b8, emissive: 0x36a982, emissiveIntensity: 1.4 })
+        );
+        identity.position.set(x - 0.12, 3.05, -8.05);
+        group.add(identity);
+        animatedQuarterParts.push({ identity, phase: i * 0.62 });
       }
     }
     // Reinforced bulkhead ribs and ceiling service trusses.
@@ -338,6 +391,18 @@ export function createShipInterior(scene) {
           const pulse = 0.82 + Math.sin(elapsed * 5 + part.phase * 8) * 0.18;
           part.bead.scale.setScalar(pulse);
         }
+      }
+      for (const part of animatedQuarterParts) {
+        const pulse = 0.72 + (Math.sin(elapsed * 1.65 + part.phase) + 1) * 0.32;
+        if (part.berthLight) part.berthLight.material.emissiveIntensity = pulse;
+        if (part.statusPanel) part.statusPanel.material.emissiveIntensity = 0.55 + pulse * 0.42;
+        if (part.statusBars) {
+          part.statusBars.forEach((bar, index) => {
+            bar.scale.x = 0.62 + (Math.sin(elapsed * 1.9 + part.phase + index * 0.8) + 1) * 0.19;
+          });
+        }
+        if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
+        if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
       }
       for (const part of animatedHangarParts) {
         if (part.trolley) {
