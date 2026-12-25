@@ -49,6 +49,12 @@ export function getGroundScannerProgress(planetId, discoveredEntries = []) {
 
 export const GROUND_SCANNER_RANGE = 48;
 export const GROUND_SCANNER_LOCK_RANGE = 15;
+export function getGroundScannerRange(upgradeLevel = 0) {
+  return GROUND_SCANNER_RANGE + Math.max(0, Math.min(3, Math.floor(upgradeLevel))) * 8;
+}
+export function getGroundScannerLockRange(upgradeLevel = 0) {
+  return GROUND_SCANNER_LOCK_RANGE + Math.max(0, Math.min(3, Math.floor(upgradeLevel))) * 2;
+}
 export function getGroundSignalNodes(planetId) {
   return (SCAN_NODES[planetId] ?? []).map(node => ({ ...node }));
 }
