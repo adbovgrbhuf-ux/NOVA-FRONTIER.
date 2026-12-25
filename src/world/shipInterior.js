@@ -232,6 +232,65 @@ export function createShipInterior(scene) {
         animatedEngineParts.push({ powerPulse, side, phase: side * 0.4 });
       }
 
+      // Four auxiliary energy cells provide a clearly visible reserve-power bank.
+      for (const [index, position] of [[-1, -1], [1, -1], [-1, 1], [1, 1]].entries()) {
+        const [side, depth] = position;
+        const cell = new THREE.Group();
+        cell.position.set(side * 7.65, 0, depth * 5.65);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.18, 0.42, 24), sharedTrim);
+        base.position.y = 0.28;
+        cell.add(base);
+        const shell = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.82, 0.82, 3.45, 24, 1, true),
+          new THREE.MeshStandardMaterial({ color: 0x203b4b, metalness: 0.78, roughness: 0.26, side: THREE.DoubleSide })
+        );
+        shell.position.y = 2.12;
+        cell.add(shell);
+        const energyColumn = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.48, 0.48, 2.72, 20),
+          new THREE.MeshStandardMaterial({
+            color: 0x4ed9ff,
+            emissive: 0x087da8,
+            emissiveIntensity: 1.9,
+            metalness: 0.12,
+            roughness: 0.24,
+            transparent: true,
+            opacity: 0.86
+          })
+        );
+        energyColumn.position.y = 2.12;
+        cell.add(energyColumn);
+        const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.3, 24), sharedTrim);
+        topCap.position.y = 3.93;
+        cell.add(topCap);
+        const upperRing = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.09, 8, 36), accent);
+        upperRing.position.y = 3.72;
+        cell.add(upperRing);
+        const lowerRing = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.07, 8, 36), accent);
+        lowerRing.position.y = 0.72;
+        cell.add(lowerRing);
+        for (let barIndex = 0; barIndex < 4; barIndex++) {
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.13, 2.55, 0.12),
+            new THREE.MeshStandardMaterial({ color: 0x59dcff, emissive: 0x087da8, emissiveIntensity: 1.25, metalness: 0.25, roughness: 0.28 })
+          );
+          const angle = barIndex * Math.PI / 2;
+          bar.position.set(Math.cos(angle) * 0.91, 2.1, Math.sin(angle) * 0.91);
+          cell.add(bar);
+        }
+        const chargeIndicator = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 1.35, 0.1),
+          new THREE.MeshStandardMaterial({ color: 0x83d8b8, emissive: 0x168a65, emissiveIntensity: 1.8, metalness: 0.15, roughness: 0.25 })
+        );
+        chargeIndicator.position.set(1.02, 2.1, 0);
+        cell.add(chargeIndicator);
+        const chargeLight = new THREE.PointLight(0x42cfff, 2.1, 4.8);
+        chargeLight.position.set(0, 2.1, 0);
+        cell.add(chargeLight);
+        group.add(cell);
+        animatedEngineParts.push({ energyColumn, upperRing, lowerRing, chargeIndicator, chargeLight, phase: index * 1.15, cell });
+      }
+
       // Insulated trunk cables route power from the reactor to each distribution rack.
       for (const side of [-1, 1]) {
         const cableCurve = new THREE.CatmullRomCurve3([
@@ -533,6 +592,18 @@ export function createShipInterior(scene) {
         if (part.moduleLight) {
           part.moduleLight.material.emissiveIntensity = 0.75 + (Math.sin(elapsed * 3.1 + part.phase) + 1) * 0.85;
         }
+        if (part.energyColumn) {
+          const chargeWave = 0.72 + (Math.sin(elapsed * 1.8 + part.phase) + 1) * 0.22;
+          part.energyColumn.scale.y = chargeWave;
+          part.energyColumn.position.y = 0.72 + chargeWave * 1.72;
+          part.energyColumn.material.emissiveIntensity = 1.25 + chargeWave * 1.1;
+        }
+        if (part.upperRing) part.upperRing.rotation.y += delta * (0.55 + part.phase * 0.04);
+        if (part.lowerRing) part.lowerRing.rotation.y -= delta * (0.38 + part.phase * 0.03);
+        if (part.chargeIndicator) {
+          part.chargeIndicator.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 3.2 + part.phase) + 1) * 0.9;
+        }
+        if (part.chargeLight) part.chargeLight.intensity = 1.2 + (Math.sin(elapsed * 2.1 + part.phase) + 1) * 1.0;
         if (part.powerPulse) {
           const travel = (elapsed * 0.28 + part.phase) % 1;
           part.powerPulse.position.set(part.side * (9.1 + 0.72), 1.05 + travel * 4.45, -1.5 + Math.sin(elapsed * 1.4 + part.phase) * 0.12);
