@@ -1597,6 +1597,10 @@ addEventListener('beforeunload', () => {
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
   saveState.navigation = navigation;
-  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery };
+  saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
+  saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
+  saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
+  saveState.crewOperationProgress = { ...crewOperationProgress };
+  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
   writeSave(saveState);
 });
