@@ -1694,6 +1694,100 @@ export function createShipInterior(scene) {
       group.add(emergencyCabinet);
       animatedQuarterParts.push({ cabinetDoors, cabinetGaugeRims, cabinetNeedles, readinessLights, sealedKits, cabinetLabel, cabinetLamp, phase: 5.2 });
 
+      // Private hygiene pod: enclosed wash compartment, recirculating shower and animated water telemetry.
+      const hygienePod = new THREE.Group();
+      hygienePod.position.set(9.25, 0, 5.45);
+      const podFrameMat = new THREE.MeshStandardMaterial({ color: 0x607783, metalness: 0.84, roughness: 0.24 });
+      const podGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x67b9c8, metalness: 0.12, roughness: 0.12, transmission: 0.72, transparent: true, opacity: 0.34, thickness: 0.08 });
+      const podDarkMat = new THREE.MeshStandardMaterial({ color: 0x172a34, metalness: 0.56, roughness: 0.38 });
+      const podLightMat = new THREE.MeshStandardMaterial({ color: 0x80e9f4, emissive: 0x147f9b, emissiveIntensity: 1.25 });
+      const podFloor = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.18, 3.05), podDarkMat);
+      podFloor.position.y = 0.12;
+      hygienePod.add(podFloor);
+      const podWallBack = new THREE.Mesh(new THREE.BoxGeometry(3.12, 2.85, 0.12), podGlassMat);
+      podWallBack.position.set(0, 1.58, -1.42);
+      hygienePod.add(podWallBack);
+      const podWallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.85, 2.82), podGlassMat);
+      podWallLeft.position.set(-1.5, 1.58, 0);
+      hygienePod.add(podWallLeft);
+      const podWallRight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.85, 2.82), podGlassMat);
+      podWallRight.position.set(1.5, 1.58, 0);
+      hygienePod.add(podWallRight);
+      const podTopRail = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.12, 3.12), podFrameMat);
+      podTopRail.position.set(0, 3.03, 0);
+      hygienePod.add(podTopRail);
+      const podCornerPosts = [];
+      for (const x of [-1.52, 1.52]) {
+        for (const z of [-1.42, 1.42]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.98, 0.11), podFrameMat);
+          post.position.set(x, 1.57, z);
+          hygienePod.add(post);
+          podCornerPosts.push(post);
+        }
+      }
+      const showerHeadStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.62, 12), podFrameMat);
+      showerHeadStem.position.set(0, 2.78, -0.62);
+      hygienePod.add(showerHeadStem);
+      const showerHead = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.14, 24), podFrameMat);
+      showerHead.position.set(0, 2.46, -0.62);
+      hygienePod.add(showerHead);
+      const showerNozzles = [];
+      for (let i = 0; i < 13; i++) {
+        const nozzle = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), podLightMat);
+        const angle = i * 2.399;
+        const radius = 0.08 + (i % 4) * 0.075;
+        nozzle.position.set(Math.cos(angle) * radius, 2.37, -0.62 + Math.sin(angle) * radius);
+        hygienePod.add(nozzle);
+        showerNozzles.push(nozzle);
+      }
+      const showerDroplets = [];
+      const dropletMat = new THREE.MeshStandardMaterial({ color: 0x7de9f4, emissive: 0x126d91, emissiveIntensity: 0.75, transparent: true, opacity: 0.76 });
+      for (let i = 0; i < 18; i++) {
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.035 + (i % 3) * 0.009, 7, 6), dropletMat);
+        drop.position.set(Math.sin(i * 7.13) * 0.27, 1.1 + (i % 6) * 0.19, -0.62 + Math.cos(i * 3.7) * 0.24);
+        hygienePod.add(drop);
+        showerDroplets.push({ mesh: drop, phase: i * 0.73 });
+      }
+      const podDrain = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.035, 24), podFrameMat);
+      podDrain.position.set(0, 0.23, 0.28);
+      hygienePod.add(podDrain);
+      const drainGlow = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 24), podLightMat);
+      drainGlow.rotation.x = Math.PI / 2;
+      drainGlow.position.set(0, 0.26, 0.28);
+      hygienePod.add(drainGlow);
+      const podBench = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 0.46), podDarkMat);
+      podBench.position.set(0.72, 0.72, 0.78);
+      hygienePod.add(podBench);
+      const towelRack = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 10), podFrameMat);
+      towelRack.rotation.z = Math.PI / 2;
+      towelRack.position.set(-0.78, 1.35, 0.92);
+      hygienePod.add(towelRack);
+      const foldedTowel = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.32), new THREE.MeshStandardMaterial({ color: 0xd4e3e3, roughness: 0.86 }));
+      foldedTowel.position.set(-0.78, 1.48, 0.92);
+      hygienePod.add(foldedTowel);
+      const hygieneConsole = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.05, 0.16), podDarkMat);
+      hygieneConsole.position.set(1.72, 1.18, 0.18);
+      hygienePod.add(hygieneConsole);
+      const hygieneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.43, 0.58), podLightMat);
+      hygieneScreen.position.set(1.72, 1.22, 0.272);
+      hygienePod.add(hygieneScreen);
+      const hygieneBars = [];
+      for (let i = 0; i < 4; i++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.025), new THREE.MeshBasicMaterial({ color: 0xc5fbff }));
+        bar.position.set(1.72, 1.38 - i * 0.13, 0.29);
+        hygienePod.add(bar);
+        hygieneBars.push(bar);
+      }
+      const waterLoopPipe = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 8, 28), podFrameMat);
+      waterLoopPipe.position.set(-1.82, 2.35, -0.5);
+      waterLoopPipe.rotation.y = Math.PI / 2;
+      hygienePod.add(waterLoopPipe);
+      const podLamp = new THREE.PointLight(0x62dce9, 1.25, 5.5);
+      podLamp.position.set(0, 2.6, 0.1);
+      hygienePod.add(podLamp);
+      group.add(hygienePod);
+      animatedQuarterParts.push({ showerNozzles, showerDroplets, drainGlow, hygieneScreen, hygieneBars, waterLoopPipe, podLamp, phase: 6.1 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1945,6 +2039,24 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.showerDroplets) {
+          part.showerDroplets.forEach(({ mesh, phase }) => {
+            const fall = (elapsed * 1.25 + phase) % 1.65;
+            mesh.position.y = 2.22 - fall;
+            mesh.position.x = Math.sin(elapsed * 2.3 + phase) * 0.22;
+            mesh.material.opacity = 0.28 + Math.max(0, Math.sin(fall * Math.PI / 1.65)) * 0.55;
+          });
+          part.showerNozzles.forEach((nozzle, index) => {
+            nozzle.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.8 + index * 0.7 + part.phase) + 1) * 0.55;
+          });
+          part.drainGlow.rotation.z = elapsed * 0.7;
+          part.hygieneScreen.material.emissiveIntensity = 0.8 + (Math.sin(elapsed * 1.4 + part.phase) + 1) * 0.4;
+          part.hygieneBars.forEach((bar, index) => {
+            bar.scale.x = 0.55 + (Math.sin(elapsed * 1.1 + index * 0.8 + part.phase) + 1) * 0.42;
+          });
+          part.waterLoopPipe.rotation.x = Math.sin(elapsed * 0.42 + part.phase) * 0.08;
+          part.podLamp.intensity = 0.9 + (Math.sin(elapsed * 0.9 + part.phase) + 1) * 0.42;
+        }
         if (part.cabinetDoors) {
           part.cabinetGaugeRims.forEach((rim, index) => {
             rim.material.emissiveIntensity = 0.55 + (Math.sin(elapsed * 1.7 + index + part.phase) + 1) * 0.45;
