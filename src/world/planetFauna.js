@@ -119,7 +119,20 @@ export function createPlanetFauna(scene){
           if(part.userData.fin)part.rotation.y=Math.sin(t*2.8)*(.22+alert*.3);
         });
         const aura=object.children.find(child=>child.isPointLight);
-        if(aura)aura.intensity=1.1+Math.sin(t*3)*.18+alert*.65;
+        if(aura)aura.intensity=1.1+Math.sin(t*3)*.18+alert*.65+scanResponse*2.4;
+        const reaction=object.userData.scanReaction;
+        let scanResponse=0;
+        if(reaction && reaction.remaining>0){
+          reaction.remaining=Math.max(0,reaction.remaining-delta);
+          scanResponse=Math.sin((1-reaction.remaining/2.1)*Math.PI)*Math.min(1,reaction.remaining*2);
+          const lookX=reaction.origin.x-object.position.x;
+          const lookZ=reaction.origin.z-object.position.z;
+          const lookAtScanner=Math.atan2(lookX,lookZ);
+          object.rotation.y=THREE.MathUtils.damp(object.rotation.y,lookAtScanner,4.2,delta);
+          const responseScale=1+scanResponse*.055;
+          object.scale.setScalar(responseScale);
+          if(reaction.remaining===0)object.scale.setScalar(1);
+        }
         const pulse=object.userData.scanPulse;
         if(pulse && pulse.remaining>0){
           pulse.remaining=Math.max(0,pulse.remaining-delta);
@@ -139,6 +152,7 @@ export function createPlanetFauna(scene){
       const pulse=target.object.userData.scanPulse;
       if(!pulse)return false;
       pulse.remaining=1.15;
+      target.object.userData.scanReaction={remaining:2.1,origin:origin.clone()};
       pulse.ring.visible=true;
       pulse.ring.scale.setScalar(.35);
       pulse.material.opacity=.82;
