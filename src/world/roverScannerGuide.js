@@ -41,8 +41,8 @@ export function createRoverScannerGuide(scene) {
   }
 
   return {
-    update(roverPosition, signal, planetId, active, elapsed) {
-      if (!active || !signal || signal.distance > 48) {
+    update(roverPosition, signal, planetId, active, elapsed, scanRange = 48) {
+      if (!active || !signal || signal.distance > scanRange) {
         group.visible = false;
         return;
       }
