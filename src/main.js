@@ -1600,7 +1600,13 @@ function animate() {
       const roverForward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const signedForwardSpeed = velocity.dot(roverForward);
       const roverSurfaceTraction = surveyRover.getDriveProfile(navigation.currentPlanet).traction;
-      surveyRover.roll(signedForwardSpeed * dt, forwardInput, roverSurfaceTraction, dt);
+      surveyRover.roll(
+        signedForwardSpeed * dt,
+        forwardInput,
+        roverSurfaceTraction,
+        dt,
+        lateralInput * 0.42 * surveyRover.getDriveProfile(navigation.currentPlanet).steering
+      );
       surveyRover.updateSuspension(
         worldElapsed,
         velocity.length(),
