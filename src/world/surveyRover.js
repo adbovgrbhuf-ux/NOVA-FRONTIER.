@@ -151,6 +151,22 @@ export function createSurveyRover(scene) {
     brakeLamps.push({ lens, light: brakeLamp });
   }
 
+  // Reverse lamps are mounted on the rover root so they remain visible with the NASA model.
+  const reverseLamps = [];
+  for (const x of [-0.62, 0.62]) {
+    const lensMaterial = new THREE.MeshStandardMaterial({
+      color: 0xdcefff, emissive: 0x203b55, emissiveIntensity: 0.25,
+      metalness: 0.35, roughness: 0.24
+    });
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.07), lensMaterial);
+    lens.position.set(x, 1.52, -2.72);
+    rover.add(lens);
+    const light = new THREE.PointLight(0xd7efff, 0, 4);
+    light.position.set(x, 1.48, -2.86);
+    rover.add(light);
+    reverseLamps.push({ lens, light });
+  }
+
   // Compact articulated extraction arm mounted on the rover's starboard rear quarter.
   const armRoot = new THREE.Group();
   armRoot.position.set(1.55, 1.95, -1.55);
@@ -331,12 +347,16 @@ export function createSurveyRover(scene) {
       }
       return true;
     },
-    setDriveEffects(active, braking) {
+    setDriveEffects(active, braking, reversing = false) {
       headlamps.forEach(light => { light.intensity = active ? 3.4 : 0; });
       headlampHousings.forEach(lens => { lens.material.emissiveIntensity = active ? 2.1 : 0.45; });
       brakeLamps.forEach(({ lens, light }) => {
         light.intensity = active && braking ? 2.4 : 0;
         lens.material.emissiveIntensity = active && braking ? 3.2 : 0.5;
+      });
+      reverseLamps.forEach(({ lens, light }) => {
+        light.intensity = active && reversing ? 1.6 : 0;
+        lens.material.emissiveIntensity = active && reversing ? 2.6 : 0.25;
       });
     },
     updateSensor(delta, elapsed, active) {
