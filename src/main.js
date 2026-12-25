@@ -201,7 +201,9 @@ surveyRover.setDeployed(roverDeployed);
 surveyRover.setRecoveredSampleKinds(['alloy', 'crystal', 'artifact'].filter(kind => saveState.discoveredEntries.some(id => id.endsWith(`-${kind}-vein`) || id.endsWith(`-${kind}-seam`) || id.endsWith(`-${kind}-trace`))));
 let roverDriving = false;
 let roverMotorTemperature = 24;
-let roverBattery = THREE.MathUtils.clamp(Number(saveState.vehicle?.battery ?? 100), 0, 100);
+let roverUpgradeLevel = THREE.MathUtils.clamp(Math.floor(Number(saveState.vehicle?.upgradeLevel ?? 0)), 0, 3);
+const getRoverBatteryCapacity = () => 100 + roverUpgradeLevel * 20;
+let roverBattery = THREE.MathUtils.clamp(Number(saveState.vehicle?.battery ?? 100), 0, getRoverBatteryCapacity());
 let roverBatteryAlerted = false;
 const roverDashboard = document.querySelector('#rover-dashboard');
 const roverSpeedReadout = document.querySelector('#rover-speed');
@@ -430,7 +432,7 @@ function persistShipState() {
   saveState.navigation = navigation;
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
-  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery };
+  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
   writeSave(saveState);
 }
 
@@ -490,6 +492,12 @@ function enterShipRoom(roomId) {
     };
     roomActionButton.textContent = actions[roomId] ?? 'RUN ROOM SYSTEM';
   }
+  const roverUpgradeButton = document.querySelector('#rover-upgrade-button');
+  if (roverUpgradeButton) {
+    roverUpgradeButton.hidden = roomId !== 'hangar';
+    roverUpgradeButton.disabled = roverUpgradeLevel >= 3;
+    roverUpgradeButton.textContent = roverUpgradeLevel >= 3 ? 'ROVER UPGRADE MAX · LEVEL 3' : `UPGRADE ROVER · L${roverUpgradeLevel + 1} · 2 ALLOY / 1 CRYSTAL / 50 CR`;
+  }
   if (roomActionStatus) {
     const entries = saveState.discoveredEntries ?? [];
     const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
@@ -504,6 +512,30 @@ function enterShipRoom(roomId) {
   showToast(`NOVA AI: ${room.label} access granted.`);
 }
 interiorButtons.forEach(button => button.addEventListener('click', () => enterShipRoom(button.dataset.shipRoom)));
+document.querySelector('#rover-upgrade-button')?.addEventListener('click', () => {
+  if (!inBridge || activeShipRoom !== 'hangar') return;
+  if (roverUpgradeLevel >= 3) { showToast('ROVER SYSTEMS: Maximum upgrade level reached.'); return; }
+  const alloy = inventory.items.alloy ?? 0;
+  const crystal = inventory.items.crystal ?? 0;
+  if (alloy < 2 || crystal < 1 || inventory.credits < 50) {
+    showToast(`UPGRADE DENIED: Need 2 alloy, 1 energy crystal and 50 credits. Current: ${alloy} alloy · ${crystal} crystal · ${inventory.credits} credits.`);
+    return;
+  }
+  inventory = { ...inventory, credits: inventory.credits - 50, items: { ...inventory.items, alloy: alloy - 2, crystal: crystal - 1 } };
+  roverUpgradeLevel += 1;
+  roverBattery = Math.min(getRoverBatteryCapacity(), roverBattery + 20);
+  if (roverPowerReadout) roverPowerReadout.textContent = `${Math.round(roverBattery)} / ${getRoverBatteryCapacity()}`;
+  const upgradeButton = document.querySelector('#rover-upgrade-button');
+  if (upgradeButton) {
+    upgradeButton.disabled = roverUpgradeLevel >= 3;
+    upgradeButton.textContent = roverUpgradeLevel >= 3 ? 'ROVER UPGRADE MAX · LEVEL 3' : `UPGRADE ROVER · L${roverUpgradeLevel + 1} · 2 ALLOY / 1 CRYSTAL / 50 CR`;
+  }
+  if (roomActionStatus) roomActionStatus.textContent = `ROVER POWER SYSTEM · LEVEL ${roverUpgradeLevel} · CAPACITY ${getRoverBatteryCapacity()}%`;
+  persistShipState();
+  renderCampaignPanel(campaignPanel, saveState, language);
+  showToast(`ROVER UPGRADE COMPLETE: LEVEL ${roverUpgradeLevel} · BATTERY CAPACITY +20% · SOLAR EFFICIENCY IMPROVED.`);
+});
+
 roomActionButton?.addEventListener('click', () => {
   if (!inBridge) return;
   if (activeShipRoom === 'engine') {
@@ -1336,9 +1368,9 @@ function animate() {
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
       const roverDrain = boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009;
-      const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed);
+      const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed, roverUpgradeLevel);
       const netBatteryRate = solarCharge - roverDrain;
-      roverBattery = THREE.MathUtils.clamp(roverBattery + netBatteryRate * dt, 0, 100);
+      roverBattery = THREE.MathUtils.clamp(roverBattery + netBatteryRate * dt, 0, getRoverBatteryCapacity());
       if (roverSolarStatus) {
         roverSolarStatus.textContent = netBatteryRate > 0.003 ? `SOLAR CHARGING +${(netBatteryRate * 60).toFixed(1)}%/MIN` : netBatteryRate < -0.003 ? `POWER DRAW ${(Math.abs(netBatteryRate) * 60).toFixed(1)}%/MIN` : 'BATTERY STABLE';
         roverSolarStatus.dataset.state = netBatteryRate > 0.003 ? 'charging' : netBatteryRate < -0.003 ? 'draining' : 'stable';
@@ -1348,7 +1380,7 @@ function animate() {
         20, 112
       );
       if (roverSpeedReadout) roverSpeedReadout.textContent = (velocity.length() * 3.6).toFixed(1);
-      if (roverPowerReadout) roverPowerReadout.textContent = Math.round(roverBattery);
+      if (roverPowerReadout) roverPowerReadout.textContent = `${Math.round(roverBattery)} / ${getRoverBatteryCapacity()}`;
       if (roverBattery <= 0 && !roverBatteryAlerted) {
         roverBatteryAlerted = true;
         showToast('ROVER POWER EMPTY: Return to the NOVA-01 hangar to recharge.');
@@ -1368,7 +1400,7 @@ function animate() {
     if (!roverDriving) {
       roverMotorTemperature = THREE.MathUtils.max(24, roverMotorTemperature - 4 * dt);
       if (inBridge && activeShipRoom === 'hangar' && roverDeployed) {
-        roverBattery = THREE.MathUtils.clamp(roverBattery + 7 * dt, 0, 100);
+        roverBattery = THREE.MathUtils.clamp(roverBattery + 7 * dt, 0, getRoverBatteryCapacity());
         if (roverBattery > 5) roverBatteryAlerted = false;
       }
     }
