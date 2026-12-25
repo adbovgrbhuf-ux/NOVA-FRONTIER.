@@ -1530,6 +1530,87 @@ export function createShipInterior(scene) {
       group.add(medBay);
       animatedQuarterParts.push({ scanArch, scanBand, scanEmitters, medDisplay, pulseTrace, medDrawers, medLamp, medStatus, phase: 3.4 });
 
+      // Compact stationary conditioning cycle with a powered flywheel and live telemetry.
+      const cycle = new THREE.Group();
+      cycle.position.set(-9.35, 0, -5.55);
+      const cycleMetal = new THREE.MeshStandardMaterial({ color: 0x526d7b, metalness: 0.82, roughness: 0.26 });
+      const cycleDark = new THREE.MeshStandardMaterial({ color: 0x172a34, metalness: 0.48, roughness: 0.46 });
+      const cycleGlow = new THREE.MeshStandardMaterial({ color: 0x74e8ff, emissive: 0x168db4, emissiveIntensity: 1.45 });
+      const cycleBase = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.18, 1.25), cycleDark);
+      cycleBase.position.y = 0.16;
+      cycle.add(cycleBase);
+      const baseRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 2.25), cycleMetal);
+      baseRail.position.set(0, 0.28, 0);
+      cycle.add(baseRail);
+      const framePost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 1.72, 12), cycleMetal);
+      framePost.position.set(0.28, 1.03, 0.18);
+      framePost.rotation.z = -0.24;
+      cycle.add(framePost);
+      const frameBrace = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.65, 10), cycleMetal);
+      frameBrace.position.set(-0.38, 0.85, -0.08);
+      frameBrace.rotation.z = 0.64;
+      cycle.add(frameBrace);
+      const flywheel = new THREE.Group();
+      flywheel.position.set(0.02, 0.82, 0.22);
+      const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.085, 12, 48), cycleMetal);
+      flywheel.add(wheelRim);
+      const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 20), cycleGlow);
+      wheelHub.rotation.x = Math.PI / 2;
+      flywheel.add(wheelHub);
+      for (let spoke = 0; spoke < 8; spoke++) {
+        const angle = spoke * Math.PI / 4;
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.02, 0.055), cycleMetal);
+        strut.position.set(Math.cos(angle) * 0.25, Math.sin(angle) * 0.25, 0);
+        strut.rotation.z = angle;
+        flywheel.add(strut);
+      }
+      cycle.add(flywheel);
+      const crank = new THREE.Group();
+      crank.position.set(0.02, 0.82, 0.36);
+      const crankAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.32, 16), cycleGlow);
+      crankAxle.rotation.x = Math.PI / 2;
+      crank.add(crankAxle);
+      const pedals = [];
+      for (let side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.62, 0.075), cycleMetal);
+        arm.position.y = side * 0.31;
+        crank.add(arm);
+        const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.11, 0.22), cycleDark);
+        pedal.position.set(0, side * 0.62, side * 0.1);
+        crank.add(pedal);
+        pedals.push(pedal);
+      }
+      cycle.add(crank);
+      const seatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.72, 12), cycleMetal);
+      seatPost.position.set(-0.78, 1.05, -0.1);
+      seatPost.rotation.z = -0.12;
+      cycle.add(seatPost);
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.18, 0.48), cycleDark);
+      saddle.position.set(-0.78, 1.43, -0.1);
+      cycle.add(saddle);
+      const handleStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.62, 12), cycleMetal);
+      handleStem.position.set(0.92, 1.48, -0.08);
+      handleStem.rotation.z = -0.18;
+      cycle.add(handleStem);
+      const handleBar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 10, 32, Math.PI), cycleMetal);
+      handleBar.rotation.z = Math.PI;
+      handleBar.position.set(1.02, 1.78, -0.08);
+      cycle.add(handleBar);
+      const cycleConsole = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.48, 0.16), cycleDark);
+      cycleConsole.position.set(1.05, 2.08, -0.02);
+      cycle.add(cycleConsole);
+      const cycleScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.31), cycleGlow);
+      cycleScreen.position.set(1.05, 2.08, 0.068);
+      cycle.add(cycleScreen);
+      const cyclePulse = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.035, 0.025), new THREE.MeshBasicMaterial({ color: 0x9af5ff }));
+      cyclePulse.position.set(1.05, 2.08, 0.09);
+      cycle.add(cyclePulse);
+      const cycleLamp = new THREE.PointLight(0x4dd7ee, 0.9, 4.5);
+      cycleLamp.position.set(0.7, 2.1, 0.3);
+      cycle.add(cycleLamp);
+      group.add(cycle);
+      animatedQuarterParts.push({ flywheel, crank, pedals, cycleScreen, cyclePulse, cycleLamp, phase: 4.15 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1781,6 +1862,17 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.flywheel) {
+          part.flywheel.rotation.z = elapsed * 1.15 + part.phase;
+          part.crank.rotation.z = elapsed * 2.2 + part.phase;
+          part.pedals.forEach((pedal, index) => {
+            pedal.material.emissiveIntensity = 0.25 + (Math.sin(elapsed * 2.2 + index * Math.PI + part.phase) + 1) * 0.28;
+          });
+          part.cycleScreen.material.emissiveIntensity = 0.85 + (Math.sin(elapsed * 1.8 + part.phase) + 1) * 0.45;
+          part.cyclePulse.position.x = 1.05 + Math.sin(elapsed * 2.4 + part.phase) * 0.12;
+          part.cyclePulse.scale.x = 0.7 + (Math.sin(elapsed * 2.0 + part.phase) + 1) * 0.22;
+          part.cycleLamp.intensity = 0.65 + (Math.sin(elapsed * 1.1 + part.phase) + 1) * 0.32;
+        }
         if (part.scanArch) {
           part.scanArch.position.y = 1.43 + Math.sin(elapsed * 0.48 + part.phase) * 0.035;
           part.scanBand.rotation.z = Math.PI + Math.sin(elapsed * 0.72 + part.phase) * 0.12;
