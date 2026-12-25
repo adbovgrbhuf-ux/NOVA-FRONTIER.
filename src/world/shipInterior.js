@@ -422,6 +422,86 @@ export function createShipInterior(scene) {
       group.add(thermalConsole);
       animatedEngineParts.push({ thermalBars, scanLine, thermalConsole });
 
+      // Overhead automated maintenance gantry with two articulated service arms.
+      const maintenanceRail = new THREE.Group();
+      maintenanceRail.position.set(0, 7.78, 7.25);
+      for (const zOffset of [-0.48, 0.48]) {
+        const railBeam = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.22, 0.2), sharedTrim);
+        railBeam.position.z = zOffset;
+        maintenanceRail.add(railBeam);
+        const railGlow = new THREE.Mesh(
+          new THREE.BoxGeometry(15.2, 0.045, 0.055),
+          new THREE.MeshStandardMaterial({ color: 0x4bdcff, emissive: 0x087da8, emissiveIntensity: 1.15 })
+        );
+        railGlow.position.set(0, 0.14, zOffset);
+        maintenanceRail.add(railGlow);
+      }
+      const serviceArms = [];
+      for (const [armIndex, startX] of [-3.8, 3.8].entries()) {
+        const carriage = new THREE.Group();
+        carriage.position.set(startX, 0, 0);
+        const carriageBody = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.48, 1.45), sharedHull);
+        carriage.add(carriageBody);
+        for (const wheelX of [-0.58, 0.58]) {
+          for (const wheelZ of [-0.55, 0.55]) {
+            const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 16), accent);
+            wheel.rotation.x = Math.PI / 2;
+            wheel.position.set(wheelX, 0.06, wheelZ);
+            carriage.add(wheel);
+          }
+        }
+        const shoulder = new THREE.Group();
+        shoulder.position.set(0, -0.32, 0);
+        const shoulderHousing = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 16), sharedTrim);
+        shoulder.add(shoulderHousing);
+        const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.72, 0.42), sharedTrim);
+        upperArm.position.y = -0.94;
+        shoulder.add(upperArm);
+        const upperSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.18, 0.5), accent);
+        upperSleeve.position.y = -1.62;
+        shoulder.add(upperSleeve);
+        const elbow = new THREE.Group();
+        elbow.position.y = -1.82;
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), accent);
+        elbow.add(elbowJoint);
+        const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.27, 1.28, 0.34), sharedTrim);
+        forearm.position.y = -0.68;
+        elbow.add(forearm);
+        const wrist = new THREE.Group();
+        wrist.position.y = -1.34;
+        const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), sharedTrim);
+        wrist.add(wristJoint);
+        const toolHead = new THREE.Group();
+        toolHead.position.y = -0.22;
+        const toolHousing = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.62), sharedHull);
+        toolHead.add(toolHousing);
+        const inspectionLens = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 14, 10),
+          new THREE.MeshStandardMaterial({ color: 0x6ce7ff, emissive: 0x13a9d2, emissiveIntensity: 2.2 })
+        );
+        inspectionLens.position.set(0, -0.03, 0.34);
+        toolHead.add(inspectionLens);
+        const inspectionLight = new THREE.SpotLight(0x83dcff, 18, 7, Math.PI / 5, 0.6, 1.2);
+        inspectionLight.position.set(0, -0.08, 0.3);
+        inspectionLight.target.position.set(0, -1.8, 0.35);
+        toolHead.add(inspectionLight);
+        toolHead.add(inspectionLight.target);
+        for (const clawSide of [-1, 1]) {
+          const claw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.14), accent);
+          claw.position.set(clawSide * 0.3, -0.4, 0.08);
+          claw.rotation.z = clawSide * -0.18;
+          toolHead.add(claw);
+        }
+        wrist.add(toolHead);
+        elbow.add(wrist);
+        shoulder.add(elbow);
+        carriage.add(shoulder);
+        maintenanceRail.add(carriage);
+        serviceArms.push({ carriage, shoulder, elbow, wrist, inspectionLens, inspectionLight, phase: armIndex * 2.1 });
+      }
+      group.add(maintenanceRail);
+      animatedEngineParts.push(...serviceArms.map(arm => ({ serviceArm: arm })));
+
       // Central HVAC trunks and three powered ceiling ventilation fans.
       for (const side of [-1, 1]) {
         const duct = new THREE.Mesh(
@@ -811,6 +891,19 @@ export function createShipInterior(scene) {
           const travel = (elapsed * 0.32 + part.phase) % 1;
           part.powerCablePulse.position.copy(part.curve.getPoint(travel));
           part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
+        }
+        if (part.serviceArm) {
+          const arm = part.serviceArm;
+          const sweep = Math.sin(elapsed * 0.48 + arm.phase);
+          arm.carriage.position.x = (arm.phase < 1 ? -3.8 : 3.8) + sweep * 2.1;
+          arm.carriage.position.z = Math.sin(elapsed * 0.31 + arm.phase) * 0.42;
+          arm.shoulder.rotation.z = Math.sin(elapsed * 0.72 + arm.phase) * 0.22;
+          arm.shoulder.rotation.x = Math.cos(elapsed * 0.54 + arm.phase) * 0.16;
+          arm.elbow.rotation.z = -0.38 + Math.sin(elapsed * 0.88 + arm.phase + 0.8) * 0.28;
+          arm.wrist.rotation.y = Math.sin(elapsed * 0.95 + arm.phase) * 0.42;
+          arm.wrist.rotation.z = Math.sin(elapsed * 0.65 + arm.phase) * 0.16;
+          arm.inspectionLens.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.2 + arm.phase) + 1) * 0.75;
+          arm.inspectionLight.intensity = 11 + (Math.sin(elapsed * 1.8 + arm.phase) + 1) * 5;
         }
         if (part.thermalLens) {
           const heatPulse = 0.7 + (Math.sin(elapsed * 2.6 + part.phase) + 1) * 0.85;
