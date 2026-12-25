@@ -47,7 +47,7 @@ export function writeSave(state) {
 
 export function completeMission(state, missionId) {
   const completedMissions = [...new Set([...state.completedMissions, missionId])].sort((a, b) => a - b);
-  return { ...state, completedMissions, missionId: Math.min(10, Math.max(state.missionId, missionId + 1)) };
+  return { ...state, completedMissions, missionId: Math.min(11, Math.max(state.missionId, missionId + 1)) };
 }
 
 export function resetSave() {
