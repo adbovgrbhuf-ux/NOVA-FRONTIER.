@@ -93,6 +93,37 @@ export function createCrewCharacters() {
       for(let i=0;i<5;i++) add(new THREE.SphereGeometry(0.075,10,8),hair,[-0.16+i*0.08,2.77+Math.sin(i*1.4)*0.035,-0.015],[1,0.8,1]);
     }
     root.add(makeLabel(member.name,member.role,member.accent));
+    // Facial definition: brows, mouth and subtle cheek structure for readable 3D faces.
+    const browMat = new THREE.MeshStandardMaterial({ color: member.hair, roughness: 0.92 });
+    for (const side of [-1, 1]) {
+      const brow = add(new THREE.BoxGeometry(0.085, 0.025, 0.035), browMat, [side * 0.105, 2.505, -0.245]);
+      brow.rotation.z = side * -0.08;
+    }
+    const mouthMat = new THREE.MeshStandardMaterial({ color: 0x653f36, roughness: 0.95 });
+    add(new THREE.BoxGeometry(0.095, 0.018, 0.018), mouthMat, [0, 2.285, -0.265]);
+    // Layered collar and utility belt add depth to the spacesuit silhouette.
+    add(new THREE.BoxGeometry(0.42, 0.16, 0.43), armor, [0, 2.08, 0.015]);
+    add(new THREE.BoxGeometry(0.82, 0.14, 0.53), armor, [0, 1.12, 0.015]);
+    for (const side of [-1, 1]) {
+      const wrist = add(new THREE.BoxGeometry(0.2, 0.13, 0.22), glow, [side * 0.61, 1.27, -0.01]);
+      wrist.rotation.z = side * 0.12;
+    }
+    // Role-specific physical equipment, modeled as ordinary 3D geometry.
+    if (member.id === 'adrian') {
+      const headset = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.035, 8, 24, Math.PI), armor);
+      headset.position.set(0, 2.52, 0.015); headset.rotation.z = Math.PI; root.add(headset);
+      add(new THREE.SphereGeometry(0.075, 12, 10), glow, [0.29, 2.38, 0.02]);
+    } else if (member.id === 'elena' || member.id === 'kareem') {
+      add(new THREE.BoxGeometry(0.28, 0.38, 0.055), glow, [0.34, 1.58, -0.29]);
+      add(new THREE.BoxGeometry(0.2, 0.025, 0.02), armor, [0.34, 1.67, -0.325]);
+    } else if (member.id === 'sarah') {
+      add(new THREE.BoxGeometry(0.18, 0.32, 0.14), armor, [-0.53, 1.48, 0.04]);
+      add(new THREE.BoxGeometry(0.1, 0.18, 0.08), glow, [-0.53, 1.48, -0.04]);
+    } else if (member.id === 'marcus') {
+      add(new THREE.CylinderGeometry(0.12, 0.12, 0.24, 10), glow, [0.55, 1.53, 0.12]);
+    } else if (member.id === 'hassan') {
+      add(new THREE.BoxGeometry(0.24, 0.3, 0.12), armor, [-0.36, 1.55, 0.3]);
+    }
     // Shoulder insignia and chest identity marker.
     const badge=add(new THREE.BoxGeometry(0.24,0.18,0.045),glow,[0.24,1.78,-0.255]);
     badge.userData.memberId=member.id;
