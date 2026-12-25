@@ -167,3 +167,8 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 /* Rover thermal protection states */
 #rover-temperature[data-state="hot"],#rover-temperature[data-state="warning"]{color:#ffd18a;text-shadow:0 0 8px #ff8a3d88}
 #rover-solar-status[data-state="warning"]{color:#ffbd83;border-color:#ff9a5577;text-shadow:0 0 8px #ff7b3d66}
+
+
+/* Live NOVA-01 crew fatigue and recovery telemetry. */
+.crew-condition-readout{display:block;margin-top:6px;padding:7px 9px;border:1px solid #62cfe866;background:linear-gradient(90deg,#0b2938dd,#071722dd);color:#9be8ef;font:8px/1.5 Orbitron;letter-spacing:.65px;font-variant-numeric:tabular-nums;text-shadow:0 0 8px #42c8df44}
+@media(orientation:landscape) and (pointer:coarse){.crew-condition-readout{font-size:7px;padding:6px 7px;letter-spacing:.4px}}
