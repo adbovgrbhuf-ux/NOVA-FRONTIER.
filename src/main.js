@@ -18,7 +18,7 @@ import { createShipState, simulateSuitAndShip } from './systems/shipSystems.js';
 import { LIFEFORM_CATALOG, scanLifeform } from './data/xenobiologyCatalog.js';
 import { createGatePuzzle, pressGateSymbol } from './systems/puzzleSystem.js';
 import { getEnvironment, advanceWeather } from './systems/planetEnvironment.js';
-import { createCrewState, assignCrewTask } from './systems/crewSystem.js';
+import { createCrewState, assignCrewTask, updateCrewCondition } from './systems/crewSystem.js';
 import { createInventory, trade } from './systems/economy.js';
 import { createShipBridge } from './world/shipBridge.js';
 import { createShipExterior } from './world/shipExterior.js';
@@ -77,7 +77,8 @@ let worldElapsed = 0;
 let currentWeather;
 let crewState = createCrewState().map(member => ({
   ...member,
-  trust: Math.max(0, Math.min(100, Number(saveState.crewTrust?.[member.id] ?? member.trust)))
+  trust: Math.max(0, Math.min(100, Number(saveState.crewTrust?.[member.id] ?? member.trust))),
+  fatigue: Math.max(0, Math.min(100, Number(saveState.crewFatigue?.[member.id] ?? member.fatigue)))
 }));
 if (Array.isArray(saveState.crewAssignments)) {
   for (const assignment of saveState.crewAssignments) {
@@ -444,6 +445,7 @@ function persistShipState() {
   saveState.navigation = navigation;
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
+  saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
   saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
   writeSave(saveState);
 }
@@ -578,7 +580,12 @@ roomActionButton?.addEventListener('click', () => {
   } else if (activeShipRoom === 'quarters') {
     shipState.oxygen = Math.min(100, shipState.oxygen + 20);
     shipState.power = Math.min(100, shipState.power + 5);
-    showToast('CREW QUARTERS: Suit support systems replenished.');
+    crewState = updateCrewCondition(crewState, 150, true);
+    saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
+    const averageFatigue = Math.round(crewState.reduce((sum, member) => sum + member.fatigue, 0) / Math.max(1, crewState.length));
+    if (roomActionStatus) roomActionStatus.textContent = `CREW REST COMPLETE · AVG FATIGUE ${averageFatigue}%`;
+    renderCampaignPanel(campaignPanel, saveState, language);
+    showToast(`CREW QUARTERS: Suit support restored. Crew fatigue reduced · average ${averageFatigue}%.`);
   } else if (activeShipRoom === 'hangar') {
     roverDeployed = !roverDeployed;
     shipInterior.setVehicleDeployed(roverDeployed);
@@ -731,9 +738,10 @@ function assignNextCrewOperation() {
   const assignment = crewAssignments[crewAssignmentIndex % crewAssignments.length];
   crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId)
     .map(member => member.id === assignment.crewId
-      ? { ...member, trust: Math.min(100, member.trust + 5) }
+      ? { ...member, trust: Math.min(100, member.trust + 5), fatigue: Math.min(100, member.fatigue + 4) }
       : member);
   saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
+  saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
   crewAssignmentIndex = (crewAssignmentIndex + 1) % crewAssignments.length;
   saveState.crewAssignments = crewState
     .filter(member => member.assignedTask)
@@ -742,7 +750,7 @@ function assignNextCrewOperation() {
   renderCampaignPanel(campaignPanel, saveState, language);
   const member = crewState.find(item => item.id === assignment.crewId);
   if (crewTaskButton) crewTaskButton.textContent = 'ASSIGN NEXT CREW OPERATION';
-  if (systemsStatus) systemsStatus.textContent = `${assignment.label} · TRUST ${member.trust}% · ${result.ok ? 'SAVED' : 'SAVE UNAVAILABLE'}`;
+  if (systemsStatus) systemsStatus.textContent = `${assignment.label} · TRUST ${member.trust}% · FATIGUE ${Math.round(member.fatigue)}% · ${result.ok ? 'SAVED' : 'SAVE UNAVAILABLE'}`;
   showToast(`${member.name.toUpperCase()}: Operation accepted. Assignment saved to NOVA-01 crew roster.`);
 }
 
@@ -1280,6 +1288,7 @@ function animate() {
     }
   }
   if (started && dialogueBox.hidden) {
+    crewState = updateCrewCondition(crewState, dt, false);
     const roomPowerLoad = activeShipRoom === 'quarters' ? 0.05 : activeShipRoom === 'engine' ? 0.18 : 0.12;
     shipState = simulateSuitAndShip(shipState, dt, { sealed: inBridge || roverDriving, powerLoad: roverDriving ? 0.2 : roomPowerLoad });
     if (oxygenReadout) oxygenReadout.textContent = `${Math.round(shipState.oxygen)}%`;
@@ -1298,7 +1307,8 @@ function animate() {
       saveAccumulator = 0;
       saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
       saveState.inventory = inventory;
-      saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery };
+      saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
+      saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
       writeSave(saveState);
     }
     camera.rotation.order = 'YXZ';
