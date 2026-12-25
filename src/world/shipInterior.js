@@ -1271,6 +1271,89 @@ export function createShipInterior(scene) {
       group.add(viewport);
       animatedQuarterParts.push({ viewport, stars, distantPlanet, planetAtmosphere, planetRing, viewportGlow, viewportLamp, phase: 1.35 });
 
+      // Three-tier hydroponic grow rack gives the crew a living food-production corner.
+      const hydroponics = new THREE.Group();
+      hydroponics.position.set(-9.45, 0, 3.35);
+      const hydroFrameMat = new THREE.MeshStandardMaterial({ color: 0x334b59, metalness: 0.76, roughness: 0.31 });
+      const growTrayMat = new THREE.MeshStandardMaterial({ color: 0x182e38, metalness: 0.42, roughness: 0.48 });
+      const growLightMat = new THREE.MeshStandardMaterial({ color: 0x78e6ff, emissive: 0x269dc5, emissiveIntensity: 1.65 });
+      for (const x of [-0.72, 0.72]) {
+        for (const z of [-1.72, 1.72]) {
+          const upright = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.65, 0.12), hydroFrameMat);
+          upright.position.set(x, 1.85, z);
+          hydroponics.add(upright);
+        }
+      }
+      const growLights = [];
+      const leaves = [];
+      const nutrientPipes = [];
+      for (let tier = 0; tier < 3; tier++) {
+        const y = 0.62 + tier * 1.18;
+        const tray = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.16, 3.72), growTrayMat);
+        tray.position.set(0, y, 0);
+        hydroponics.add(tray);
+        const nutrientLine = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 3.48, 10),
+          new THREE.MeshStandardMaterial({ color: 0x48b9c6, emissive: 0x0b5363, emissiveIntensity: 0.65, metalness: 0.62 })
+        );
+        nutrientLine.rotation.x = Math.PI / 2;
+        nutrientLine.position.set(0.54, y - 0.17, 0);
+        hydroponics.add(nutrientLine);
+        nutrientPipes.push(nutrientLine);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.075, 3.5), growLightMat);
+        lamp.position.set(0, y + 0.43, 0);
+        hydroponics.add(lamp);
+        growLights.push(lamp);
+        for (let plantIndex = 0; plantIndex < 3; plantIndex++) {
+          const plant = new THREE.Group();
+          const z = -1.12 + plantIndex * 1.12;
+          plant.position.set((plantIndex % 2 ? 0.18 : -0.18), y + 0.12, z);
+          const rootPod = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.2, 0.24, 0.25, 12),
+            new THREE.MeshStandardMaterial({ color: 0x526c62, metalness: 0.22, roughness: 0.78 })
+          );
+          rootPod.position.y = 0.1;
+          plant.add(rootPod);
+          const stem = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.055, 0.62, 8),
+            new THREE.MeshStandardMaterial({ color: 0x527d54, roughness: 0.84 })
+          );
+          stem.position.y = 0.48;
+          plant.add(stem);
+          for (let leafIndex = 0; leafIndex < 4; leafIndex++) {
+            const leaf = new THREE.Mesh(
+              new THREE.SphereGeometry(0.22, 12, 9),
+              new THREE.MeshStandardMaterial({ color: [0x4d9a65, 0x6dbb72, 0x347d59][(plantIndex + leafIndex) % 3], roughness: 0.82 })
+            );
+            const angle = leafIndex * Math.PI * 0.5 + plantIndex * 0.4;
+            leaf.position.set(Math.cos(angle) * 0.19, 0.58 + (leafIndex % 2) * 0.12, Math.sin(angle) * 0.19);
+            leaf.scale.set(0.62, 0.42, 1.25);
+            leaf.rotation.z = Math.cos(angle) * 0.42;
+            leaf.rotation.y = angle;
+            plant.add(leaf);
+            leaves.push({ mesh: leaf, phase: tier * 1.7 + plantIndex * 0.8 + leafIndex * 0.5 });
+          }
+          hydroponics.add(plant);
+        }
+      }
+      const nutrientReservoir = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.38, 0.72, 20),
+        new THREE.MeshStandardMaterial({ color: 0x385c68, metalness: 0.68, roughness: 0.28 })
+      );
+      nutrientReservoir.position.set(0.98, 0.56, 0);
+      hydroponics.add(nutrientReservoir);
+      const reservoirGauge = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0x76f0d0, emissive: 0x24bd91, emissiveIntensity: 1.7 })
+      );
+      reservoirGauge.position.set(0.98, 0.63, 0.36);
+      hydroponics.add(reservoirGauge);
+      const growLamp = new THREE.PointLight(0x5be4bb, 1.1, 5.5);
+      growLamp.position.set(0, 2.85, 0);
+      hydroponics.add(growLamp);
+      group.add(hydroponics);
+      animatedQuarterParts.push({ hydroponics, growLights, leaves, nutrientPipes, reservoirGauge, growLamp, phase: 0.85 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1522,6 +1605,21 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.leaves) {
+          part.leaves.forEach(({ mesh, phase }) => {
+            mesh.rotation.z += Math.sin(elapsed * 0.72 + phase) * 0.0009;
+            mesh.rotation.x = Math.sin(elapsed * 0.58 + phase) * 0.035;
+          });
+          const growPulse = 1.15 + (Math.sin(elapsed * 1.45 + part.phase) + 1) * 0.48;
+          part.growLights.forEach((lamp, index) => {
+            lamp.material.emissiveIntensity = growPulse + Math.sin(elapsed * 0.6 + index) * 0.12;
+          });
+          part.nutrientPipes.forEach((pipe, index) => {
+            pipe.material.emissiveIntensity = 0.4 + (Math.sin(elapsed * 1.8 + index + part.phase) + 1) * 0.28;
+          });
+          part.reservoirGauge.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 2.6 + part.phase) + 1) * 0.75;
+          part.growLamp.intensity = 0.85 + (Math.sin(elapsed * 0.9 + part.phase) + 1) * 0.35;
+        }
         if (part.stars) {
           part.stars.forEach(({ mesh, phase }) => {
             const twinkle = 0.55 + (Math.sin(elapsed * 2.2 + phase) + 1) * 0.48;
