@@ -402,7 +402,24 @@ export function createPlanetWorlds(scene) {
         shard.position.set(-65+seeded(i+1200,130),2.8,-35-seeded(i+1300,130));shard.rotation.z=(seeded(i+1400)-.5)*.25;group.add(shard);
       }
       const moonGlow=new THREE.PointLight(0xb4dfff,1.2,220);moonGlow.position.set(20,40,-90);group.add(moonGlow);
-      environmentEffects.push({kind:'polar-glow',light:moonGlow,phase:0,baseIntensity:1.2});
+      const auroraBands = [];
+      const auroraColors = [0x78f4dc, 0x78cfff, 0xb4a7ff];
+      for (let i = 0; i < 3; i += 1) {
+        const auroraMaterial = new THREE.MeshBasicMaterial({
+          color: auroraColors[i], transparent: true, opacity: 0.13,
+          side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const aurora = new THREE.Mesh(
+          new THREE.TorusGeometry(48 + i * 11, 0.42 + i * 0.12, 5, 96, Math.PI * 1.22),
+          auroraMaterial
+        );
+        aurora.position.set(-12 + i * 13, 39 + i * 4, -112 - i * 7);
+        aurora.rotation.set(0.12 + i * 0.08, -0.45 + i * 0.32, 0.16 + i * 0.09);
+        aurora.name = 'Orison polar aurora band ' + (i + 1);
+        group.add(aurora);
+        auroraBands.push({ mesh: aurora, material: auroraMaterial, phase: i * 1.7 });
+      }
+      environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,phase:0,baseIntensity:1.2});
     }
     group.userData.collisionCircles = collisionCircles;
     group.userData.weatherField = weatherField;
@@ -449,6 +466,12 @@ export function createPlanetWorlds(scene) {
             }
           } else if (effect.kind === 'polar-glow') {
             effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(elapsed * 0.34) * 0.12);
+            for (const band of effect.auroraBands ?? []) {
+              const wave = 0.5 + 0.5 * Math.sin(elapsed * 0.22 + band.phase);
+              band.material.opacity = 0.07 + wave * 0.13;
+              band.mesh.rotation.y += delta * (0.006 + band.phase * 0.001);
+              band.mesh.position.y += Math.sin(elapsed * 0.18 + band.phase) * delta * 0.22;
+            }
           }
         }
         const weather = group.userData.weatherField;
