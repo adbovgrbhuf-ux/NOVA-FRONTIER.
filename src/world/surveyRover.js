@@ -675,10 +675,11 @@ export function createSurveyRover(scene) {
         canisterMaterialsLive[index].opacity = stored ? 1 : 0.58;
       });
     },
-    getSolarChargeRate(terrainId, elapsed) {
+    getSolarChargeRate(terrainId, elapsed, upgradeLevel = 0) {
       const sunlight = terrainId === 'vesper-9' ? 0.42 : terrainId === 'nacre' ? 0.72 : terrainId === 'orison' ? 0.58 : 1;
       const panelExposure = 0.88 + Math.max(0, Math.sin(elapsed * 0.025)) * 0.12;
-      return 0.012 * sunlight * panelExposure;
+      const upgradeMultiplier = 1 + Math.max(0, Math.min(3, upgradeLevel)) * 0.18;
+      return 0.012 * sunlight * panelExposure * upgradeMultiplier;
     },
     updateSensor(delta, elapsed, active) {
       solarWings.forEach((wing, index) => {
