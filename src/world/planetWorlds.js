@@ -820,6 +820,22 @@ export function createPlanetWorlds(scene) {
           const windX = Math.cos(conditions.windDirection) * conditions.gustStrength;
           const windZ = Math.sin(conditions.windDirection) * conditions.gustStrength;
           const stormFactor = 0.55 + conditions.stormIntensity * 0.9;
+          if (weather.snow) {
+            for (const effect of group.userData.environmentEffects ?? []) {
+              if (effect.kind !== 'polar-glow') continue;
+              const windHeading = conditions.windDirection;
+              const gustStrength = Math.min(1, conditions.gustStrength / 8);
+              for (const drift of effect.snowDrifts ?? []) {
+                drift.drift.rotation.y = windHeading + Math.sin(elapsed * 0.21 + drift.phase) * 0.08;
+                for (const layer of drift.layers) {
+                  const gustPulse = 0.5 + 0.5 * Math.sin(elapsed * 0.9 + drift.phase + layer.phase);
+                  const baseOpacity = layer.phase < 1 ? 0.045 : 0.022;
+                  layer.material.opacity = baseOpacity + gustStrength * (0.045 + gustPulse * 0.055) * (0.65 + conditions.stormIntensity * 0.35);
+                  layer.mesh.scale.x = 0.9 + gustStrength * (0.22 + gustPulse * 0.32);
+                }
+              }
+            }
+          }
           weather.material.opacity = (weather.snow ? 0.58 : weather.mist ? 0.24 : 0.3) * stormFactor;
           weather.material.size = (weather.snow ? 0.22 : weather.mist ? 0.16 : 0.12) * (0.88 + conditions.precipitation * 0.34);
           for (let index = 0; index < weather.count; index += 1) {
