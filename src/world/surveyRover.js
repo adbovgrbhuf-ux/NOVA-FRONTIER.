@@ -154,6 +154,76 @@ export function createSurveyRover(scene) {
   mast.position.set(0, 3.15, -1.7);
   body.add(mast);
 
+  // Deployable-style solar wings and a high-gain communications dish.
+  // They are fixed in the current prototype; later mission logic can animate hinges.
+  const solarFrameMaterial = new THREE.MeshStandardMaterial({
+    color: 0x718895, metalness: 0.82, roughness: 0.3
+  });
+  const solarCellMaterial = new THREE.MeshStandardMaterial({
+    color: 0x123b61, metalness: 0.48, roughness: 0.26,
+    emissive: 0x071a30, emissiveIntensity: 0.35
+  });
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group();
+    wing.position.set(side * 1.72, 2.42, -0.1);
+    wing.rotation.z = side * -0.035;
+    rover.add(wing);
+    const panelBase = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.075, 2.25), solarFrameMaterial);
+    panelBase.position.x = side * 0.88;
+    panelBase.castShadow = true;
+    wing.add(panelBase);
+    const panelSurface = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.035, 2.14), solarCellMaterial);
+    panelSurface.position.set(side * 0.88, 0.055, 0);
+    wing.add(panelSurface);
+    for (let row = 0; row < 6; row += 1) {
+      for (let column = 0; column < 4; column += 1) {
+        const cell = new THREE.Mesh(
+          new THREE.BoxGeometry(0.31, 0.012, 0.31),
+          solarCellMaterial
+        );
+        cell.position.set(
+          side * 0.88 + (column - 1.5) * 0.345,
+          0.08,
+          (row - 2.5) * 0.345
+        );
+        wing.add(cell);
+      }
+    }
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.48, 12), edgeMaterial);
+    hinge.rotation.z = Math.PI / 2;
+    hinge.position.set(side * 0.18, 0, 0);
+    wing.add(hinge);
+    const support = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.08), solarFrameMaterial);
+    support.position.set(side * 0.48, -0.25, 0);
+    wing.add(support);
+  }
+
+  const dishMount = new THREE.Group();
+  dishMount.position.set(0.72, 3.28, -1.78);
+  rover.add(dishMount);
+  const dishStem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.58, 10), edgeMaterial);
+  dishStem.position.y = 0.29;
+  dishMount.add(dishStem);
+  const dish = new THREE.Mesh(
+    new THREE.SphereGeometry(0.58, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+    new THREE.MeshStandardMaterial({
+      color: 0xb8c8ce, metalness: 0.88, roughness: 0.22,
+      side: THREE.DoubleSide
+    })
+  );
+  dish.rotation.x = Math.PI;
+  dish.position.y = 0.62;
+  dishMount.add(dish);
+  const dishFeed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.095, 10, 8),
+    glow
+  );
+  dishFeed.position.set(0, 1.02, 0.12);
+  dishMount.add(dishFeed);
+  const dishBeacon = new THREE.PointLight(0x69e6ff, 0.45, 5);
+  dishBeacon.position.copy(dishFeed.position);
+  dishMount.add(dishBeacon);
+
   const lamp = new THREE.PointLight(0x66e6ff, 2.2, 24);
   lamp.position.set(0, 2.3, 2.8);
   body.add(lamp);
