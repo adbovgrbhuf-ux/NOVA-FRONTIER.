@@ -176,7 +176,7 @@ function endOpeningCinematic() {
   openingCinematicActive = false;
 }
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -230,7 +230,15 @@ scene.add(new THREE.HemisphereLight(0xc8e8ff, 0x28313a, 2.0));
 const sun = new THREE.DirectionalLight(0xffe4c2, 3.2);
 sun.position.set(-90, 140, 70);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 0.5;
+sun.shadow.camera.far = 420;
+sun.shadow.camera.left = -190;
+sun.shadow.camera.right = 190;
+sun.shadow.camera.top = 190;
+sun.shadow.camera.bottom = -190;
+sun.shadow.bias = -0.00012;
+sun.shadow.normalBias = 0.025;
 scene.add(sun);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ color: 0x777d78, roughness: 1 }));
@@ -1471,7 +1479,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
 });
 
 addEventListener('beforeunload', () => {
