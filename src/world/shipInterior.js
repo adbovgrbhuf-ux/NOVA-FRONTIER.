@@ -898,6 +898,43 @@ export function createShipInterior(scene) {
         group.add(cap);
         dockIndicators.push(indicator);
       }
+      // Four hydraulic service stands add a detailed, animated maintenance perimeter.
+      const hydraulicLifts = [];
+      for (const x of [-1, 1]) {
+        for (const z of [-1, 1]) {
+          const stand = new THREE.Group();
+          stand.position.set(x * 5.55, 0, 1 + z * 5.35);
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 1.15), sharedTrim);
+          foot.position.y = 0.18;
+          stand.add(foot);
+          const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.72, 18), sharedHull);
+          housing.position.y = 1.12;
+          stand.add(housing);
+          const piston = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.17, 0.2, 1.08, 16),
+            new THREE.MeshStandardMaterial({ color: 0x9bb7c5, metalness: 0.88, roughness: 0.2 })
+          );
+          piston.position.y = 2.12;
+          stand.add(piston);
+          const saddle = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.18, 0.72), sharedTrim);
+          saddle.position.y = 2.72;
+          stand.add(saddle);
+          const collar = new THREE.Mesh(
+            new THREE.TorusGeometry(0.25, 0.055, 8, 24),
+            new THREE.MeshStandardMaterial({ color: 0x58dfff, emissive: 0x159acb, emissiveIntensity: 1.5 })
+          );
+          collar.position.y = 1.88;
+          stand.add(collar);
+          const status = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.42, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0x83d8b8, emissive: 0x168a65, emissiveIntensity: 1.25 })
+          );
+          status.position.set(x * -0.27, 1.18, -0.425);
+          stand.add(status);
+          group.add(stand);
+          hydraulicLifts.push({ piston, saddle, collar, status, phase: (x + 1) * 0.9 + (z + 1) * 0.55 });
+        }
+      }
       // Illuminated circular service-bay perimeter around the rover parking zone.
       const bayRing = new THREE.Mesh(
         new THREE.TorusGeometry(4.55, 0.075, 8, 72),
@@ -984,7 +1021,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, bayRing, bayMarkers, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, bayRing, bayMarkers, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -2267,6 +2304,17 @@ export function createShipInterior(scene) {
         if (part.hoistHook) {
           part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
           part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
+        }
+        if (part.hydraulicLifts) {
+          part.hydraulicLifts.forEach((lift, index) => {
+            const stroke = 0.5 + (Math.sin(elapsed * 0.42 + lift.phase) + 1) * 0.16;
+            lift.piston.position.y = 2.02 + stroke;
+            lift.saddle.position.y = 2.62 + stroke;
+            lift.collar.position.y = 1.82 + stroke * 0.48;
+            lift.collar.rotation.y = elapsed * (index % 2 === 0 ? 0.42 : -0.42);
+            lift.collar.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 2.2 + lift.phase) + 1) * 0.75;
+            lift.status.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 1.8 + lift.phase) + 1) * 0.8;
+          });
         }
         if (part.beacon) {
           part.beacon.rotation.y = elapsed * 1.8;
