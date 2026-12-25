@@ -128,7 +128,7 @@ export function createSurveyRover(scene) {
   const turnSignalMaterial = new THREE.MeshStandardMaterial({ color: 0xffa33b, emissive: 0x9a3d08, emissiveIntensity: 0.35, metalness: 0.35, roughness: 0.28 });
   for (const x of [-1.52, 1.52]) {
     for (const z of [2.67, -2.67]) {
-      const signal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.08), turnSignalMaterial);
+      const signal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.08), turnSignalMaterial.clone());
       signal.position.set(x, 1.55, z);
       rover.add(signal);
       turnSignals.push({ mesh: signal, side: Math.sign(x) });
