@@ -73,7 +73,10 @@ let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item, scanStatus: saveS
 let gatePuzzle = createGatePuzzle([2, 0, 1]);
 let worldElapsed = 0;
 let currentWeather;
-let crewState = createCrewState();
+let crewState = createCrewState().map(member => ({
+  ...member,
+  trust: Math.max(0, Math.min(100, Number(saveState.crewTrust?.[member.id] ?? member.trust)))
+}));
 if (Array.isArray(saveState.crewAssignments)) {
   for (const assignment of saveState.crewAssignments) {
     if (assignment?.crewId && assignment?.taskId) {
@@ -578,7 +581,11 @@ function finishMission(missionId, message) {
 
 function assignNextCrewOperation() {
   const assignment = crewAssignments[crewAssignmentIndex % crewAssignments.length];
-  crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId);
+  crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId)
+    .map(member => member.id === assignment.crewId
+      ? { ...member, trust: Math.min(100, member.trust + 5) }
+      : member);
+  saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
   crewAssignmentIndex = (crewAssignmentIndex + 1) % crewAssignments.length;
   saveState.crewAssignments = crewState
     .filter(member => member.assignedTask)
