@@ -501,7 +501,7 @@ function enterShipRoom(roomId) {
       engine: finalProtocol && entries.includes('final-protocol-authorized') && !entries.includes('final-protocol-core-stabilized')
         ? 'STABILIZE NETWORK CORE'
         : 'CHARGE SHIP POWER · 1 ALLOY',
-      quarters: 'RESTORE SUIT OXYGEN',
+      quarters: 'RESTORE SUIT + REST CREW',
       hangar: roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER'
     };
     roomActionButton.textContent = actions[roomId] ?? 'RUN ROOM SYSTEM';
