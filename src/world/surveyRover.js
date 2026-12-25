@@ -238,6 +238,33 @@ export function createSurveyRover(scene) {
   sensorBeacon.position.set(0, 0.3, 0);
   sensorHead.add(sensorBeacon);
 
+  // Twin animated radar scan hoops make the rover's survey system readable in-world.
+  const scanHoops = [];
+  for (let index = 0; index < 2; index += 1) {
+    const material = new THREE.MeshBasicMaterial({
+      color: index === 0 ? 0x65eaff : 0x9beeff,
+      transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.42 + index * 0.16, 0.012, 6, 48), material);
+    hoop.position.y = 0.24 + index * 0.04;
+    hoop.rotation.x = Math.PI / 2;
+    sensorHead.add(hoop);
+    scanHoops.push({ mesh: hoop, material, phase: index * Math.PI });
+  }
+  const scanSweepMaterial = new THREE.MeshBasicMaterial({
+    color: 0x48dff8, transparent: true, opacity: 0,
+    depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  });
+  const scanSweep = new THREE.Mesh(
+    new THREE.ConeGeometry(0.72, 1.65, 24, 1, true),
+    scanSweepMaterial
+  );
+  scanSweep.position.set(0, -0.72, 0);
+  scanSweep.rotation.x = Math.PI;
+  sensorHead.add(scanSweep);
+
   const wheels = [];
   const wheelAnchors = [];
   for (const x of [-1.95, 1.95]) {
@@ -365,6 +392,20 @@ export function createSurveyRover(scene) {
       const pulse = 0.65 + (Math.sin(elapsed * 3.2) + 1) * 0.45;
       sensorBeacon.intensity = active ? pulse * 1.5 : pulse * 0.45;
       sensorLensMaterial.emissiveIntensity = active ? 2.4 : 1.1;
+      scanHoops.forEach(({ mesh, material, phase }) => {
+        if (active) {
+          const wave = (elapsed * 0.72 + phase / (Math.PI * 2)) % 1;
+          const scale = 0.72 + wave * 1.45;
+          mesh.scale.setScalar(scale);
+          material.opacity = (1 - wave) * 0.62;
+          mesh.rotation.z += delta * (phase ? -0.45 : 0.45);
+        } else {
+          material.opacity = 0;
+        }
+      });
+      scanSweepMaterial.opacity = active ? 0.075 + (Math.sin(elapsed * 3.8) + 1) * 0.035 : 0;
+      scanSweep.rotation.y = elapsed * 0.9;
+      scanSweep.scale.setScalar(active ? 1 : 0.82);
       signalElapsed += delta;
       const blinking = Math.sin(signalElapsed * 8.5) > 0.05;
       turnSignals.forEach(({ mesh, side }) => {
