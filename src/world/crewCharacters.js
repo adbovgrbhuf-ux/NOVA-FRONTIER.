@@ -93,8 +93,9 @@ export function createCrewCharacters() {
       addHead(new THREE.SphereGeometry(0.2,16,12),hair,[0,0.25,-0.06],[1,0.42,0.8]);
     }
     const eyeMat=new THREE.MeshStandardMaterial({color:0x15191b,roughness:0.35});
+    const eyeMeshes = [];
     for(const side of [-1,1]){
-      addHead(new THREE.SphereGeometry(0.032,10,8),eyeMat,[side*0.105,0.02,-0.235]);
+      eyeMeshes.push(addHead(new THREE.SphereGeometry(0.032,10,8),eyeMat,[side*0.105,0.02,-0.235]));
       addHead(new THREE.SphereGeometry(0.055,10,8),skin,[side*0.26,-0.03,0]);
     }
     addHead(new THREE.ConeGeometry(0.055,0.12,8),skin,[0,-0.05,-0.27],[0.72,1,0.8]);
@@ -148,6 +149,8 @@ export function createCrewCharacters() {
       legPivots,
       walkClock:Math.random()*6.28,
       gesturePhase: member.id.length * 0.73,
+      blinkPhase: member.id.length * 1.91,
+      eyeMeshes,
       headPivot
     };
     group.add(root);
@@ -164,6 +167,12 @@ export function createCrewCharacters() {
         root.rotation.z=Math.sin(phase*0.55)*0.008;
         d.headPivot.rotation.y = Math.sin(phase * 0.34 + d.gesturePhase) * 0.075;
         d.headPivot.rotation.x = Math.sin(phase * 0.27 + d.gesturePhase) * 0.028;
+        // Individually phased natural blinks: brief eyelid-like vertical compression.
+        const blinkCycle = (elapsed * 0.72 + d.blinkPhase) % 4.6;
+        const blink = Math.max(0, 1 - Math.abs(blinkCycle - 0.12) / 0.12);
+        for (const eye of d.eyeMeshes) {
+          eye.scale.y = 1 - blink * 0.88;
+        }
         // Distinct subtle idle gestures keep the bridge crew from looking like static mannequins.
         const roleMotion = d.memberId === 'adrian' ? 0.075
           : d.memberId === 'elena' || d.memberId === 'kareem' ? 0.045
