@@ -751,9 +751,12 @@ export function createSurveyRover(scene) {
     },
     updateSuspension(elapsed, speed, terrainId) {
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
+      const yaw = rover.rotation.y;
+      const cosYaw = Math.cos(yaw);
+      const sinYaw = Math.sin(yaw);
       const samples = wheelAnchors.map(({ x, z }) => {
-        const worldX = rover.position.x + x;
-        const worldZ = rover.position.z + z;
+        const worldX = rover.position.x + x * cosYaw + z * sinYaw;
+        const worldZ = rover.position.z - x * sinYaw + z * cosYaw;
         return sampleTerrain(worldX, worldZ, roughness);
       });
 
@@ -766,7 +769,8 @@ export function createSurveyRover(scene) {
       const rear = rearSamples.reduce((sum, value) => sum + value, 0) / rearSamples.length;
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
 
-      rover.position.y = average + bounce;
+      const groundOffset = terrainId === 'kepler-outpost' ? 0 : -0.12;
+      rover.position.y = average + groundOffset + bounce;
       body.position.y = 0;
       body.rotation.x = THREE.MathUtils.clamp((front - rear) * 0.045, -0.11, 0.11);
       body.rotation.z = THREE.MathUtils.clamp((left - right) * 0.055, -0.1, 0.1);
