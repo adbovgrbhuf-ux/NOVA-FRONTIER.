@@ -27,7 +27,7 @@ import { createSurveyRover, createRoverExtractionEffect } from './world/surveyRo
 import { createRoverScannerGuide } from './world/roverScannerGuide.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 import { resolveCircleCollisions } from './systems/worldCollision.js';
-import { getNearestGroundSignal, getGroundScannerProgress, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
+import { getNearestGroundSignal, getGroundScannerProgress, getGroundSignalNodes, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE } from './systems/groundScanner.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -1134,7 +1134,14 @@ function scanGroundResources() {
 
 function updateGroundScannerHUD() {
   const progress = getGroundScannerProgress(navigation.currentPlanet, saveState.discoveredEntries);
-  if (groundScannerProgress) groundScannerProgress.textContent = `RECOVERED DEPOSITS · ${progress.recovered} / ${progress.total}`;
+  const surveyedPlanets = ['kepler-outpost', 'vesper-9', 'nacre', 'orison'];
+  const expeditionTotals = surveyedPlanets.reduce((totals, planetId) => {
+    const nodes = getGroundSignalNodes(planetId);
+    totals.total += nodes.length;
+    totals.recovered += nodes.filter(node => saveState.discoveredEntries.includes(node.id)).length;
+    return totals;
+  }, { recovered: 0, total: 0 });
+  if (groundScannerProgress) groundScannerProgress.textContent = `PLANET ${progress.recovered}/${progress.total} · EXPEDITION ${expeditionTotals.recovered}/${expeditionTotals.total}`;
   if (!roverDriving) {
     roverScannerGuide.update(surveyRover.group.position, null, navigation.currentPlanet, false, worldElapsed);
     if (groundScannerAlert) groundScannerAlert.hidden = true;
