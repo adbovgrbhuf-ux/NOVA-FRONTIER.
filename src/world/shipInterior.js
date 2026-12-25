@@ -450,6 +450,54 @@ export function createShipInterior(scene) {
       diagnosticScreen.rotation.y = Math.PI / 2;
       diagnosticScreen.position.set(0.89, 3.05, 0);
       engineeringBench.add(diagnosticScreen);
+      // Organized precision-tool wall, calibrated instruments and retractable service leads.
+      const toolBoard = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.12, 4.05), sharedHull);
+      toolBoard.position.set(-0.7, 2.65, 0);
+      engineeringBench.add(toolBoard);
+      const toolStatusLights = [];
+      const toolShapes = [];
+      for (let index = 0; index < 6; index++) {
+        const z = -1.55 + index * 0.62;
+        const toolHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.58, 12), sharedTrim);
+        toolHandle.position.set(-0.79, 2.72, z);
+        toolHandle.rotation.z = Math.PI / 2;
+        engineeringBench.add(toolHandle);
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.2, 12), accent);
+        grip.position.set(-0.79, 2.72, z - 0.2);
+        grip.rotation.z = Math.PI / 2;
+        engineeringBench.add(grip);
+        const toolTip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 12), sharedTrim);
+        toolTip.position.set(-0.79, 2.72, z + 0.38);
+        toolTip.rotation.x = Math.PI / 2;
+        engineeringBench.add(toolTip);
+        toolShapes.push(toolHandle, grip, toolTip);
+        const status = new THREE.Mesh(
+          new THREE.SphereGeometry(0.055, 10, 8),
+          new THREE.MeshStandardMaterial({ color: 0x7de8bd, emissive: 0x28b77b, emissiveIntensity: 1.2 })
+        );
+        status.position.set(-0.8, 3.22, z);
+        engineeringBench.add(status);
+        toolStatusLights.push(status);
+      }
+      const cableReels = [];
+      for (const z of [-1.15, 1.15]) {
+        const reel = new THREE.Group();
+        reel.position.set(-0.42, 1.78, z);
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 20), sharedTrim);
+        drum.rotation.z = Math.PI / 2;
+        reel.add(drum);
+        for (const side of [-1, 1]) {
+          const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.08, 20), accent);
+          flange.rotation.z = Math.PI / 2;
+          flange.position.x = side * 0.14;
+          reel.add(flange);
+        }
+        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.32, 12), sharedHull);
+        axle.rotation.z = Math.PI / 2;
+        reel.add(axle);
+        engineeringBench.add(reel);
+        cableReels.push(reel);
+      }
       const diagnosticBars = [];
       const diagnosticColors = [0x4bdcff, 0x83d8b8, 0xffb45c];
       for (let row = 0; row < 3; row++) {
@@ -512,6 +560,8 @@ export function createShipInterior(scene) {
       engineeringBench.add(probeCarriage);
       group.add(engineeringBench);
       animatedEngineParts.push({
+        toolStatusLights,
+        cableReels,
         diagnosticBars,
         diagnosticCursor,
         diagnosticLamp,
@@ -992,6 +1042,17 @@ export function createShipInterior(scene) {
           const travel = (elapsed * 0.32 + part.phase) % 1;
           part.powerCablePulse.position.copy(part.curve.getPoint(travel));
           part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
+        }
+        if (part.toolStatusLights) {
+          part.toolStatusLights.forEach((light, index) => {
+            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.1 + index * 0.72 + part.phase) + 1) * 0.72;
+          });
+          if (part.cableReels) {
+            part.cableReels.forEach((reel, index) => {
+              reel.rotation.x = Math.sin(elapsed * 0.32 + index * Math.PI) * 0.08;
+              reel.children[0].rotation.x += delta * (0.18 + index * 0.04);
+            });
+          }
         }
         if (part.diagnosticBars) {
           part.diagnosticBars.forEach((bar, index) => {
