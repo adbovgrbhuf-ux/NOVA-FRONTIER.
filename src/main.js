@@ -1613,6 +1613,7 @@ addEventListener('beforeunload', () => {
   saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
   saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
   saveState.crewOperationProgress = { ...crewOperationProgress };
+  saveState.crewExperience = { ...crewExperience };
   saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
   writeSave(saveState);
 });
