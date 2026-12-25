@@ -7,6 +7,62 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
   const result = desired.clone();
   if (!colliders.length) return result;
 
+  // Continuous swept-circle test prevents fast vehicles crossing thin obstacle footprints
+  // between frames. At first contact, remove only the inward part of the remaining motion.
+  const moveX = desired.x - previous.x;
+  const moveZ = desired.z - previous.z;
+  const moveLengthSquared = moveX * moveX + moveZ * moveZ;
+  if (moveLengthSquared > 0.000001) {
+    let sweepStartX = previous.x;
+    let sweepStartZ = previous.z;
+    let sweepEndX = desired.x;
+    let sweepEndZ = desired.z;
+    for (let pass = 0; pass < 3; pass += 1) {
+      let earliestHit = 1;
+      let hitObstacle = null;
+      for (const obstacle of colliders) {
+        const radius = obstacle.radius + bodyRadius;
+        const offsetX = sweepStartX - obstacle.x;
+        const offsetZ = sweepStartZ - obstacle.z;
+        const startDistanceSquared = offsetX * offsetX + offsetZ * offsetZ;
+        if (startDistanceSquared <= radius * radius) continue;
+        const segmentX = sweepEndX - sweepStartX;
+        const segmentZ = sweepEndZ - sweepStartZ;
+        const a = segmentX * segmentX + segmentZ * segmentZ;
+        if (a < 0.000001) continue;
+        const b = 2 * (offsetX * segmentX + offsetZ * segmentZ);
+        const discriminant = b * b - 4 * a * (startDistanceSquared - radius * radius);
+        if (discriminant < 0) continue;
+        const hitTime = (-b - Math.sqrt(discriminant)) / (2 * a);
+        if (hitTime < 0 || hitTime > earliestHit || hitTime > 1) continue;
+        const endDot = (sweepEndX - obstacle.x) * segmentX + (sweepEndZ - obstacle.z) * segmentZ;
+        if (endDot >= 0) continue;
+        earliestHit = hitTime;
+        hitObstacle = obstacle;
+      }
+      if (!hitObstacle) break;
+
+      const segmentX = sweepEndX - sweepStartX;
+      const segmentZ = sweepEndZ - sweepStartZ;
+      const contactX = sweepStartX + segmentX * earliestHit;
+      const contactZ = sweepStartZ + segmentZ * earliestHit;
+      let normalX = contactX - hitObstacle.x;
+      let normalZ = contactZ - hitObstacle.z;
+      const normalLength = Math.hypot(normalX, normalZ) || 1;
+      normalX /= normalLength;
+      normalZ /= normalLength;
+      const remainingX = segmentX * (1 - earliestHit);
+      const remainingZ = segmentZ * (1 - earliestHit);
+      const inwardMotion = remainingX * normalX + remainingZ * normalZ;
+      sweepStartX = contactX;
+      sweepStartZ = contactZ;
+      sweepEndX = contactX + remainingX - Math.min(0, inwardMotion) * normalX;
+      sweepEndZ = contactZ + remainingZ - Math.min(0, inwardMotion) * normalZ;
+    }
+    result.x = sweepEndX;
+    result.z = sweepEndZ;
+  }
+
   // Iterative radial separation handles clusters of nearby rocks.
   for (let pass = 0; pass < 6; pass += 1) {
     let changed = false;
