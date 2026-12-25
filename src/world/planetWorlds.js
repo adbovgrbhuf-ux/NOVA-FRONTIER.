@@ -400,6 +400,47 @@ export function createPlanetWorlds(scene) {
 
     const environmentEffects = [];
     if(id==='vesper-9'){
+      // Three drifting volcanic dust vortices create moving, layered storm columns.
+      for (let vortexIndex = 0; vortexIndex < 3; vortexIndex += 1) {
+        const particleCount = 72;
+        const vortexX = -72 + vortexIndex * 68;
+        const vortexZ = -118 - (vortexIndex % 2) * 34;
+        const vortexPositions = new Float32Array(particleCount * 3);
+        const vortexSeeds = new Float32Array(particleCount);
+        for (let particle = 0; particle < particleCount; particle += 1) {
+          vortexSeeds[particle] = seeded(vortexIndex * 911 + particle * 17 + 9200, 1);
+          vortexPositions[particle * 3] = vortexX;
+          vortexPositions[particle * 3 + 1] = 0.5;
+          vortexPositions[particle * 3 + 2] = vortexZ;
+        }
+        const vortexGeometry = new THREE.BufferGeometry();
+        vortexGeometry.setAttribute('position', new THREE.BufferAttribute(vortexPositions, 3));
+        const vortexMaterial = new THREE.PointsMaterial({
+          color: vortexIndex === 1 ? 0xc58a69 : 0x9c715d,
+          size: 0.62, transparent: true, opacity: 0.34,
+          depthWrite: false, blending: THREE.NormalBlending, sizeAttenuation: true
+        });
+        const vortexParticles = new THREE.Points(vortexGeometry, vortexMaterial);
+        vortexParticles.frustumCulled = false;
+        vortexParticles.name = 'Vesper-9 drifting ash vortex ' + (vortexIndex + 1);
+        group.add(vortexParticles);
+        const vortexCoreMaterial = new THREE.MeshBasicMaterial({
+          color: 0x6e5147, transparent: true, opacity: 0.055,
+          side: THREE.DoubleSide, depthWrite: false
+        });
+        const vortexCore = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 3.6, 17, 20, 1, true),
+          vortexCoreMaterial
+        );
+        vortexCore.position.set(vortexX, 8.5, vortexZ);
+        group.add(vortexCore);
+        environmentEffects.push({
+          kind: 'dust-vortex', particles: vortexParticles, geometry: vortexGeometry,
+          positions: vortexPositions, seeds: vortexSeeds, count: particleCount,
+          material: vortexMaterial, core: vortexCore, coreMaterial: vortexCoreMaterial,
+          originX: vortexX, originZ: vortexZ, phase: vortexIndex * 2.1
+        });
+      }
       for(let i=0;i<7;i++){
         const vent=new THREE.Mesh(new THREE.ConeGeometry(2.8,5+i%3,7),new THREE.MeshStandardMaterial({color:0x292321,roughness:1}));
         vent.position.set(-34+i*11,2.2,-72-(i%2)*12); group.add(vent);
@@ -540,7 +581,27 @@ export function createPlanetWorlds(scene) {
       for (const group of Object.values(worlds)) {
         if (!group.visible) continue;
         for (const effect of group.userData.environmentEffects ?? []) {
-          if (effect.kind === 'thermal-vent') {
+          if (effect.kind === 'dust-vortex') {
+            const driftX = Math.sin(elapsed * 0.075 + effect.phase) * 13;
+            const driftZ = Math.cos(elapsed * 0.061 + effect.phase) * 8;
+            for (let particle = 0; particle < effect.count; particle += 1) {
+              const offset = particle * 3;
+              const seed = effect.seeds[particle];
+              const age = (elapsed * (0.11 + seed * 0.045) + seed * 5.7 + effect.phase) % 1;
+              const angle = age * Math.PI * 2 * 4.2 + seed * Math.PI * 2;
+              const radius = 0.65 + age * (2.8 + seed * 2.2);
+              effect.positions[offset] = effect.originX + driftX + Math.cos(angle) * radius;
+              effect.positions[offset + 1] = 0.35 + age * (15 + seed * 5);
+              effect.positions[offset + 2] = effect.originZ + driftZ + Math.sin(angle) * radius;
+            }
+            effect.geometry.attributes.position.needsUpdate = true;
+            const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.7 + effect.phase);
+            effect.material.opacity = 0.2 + pulse * 0.19;
+            effect.core.position.x = effect.originX + driftX;
+            effect.core.position.z = effect.originZ + driftZ;
+            effect.core.rotation.y += delta * 0.16;
+            effect.coreMaterial.opacity = 0.025 + pulse * 0.045;
+          } else if (effect.kind === 'thermal-vent') {
             const flicker = 0.82 + Math.sin(elapsed * 4.1 + effect.phase) * 0.12 + Math.sin(elapsed * 11.7 + effect.phase * 1.8) * 0.06;
             effect.light.intensity = effect.baseIntensity * flicker;
             effect.lavaMaterial.opacity = 0.68 + flicker * 0.2;
