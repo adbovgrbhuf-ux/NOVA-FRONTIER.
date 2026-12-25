@@ -584,6 +584,7 @@ function assignNextCrewOperation() {
     .filter(member => member.assignedTask)
     .map(member => ({ crewId: member.id, taskId: member.assignedTask }));
   const result = writeSave(saveState);
+  renderCampaignPanel(campaignPanel, saveState, language);
   const member = crewState.find(item => item.id === assignment.crewId);
   if (crewTaskButton) crewTaskButton.textContent = 'ASSIGN NEXT CREW OPERATION';
   if (systemsStatus) systemsStatus.textContent = `${assignment.label} · TRUST ${member.trust}% · ${result.ok ? 'SAVED' : 'SAVE UNAVAILABLE'}`;
