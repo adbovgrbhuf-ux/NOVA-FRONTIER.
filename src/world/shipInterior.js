@@ -291,6 +291,63 @@ export function createShipInterior(scene) {
         animatedEngineParts.push({ energyColumn, upperRing, lowerRing, chargeIndicator, chargeLight, phase: index * 1.15, cell });
       }
 
+      // Engine-room emergency warning beacons and pressure-isolation bulkhead.
+      const warningMaterial = new THREE.MeshStandardMaterial({
+        color: 0xff382f,
+        emissive: 0xc91510,
+        emissiveIntensity: 1.8,
+        metalness: 0.18,
+        roughness: 0.24
+      });
+      for (const [x, z, phase] of [[-10.2, -9.4, 0], [10.2, -9.4, 1.4], [-10.2, 9.1, 2.8], [10.2, 9.1, 4.2]]) {
+        const beaconAssembly = new THREE.Group();
+        beaconAssembly.position.set(x, 6.75, z);
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.34, 16), sharedTrim);
+        pedestal.position.y = -0.35;
+        beaconAssembly.add(pedestal);
+        const beaconLens = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.62, 20), warningMaterial);
+        beaconAssembly.add(beaconLens);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 10), warningMaterial);
+        cap.position.y = 0.31;
+        beaconAssembly.add(cap);
+        const beaconLight = new THREE.PointLight(0xff3028, 2.4, 7.5);
+        beaconLight.position.y = 0.1;
+        beaconAssembly.add(beaconLight);
+        group.add(beaconAssembly);
+        animatedEngineParts.push({ warningBeacon: beaconAssembly, beaconLens, beaconLight, phase });
+      }
+
+      const bulkhead = new THREE.Group();
+      bulkhead.position.set(0, 0, 10.72);
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 6.8, 0.48), sharedTrim);
+      doorFrame.position.y = 3.4;
+      bulkhead.add(doorFrame);
+      const doorPanels = [];
+      for (const side of [-1, 1]) {
+        const panel = new THREE.Group();
+        panel.position.set(side * 1.22, 3.2, -0.29);
+        const slab = new THREE.Mesh(
+          new THREE.BoxGeometry(2.42, 6.1, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0x263e4c, metalness: 0.82, roughness: 0.3 })
+        );
+        panel.add(slab);
+        const reinforcement = new THREE.Mesh(new THREE.BoxGeometry(0.16, 5.7, 0.12), sharedTrim);
+        reinforcement.position.x = side * 0.94;
+        panel.add(reinforcement);
+        const warningStrip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 5.45, 0.08), warningMaterial);
+        warningStrip.position.x = -side * 0.94;
+        panel.add(warningStrip);
+        bulkhead.add(panel);
+        doorPanels.push({ panel, side });
+      }
+      for (const side of [-1, 1]) {
+        const track = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.7, 0.32), sharedHull);
+        track.position.set(side * 2.68, 3.4, -0.3);
+        bulkhead.add(track);
+      }
+      group.add(bulkhead);
+      animatedEngineParts.push({ bulkheadPanels: doorPanels, bulkheadWarning: warningMaterial });
+
       // Central HVAC trunks and three powered ceiling ventilation fans.
       for (const side of [-1, 1]) {
         const duct = new THREE.Mesh(
@@ -683,6 +740,19 @@ export function createShipInterior(scene) {
         }
         if (part.fanRotor) part.fanRotor.rotation.y += delta * (1.45 + Math.sin(elapsed * 0.32 + part.phase) * 0.12);
         if (part.airflow) part.airflow.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.5 + part.phase) + 1) * 0.6;
+        if (part.warningBeacon) {
+          part.warningBeacon.rotation.y = elapsed * 2.2 + part.phase;
+          const warningPulse = 0.45 + (Math.sin(elapsed * 5.2 + part.phase) + 1) * 0.78;
+          if (part.beaconLens) part.beaconLens.material.emissiveIntensity = warningPulse;
+          if (part.beaconLight) part.beaconLight.intensity = 0.6 + warningPulse * 1.7;
+        }
+        if (part.bulkheadPanels) {
+          const cycle = (Math.sin(elapsed * 0.22) + 1) * 0.5;
+          for (const entry of part.bulkheadPanels) {
+            entry.panel.position.x = entry.side * (1.22 + cycle * 0.28);
+          }
+          if (part.bulkheadWarning) part.bulkheadWarning.emissiveIntensity = 0.7 + (Math.sin(elapsed * 3.4) + 1) * 0.65;
+        }
         if (part.bead && part.curve) {
           const flow = (elapsed * 0.22 + part.phase) % 1;
           part.bead.position.copy(part.curve.getPoint(flow));
