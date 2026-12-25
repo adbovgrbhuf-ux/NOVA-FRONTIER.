@@ -131,3 +131,10 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 /* Ground-scanner recovery progress */
 .ground-scanner-alert #ground-scanner-progress{display:block;margin-top:5px;color:#75d8b5;font:8px Orbitron;letter-spacing:1px}
 .ground-scanner-alert #ground-scanner-status{display:block}
+
+/* Current mission field objectives */
+.mission-objective-steps{margin:8px 0 10px;padding:8px 10px;background:#0a2230;border:1px solid #54cde455}
+.mission-objective-steps summary{cursor:pointer;color:#7ce4f4;font:8px Orbitron;letter-spacing:1px}
+.mission-objective-steps ol{display:grid;gap:6px;margin:9px 0 2px;padding:0;list-style:none}
+.mission-objective-steps li{display:flex;gap:8px;align-items:flex-start;color:#c5dce4;font:9px/1.45 Orbitron}
+.mission-objective-steps li span{flex:0 0 20px;color:#6bd8ed;font-variant-numeric:tabular-nums}
