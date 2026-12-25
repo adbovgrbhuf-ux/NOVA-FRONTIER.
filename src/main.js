@@ -1615,7 +1615,14 @@ function animate() {
         dt,
         (sampleX, sampleZ) => planetWorlds.getSurfaceHeight(navigation.currentPlanet, sampleX, sampleZ)
       );
-      surveyRover.updateDust(dt, velocity.length(), navigation.currentPlanet);
+      surveyRover.updateDust(
+        dt,
+        velocity.length(),
+        navigation.currentPlanet,
+        roverSurfaceTraction,
+        forwardInput,
+        braking
+      );
       surveyRover.updateSensor(dt, worldElapsed, velocity.length() > 0.5);
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
