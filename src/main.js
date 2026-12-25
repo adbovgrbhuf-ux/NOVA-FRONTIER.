@@ -308,6 +308,8 @@ const planetSites = createPlanetSites(scene);
 const orisonCave = createOrisonCave(scene);
 const vesperResearchRelay = createVesperResearchRelay(scene);
 const vesperSentinel = createVesperSentinel(scene);
+const sentinelScanProgress = () => Math.min(3, [1, 2, 3].filter(stage => saveState.discoveredEntries.includes(`vesper-sentinel-scan-${stage}`)).length);
+vesperSentinel.setScanProgress(sentinelScanProgress());
 vesperSentinel.setActive(navigation.currentPlanet === 'vesper-9' && saveState.missionId >= 6 && !saveState.discoveredEntries.includes('vesper-sentinel-disabled'));
 const nacreObservatory = createNacreObservatory(scene);
 const planetFauna = createPlanetFauna(scene);
@@ -944,17 +946,23 @@ function interactNearby() {
   }
   const sentinelContact = vesperSentinel.getNearby(camera.position, 10);
   if (sentinelContact) {
-    if (vesperSentinel.deactivate()) {
-      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'vesper-sentinel-disabled'])];
+    const nextStage = Math.min(3, sentinelScanProgress() + 1);
+    if (nextStage < 3) {
+      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, `vesper-sentinel-scan-${nextStage}`])];
+      vesperSentinel.setScanProgress(nextStage);
+      persistShipState();
+      showToast(`SENTINEL CORE SCAN · STAGE ${nextStage}/3 · ALIGNMENT DATA RECORDED.`);
+    } else if (vesperSentinel.deactivate()) {
+      saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, 'vesper-sentinel-scan-3', 'vesper-sentinel-disabled'])];
       saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 2;
       inventory.credits += 20;
       saveState.resources.credits = inventory.credits;
       persistShipState();
       renderCampaignPanel(campaignPanel, saveState, language);
       if (saveState.missionId === 6 && !saveState.completedMissions.includes(6)) {
-        finishMission(6, 'ELENA: Sentinel control core secured. Research +2 · Credits +20. Mission 06 complete.');
+        finishMission(6, 'ELENA: Three-phase sentinel core scan complete. Research +2 · Credits +20. Mission 06 complete.');
       } else {
-        showToast('SENTINEL DISABLED: Control core secured. Research +2 · Credits +20.');
+        showToast('SENTINEL CORE STABILIZED: Research +2 · Credits +20.');
       }
     }
     return;
@@ -987,7 +995,7 @@ function interactNearby() {
       saveState.resources.credits = inventory.credits;
       persistShipState();
       renderCampaignPanel(campaignPanel, saveState, language);
-      playExtractionSound(signal.kind);
+      playScanSound();
       showToast(`ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
     }
     return;
