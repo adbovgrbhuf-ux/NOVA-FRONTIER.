@@ -1605,7 +1605,8 @@ function animate() {
         forwardInput,
         roverSurfaceTraction,
         dt,
-        lateralInput * 0.42 * surveyRover.getDriveProfile(navigation.currentPlanet).steering
+        lateralInput * 0.42 * surveyRover.getDriveProfile(navigation.currentPlanet).steering,
+        keys.Space || keys.KeyX
       );
       surveyRover.updateSuspension(
         worldElapsed,
