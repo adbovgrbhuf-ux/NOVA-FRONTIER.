@@ -1599,7 +1599,8 @@ function animate() {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, planetWorlds.getSurfaceHeight(navigation.currentPlanet, camera.position.x, camera.position.z - 3.4), camera.position.z - 3.4), yaw);
       const roverForward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const signedForwardSpeed = velocity.dot(roverForward);
-      surveyRover.roll(signedForwardSpeed * dt);
+      const roverSurfaceTraction = surveyRover.getDriveProfile(navigation.currentPlanet).traction;
+      surveyRover.roll(signedForwardSpeed * dt, forwardInput, roverSurfaceTraction, dt);
       surveyRover.updateSuspension(
         worldElapsed,
         velocity.length(),
