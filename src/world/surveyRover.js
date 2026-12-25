@@ -636,7 +636,7 @@ export function createSurveyRover(scene) {
       const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
       wheelAnchors.forEach(({ x, z, wheel }, index) => {
         // A lightly loaded wheel spins and skids more readily than a planted wheel.
-        const suspensionLoad = THREE.MathUtils.clamp(0.55 + wheelSuspensionOffsets[index] * 1.15, 0.35, 1);
+        const suspensionLoad = THREE.MathUtils.clamp(0.5 + wheelSuspensionOffsets[index] / 0.72, 0.08, 1);
         const wheelSlip = driveTorque * (1.35 - suspensionLoad * 0.55);
         // Low-grip surfaces allow a longer wheel skid under hard braking;
         // unloaded wheels lock earlier while loaded wheels retain more rotation.
@@ -969,13 +969,19 @@ export function createSurveyRover(scene) {
     getSuspensionTelemetry() {
       const averageCompression = wheelSuspensionOffsets.reduce((sum, value) => sum + value, 0) / wheelSuspensionOffsets.length;
       const peakCompression = Math.max(...wheelSuspensionOffsets.map(value => Math.abs(value)));
+      // Positive suspension travel represents a loaded/compressed wheel; negative
+      // travel represents droop and therefore a lower share of the rover's load.
+      const wheelLoads = Array.from(wheelSuspensionOffsets, value =>
+        Math.round(THREE.MathUtils.clamp(0.5 + value / 0.72, 0.08, 1) * 100)
+      );
+      const contactLoad = wheelLoads.reduce((sum, value) => sum + value, 0) / (wheelLoads.length * 100);
       return {
         averageCompression,
         peakCompression,
         pitch: chassisPitch,
         roll: chassisRoll,
-        contactLoad: THREE.MathUtils.clamp(peakCompression / 0.36, 0, 1),
-        wheelLoads: Array.from(wheelSuspensionOffsets, value => Math.round(THREE.MathUtils.clamp(Math.abs(value) / 0.36, 0, 1) * 100))
+        contactLoad,
+        wheelLoads
       };
     }
   };
