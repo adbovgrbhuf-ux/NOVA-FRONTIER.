@@ -23,9 +23,9 @@ const SCAN_NODES = {
 
 const DIRECTIONS = ['FRONT', 'FRONT RIGHT', 'RIGHT', 'BACK RIGHT', 'BACK', 'BACK LEFT', 'LEFT', 'FRONT LEFT'];
 
-export function getNearestGroundSignal(planetId, position, heading = 0, discoveredEntries = []) {
+export function getGroundSignalContacts(planetId, position, heading = 0, discoveredEntries = []) {
   const discovered = new Set(discoveredEntries);
-  const candidates = (SCAN_NODES[planetId] ?? [])
+  return (SCAN_NODES[planetId] ?? [])
     .filter(node => !discovered.has(node.id))
     .map(node => {
       const dx = node.x - position.x;
@@ -37,7 +37,10 @@ export function getNearestGroundSignal(planetId, position, heading = 0, discover
       return { ...node, distance, direction: DIRECTIONS[sector] };
     })
     .sort((a, b) => a.distance - b.distance);
-  return candidates[0] ?? null;
+}
+
+export function getNearestGroundSignal(planetId, position, heading = 0, discoveredEntries = []) {
+  return getGroundSignalContacts(planetId, position, heading, discoveredEntries)[0] ?? null;
 }
 
 export function getGroundScannerProgress(planetId, discoveredEntries = []) {
