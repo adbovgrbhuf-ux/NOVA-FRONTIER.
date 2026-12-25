@@ -1466,6 +1466,7 @@ function animate() {
     let response;
     let roverSlopeGradientX = 0;
     let roverSlopeGradientZ = 0;
+    let roverUphillLoad = 0;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
       const surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
@@ -1483,6 +1484,7 @@ function animate() {
         - planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX, roverSampleZ - slopeSampleDistance)
       ) / (slopeSampleDistance * 2);
       const forwardGrade = roverSlopeGradientX * -Math.sin(yaw) + roverSlopeGradientZ * -Math.cos(yaw);
+      roverUphillLoad = THREE.MathUtils.clamp(forwardGrade, 0, 0.65);
       const slopeGrip = THREE.MathUtils.clamp(1 - Math.hypot(roverSlopeGradientX, roverSlopeGradientZ) * 1.4, 0.62, 1);
       const uphillSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, forwardGrade) * 0.65 + Math.max(0, -forwardGrade) * 0.12, 0.72, 1.08);
       const baseSpeed = roverBattery <= 0 ? 0 : forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11;
@@ -1607,7 +1609,8 @@ function animate() {
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
-      const roverDrain = boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009;
+      const uphillPowerLoad = velocity.length() > 0.5 ? roverUphillLoad * 0.026 : 0;
+      const roverDrain = (boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009) + uphillPowerLoad;
       const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed, roverUpgradeLevel);
       const netBatteryRate = solarCharge - roverDrain;
       roverBattery = THREE.MathUtils.clamp(roverBattery + netBatteryRate * dt, 0, getRoverBatteryCapacity());
@@ -1616,7 +1619,9 @@ function animate() {
         roverSolarStatus.dataset.state = netBatteryRate > 0.003 ? 'charging' : netBatteryRate < -0.003 ? 'draining' : 'stable';
       }
       roverMotorTemperature = THREE.MathUtils.clamp(
-        roverMotorTemperature + (boostingNow ? (roverThermalProtection ? 1.2 : 7.5) : velocity.length() > 0.5 ? 2.1 : 0.35) * dt - (roverThermalProtection || brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
+        roverMotorTemperature + (boostingNow ? (roverThermalProtection ? 1.2 : 7.5) : velocity.length() > 0.5 ? 2.1 : 0.35) * dt
+          + (velocity.length() > 0.5 ? roverUphillLoad * 2.8 : 0) * dt
+          - (roverThermalProtection || brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
         20, 112
       );
       if (!roverThermalProtection && roverMotorTemperature >= 95) roverThermalProtection = true;
