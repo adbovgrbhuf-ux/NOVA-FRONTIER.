@@ -968,7 +968,8 @@ export function createSurveyRover(scene) {
         peakCompression,
         pitch: chassisPitch,
         roll: chassisRoll,
-        contactLoad: THREE.MathUtils.clamp(peakCompression / 0.36, 0, 1)
+        contactLoad: THREE.MathUtils.clamp(peakCompression / 0.36, 0, 1),
+        wheelLoads: Array.from(wheelSuspensionOffsets, value => Math.round(THREE.MathUtils.clamp(Math.abs(value) / 0.36, 0, 1) * 100))
       };
     }
   };
