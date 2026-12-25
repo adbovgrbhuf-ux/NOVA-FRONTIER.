@@ -752,23 +752,38 @@ function finishMission(missionId, message) {
 }
 
 function assignNextCrewOperation() {
-  const assignment = crewAssignments[crewAssignmentIndex % crewAssignments.length];
+  let assignment = null;
+  for (let offset = 0; offset < crewAssignments.length; offset += 1) {
+    const index = (crewAssignmentIndex + offset) % crewAssignments.length;
+    const candidate = crewAssignments[index];
+    const member = crewState.find(item => item.id === candidate.crewId);
+    if (member && member.fatigue < 75) {
+      assignment = candidate;
+      crewAssignmentIndex = (index + 1) % crewAssignments.length;
+      break;
+    }
+  }
+  if (!assignment) {
+    if (systemsStatus) systemsStatus.textContent = 'ALL FIELD CREW FATIGUED · RETURN TO CREW QUARTERS FOR RECOVERY';
+    showToast('NOVA AI: No crew member is fit for a new operation. Schedule a recovery cycle in Crew Quarters.');
+    return;
+  }
   crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId)
     .map(member => member.id === assignment.crewId
       ? { ...member, trust: Math.min(100, member.trust + 5), fatigue: Math.min(100, member.fatigue + 4) }
       : member);
   saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
   saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
-  crewAssignmentIndex = (crewAssignmentIndex + 1) % crewAssignments.length;
   saveState.crewAssignments = crewState
     .filter(member => member.assignedTask)
     .map(member => ({ crewId: member.id, taskId: member.assignedTask }));
   const result = writeSave(saveState);
   renderCampaignPanel(campaignPanel, saveState, language);
+  updateCrewConditionReadout();
   const member = crewState.find(item => item.id === assignment.crewId);
   if (crewTaskButton) crewTaskButton.textContent = 'ASSIGN NEXT CREW OPERATION';
   if (systemsStatus) systemsStatus.textContent = `${assignment.label} · TRUST ${member.trust}% · FATIGUE ${Math.round(member.fatigue)}% · ${result.ok ? 'SAVED' : 'SAVE UNAVAILABLE'}`;
-  showToast(`${member.name.toUpperCase()}: Operation accepted. Assignment saved to NOVA-01 crew roster.`);
+  showToast(`${member.name.toUpperCase()}: Operation accepted. Fitness check passed · assignment saved to NOVA-01 crew roster.`);
 }
 
 crewTaskButton?.addEventListener('click', assignNextCrewOperation);
