@@ -1191,6 +1191,62 @@ export function createShipInterior(scene) {
       consoleLamp.position.set(0.42, 0.78, 0.5);
       testConsole.add(consoleLamp);
       group.add(testConsole);
+      // Electrostatic dust-removal portal cleans the rover before it returns to the ship.
+      const deconPortal = new THREE.Group();
+      deconPortal.position.set(0, 0, 8.85);
+      const portalFeet = [];
+      for (const side of [-1, 1]) {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 1.1), sharedTrim);
+        foot.position.set(side * 4.35, 0.18, 0);
+        deconPortal.add(foot);
+        const column = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.55, 0.5), sharedHull);
+        column.position.set(side * 4.35, 1.95, 0);
+        deconPortal.add(column);
+        const inset = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 2.85, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x55e7ff, emissive: 0x139ec7, emissiveIntensity: 1.65, metalness: 0.25, roughness: 0.3 })
+        );
+        inset.position.set(side * 4.11, 1.95, 0.27);
+        deconPortal.add(inset);
+        portalFeet.push(inset);
+      }
+      const portalHeader = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.62, 0.72), sharedTrim);
+      portalHeader.position.set(0, 3.82, 0);
+      deconPortal.add(portalHeader);
+      const headerLight = new THREE.Mesh(
+        new THREE.BoxGeometry(7.85, 0.12, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x6cecff, emissive: 0x1bb9e0, emissiveIntensity: 2.2 })
+      );
+      headerLight.position.set(0, 3.78, 0.39);
+      deconPortal.add(headerLight);
+      const emitterPods = [];
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const pod = new THREE.Group();
+          pod.position.set(side * 4.02, 0.78 + i * 0.78, 0.42);
+          const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.42, 16), sharedTrim);
+          housing.rotation.x = Math.PI / 2;
+          pod.add(housing);
+          const emitter = new THREE.Mesh(
+            new THREE.SphereGeometry(0.13, 14, 12),
+            new THREE.MeshStandardMaterial({ color: 0x78f5ff, emissive: 0x20c9e8, emissiveIntensity: 2.3, metalness: 0.1, roughness: 0.2 })
+          );
+          emitter.position.z = 0.24;
+          pod.add(emitter);
+          const halo = new THREE.Mesh(
+            new THREE.TorusGeometry(0.23, 0.025, 8, 20),
+            new THREE.MeshStandardMaterial({ color: 0x48dfff, emissive: 0x0b8fb8, emissiveIntensity: 1.3 })
+          );
+          halo.position.z = 0.2;
+          pod.add(halo);
+          deconPortal.add(pod);
+          emitterPods.push({ pod, emitter, halo, phase: i * 0.7 + (side < 0 ? 0 : 1.2) });
+        }
+      }
+      const portalLight = new THREE.PointLight(0x48dfff, 2.5, 12);
+      portalLight.position.set(0, 2.6, 0.8);
+      deconPortal.add(portalLight);
+      group.add(deconPortal);
       // Overhead service gantry with a slowly traversing maintenance trolley.
       const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 18), sharedTrim);
       gantryRail.position.set(0, 7.35, -1.5);
@@ -1251,7 +1307,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, inspectionArms, alignmentGates, wheelTestRollers, testConsole, consoleLamp, bayRing, bayMarkers, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, inspectionArms, alignmentGates, wheelTestRollers, testConsole, consoleLamp, deconPortal, portalFeet, headerLight, emitterPods, portalLight, bayRing, bayMarkers, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -2534,6 +2590,19 @@ export function createShipInterior(scene) {
         if (part.hoistHook) {
           part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
           part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
+        }
+        if (part.emitterPods) {
+          part.emitterPods.forEach((pod, index) => {
+            const pulse = (Math.sin(elapsed * 3.1 + pod.phase) + 1) * 0.5;
+            pod.emitter.material.emissiveIntensity = 1.2 + pulse * 2.1;
+            pod.halo.rotation.z += delta * (index % 2 ? 0.9 : -0.9);
+            pod.halo.material.emissiveIntensity = 0.65 + pulse * 1.25;
+          });
+          part.headerLight.material.emissiveIntensity = 1.35 + (Math.sin(elapsed * 2.0) + 1) * 0.7;
+          part.portalFeet.forEach((strip, index) => {
+            strip.material.emissiveIntensity = 0.85 + (Math.sin(elapsed * 2.4 + index * 0.8) + 1) * 0.65;
+          });
+          part.portalLight.intensity = 1.6 + (Math.sin(elapsed * 2.6) + 1) * 1.0;
         }
         if (part.wheelTestRollers) {
           part.wheelTestRollers.forEach((roller, index) => {
