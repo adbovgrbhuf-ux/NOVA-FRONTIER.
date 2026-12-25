@@ -705,6 +705,9 @@ function interactNearby() {
       renderCampaignPanel(campaignPanel, saveState, language);
       playExtractionSound(signal.kind);
       showToast(`ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
+      if (navigation.currentPlanet === 'vesper-9' && saveState.missionId === 6 && !saveState.completedMissions.includes(6)) {
+        finishMission(6, 'MISSION 06 COMPLETE · Vesper-9 environmental signature identified and recorded.');
+      }
     }
     return;
   }
