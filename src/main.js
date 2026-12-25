@@ -1699,13 +1699,22 @@ function animate() {
       surveyRover.setDriveEffects(roverDriving, brakingNow, roverDriving && reversingNow);
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
       const uphillPowerLoad = velocity.length() > 0.5 ? roverUphillLoad * 0.026 : 0;
-      const roverDrain = (boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009) + uphillPowerLoad;
+      const roverDrain = (boostingNow ? 0.055 : brakingNow ? 0.009 : velocity.length() > 0.5 ? 0.022 : 0.009) + uphillPowerLoad;
       const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed, roverUpgradeLevel);
-      const netBatteryRate = solarCharge - roverDrain;
+      // Regenerative braking converts a portion of the rover's kinetic energy
+      // back into battery charge; downhill braking recovers slightly more.
+      const downhillRecovery = Math.max(0, -forwardGrade) * 0.008;
+      const regenerativeCharge = brakingNow && velocity.length() > 1.5
+        ? Math.min(0.022, 0.004 + velocity.length() * 0.00075 + downhillRecovery)
+        : 0;
+      const netBatteryRate = solarCharge + regenerativeCharge - roverDrain;
       roverBattery = THREE.MathUtils.clamp(roverBattery + netBatteryRate * dt, 0, getRoverBatteryCapacity());
       if (roverSolarStatus) {
-        roverSolarStatus.textContent = netBatteryRate > 0.003 ? `SOLAR CHARGING +${(netBatteryRate * 60).toFixed(1)}%/MIN` : netBatteryRate < -0.003 ? `POWER DRAW ${(Math.abs(netBatteryRate) * 60).toFixed(1)}%/MIN` : 'BATTERY STABLE';
-        roverSolarStatus.dataset.state = netBatteryRate > 0.003 ? 'charging' : netBatteryRate < -0.003 ? 'draining' : 'stable';
+        roverSolarStatus.textContent = regenerativeCharge > 0.003
+          ? `REGENERATIVE BRAKING +${(regenerativeCharge * 60).toFixed(1)}%/MIN`
+          : netBatteryRate > 0.003 ? `SOLAR CHARGING +${(netBatteryRate * 60).toFixed(1)}%/MIN`
+            : netBatteryRate < -0.003 ? `POWER DRAW ${(Math.abs(netBatteryRate) * 60).toFixed(1)}%/MIN` : 'BATTERY STABLE';
+        roverSolarStatus.dataset.state = regenerativeCharge > 0.003 || netBatteryRate > 0.003 ? 'charging' : netBatteryRate < -0.003 ? 'draining' : 'stable';
       }
       roverMotorTemperature = THREE.MathUtils.clamp(
         roverMotorTemperature + (boostingNow ? (roverThermalProtection ? 1.2 : 7.5) : velocity.length() > 0.5 ? 2.1 : 0.35) * dt
