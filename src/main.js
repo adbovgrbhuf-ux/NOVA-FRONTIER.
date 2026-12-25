@@ -736,6 +736,7 @@ function interactNearby() {
     }
     const result = scanLifeform(lifeformCatalog, nearbyFauna.id);
     if (result.ok) {
+      planetFauna.triggerScan(nearbyFauna.id, camera.position);
       lifeformCatalog = result.catalog;
       saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, result.entry.id])];
       saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 1;
