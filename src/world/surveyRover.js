@@ -669,6 +669,22 @@ export function createSurveyRover(scene) {
       }
       return true;
     },
+    applyCollisionImpact(normalX, normalZ, impactSpeed) {
+      // Transfer a real obstacle impact into the six-wheel suspension.
+      // The contact-side wheels absorb more of the shock than the far side.
+      const strength = THREE.MathUtils.clamp(Math.max(0, impactSpeed) * 0.075, 0, 1.35);
+      if (strength < 0.04) return;
+      const cosYaw = Math.cos(rover.rotation.y);
+      const sinYaw = Math.sin(rover.rotation.y);
+      const localX = normalX * cosYaw - normalZ * sinYaw;
+      const localZ = normalX * sinYaw + normalZ * cosYaw;
+      wheelAnchors.forEach(({ x, z }, index) => {
+        const sideWeight = THREE.MathUtils.clamp(0.5 + (x * localX + z * localZ) / 5.2, 0.12, 1);
+        wheelSuspensionVelocities[index] += strength * sideWeight * 1.8;
+      });
+      chassisPitch = THREE.MathUtils.clamp(chassisPitch + localZ * strength * 0.035, -0.2, 0.2);
+      chassisRoll = THREE.MathUtils.clamp(chassisRoll - localX * strength * 0.03, -0.18, 0.18);
+    },
     setDriveEffects(active, braking, reversing = false) {
       headlamps.forEach(light => { light.intensity = active ? 3.4 : 0; });
       headlampHousings.forEach(lens => { lens.material.emissiveIntensity = active ? 2.1 : 0.45; });
