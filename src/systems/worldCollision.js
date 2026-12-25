@@ -35,8 +35,6 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
         if (discriminant < 0) continue;
         const hitTime = (-b - Math.sqrt(discriminant)) / (2 * a);
         if (hitTime < 0 || hitTime > earliestHit || hitTime > 1) continue;
-        const endDot = (sweepEndX - obstacle.x) * segmentX + (sweepEndZ - obstacle.z) * segmentZ;
-        if (endDot >= 0) continue;
         earliestHit = hitTime;
         hitObstacle = obstacle;
       }
