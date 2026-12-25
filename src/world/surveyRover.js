@@ -624,10 +624,14 @@ export function createSurveyRover(scene) {
       rover.position.copy(position);
       rover.rotation.y = yaw;
     },
-    roll(travelDistance) {
+    roll(travelDistance, throttle = 0, surfaceTraction = 1, delta = 1 / 60) {
       // Wheel radius is 0.72m; convert signed ground travel into wheel rotation.
       const angularTravel = -travelDistance / 0.72;
-      for (const wheel of wheels) wheel.rotation.x += angularTravel;
+      // On loose terrain, driven wheels can spin faster than the rover advances.
+      // This is a visible wheel-slip response, not a change to the rover's ground speed.
+      const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
+      const wheelSpin = -THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
+      for (const wheel of wheels) wheel.rotation.x += angularTravel + wheelSpin;
     },
     setSteering(angle) {
       steeringInput = THREE.MathUtils.clamp(angle, -0.6, 0.6);
