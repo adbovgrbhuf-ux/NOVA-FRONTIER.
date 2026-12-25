@@ -11,6 +11,8 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   const discovered = new Set(saveState.discoveredEntries ?? []);
   const scannedLifeforms = LIFEFORM_CATALOG.filter(item => discovered.has(item.id));
   const assignedCrew = Array.isArray(saveState.crewAssignments) ? saveState.crewAssignments : [];
+  const crewOperationProgress = saveState.crewOperationProgress && typeof saveState.crewOperationProgress === 'object' ? saveState.crewOperationProgress : {};
+  const crewOperationDurations = { 'survey-landing-zone': 120, 'analyze-planetary-readings': 150, 'secure-expedition-perimeter': 135, 'inspect-ship-power-grid': 120, 'catalog-ancient-artifacts': 180, 'coordinate-resource-logistics': 150 };
   const crewTaskLabels = {
     'survey-landing-zone': 'SURVEY LANDING ZONE',
     'analyze-planetary-readings': 'ANALYZE PLANETARY READINGS',
@@ -84,7 +86,7 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
         <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role} · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[member.id] ?? 50)))}% · FATIGUE ${crewCondition(member.id).fatigue}% · ${crewCondition(member.id).status}</span></li>`).join('')}</ul>
       </details>
       <details class="crew-details crew-operations"><summary>ACTIVE CREW OPERATIONS · ${assignedCrew.length}/6</summary>
-        ${assignedCrew.length ? `<ul>${assignedCrew.map(item => `<li><strong>${crewNames[item.crewId] ?? 'UNKNOWN CREW'}</strong><span>${crewTaskLabels[item.taskId] ?? 'UNREGISTERED OPERATION'} · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[item.crewId] ?? 50)))}% · FATIGUE ${crewCondition(item.crewId).fatigue}% · ${crewCondition(item.crewId).status}</span></li>`).join('')}</ul>` : '<p>NO FIELD OPERATIONS ASSIGNED · Use the command console to assign crew duties.</p>'}
+        ${assignedCrew.length ? `<ul>${assignedCrew.map(item => `<li><strong>${crewNames[item.crewId] ?? 'UNKNOWN CREW'}</strong><span>${crewTaskLabels[item.taskId] ?? 'UNREGISTERED OPERATION'} · PROGRESS ${Math.min(100, Math.round((Number(crewOperationProgress[item.crewId] ?? 0) / (crewOperationDurations[item.taskId] ?? 150)) * 100))}% · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[item.crewId] ?? 50)))}% · FATIGUE ${crewCondition(item.crewId).fatigue}% · ${crewCondition(item.crewId).status}</span></li>`).join('')}</ul>` : '<p>NO FIELD OPERATIONS ASSIGNED · Use the command console to assign crew duties.</p>'}
       </details>
       <details class="mission-list"><summary>MISSION LOG · 10</summary>
         <ol>${CAMPAIGN.flatMap(item => item.missions).map(item => `<li class="${completed.has(item.id) ? 'is-complete' : item.id === mission.id ? 'is-current' : ''}"><span>${String(item.id).padStart(2, '0')}</span> ${item.title}</li>`).join('')}</ol>
