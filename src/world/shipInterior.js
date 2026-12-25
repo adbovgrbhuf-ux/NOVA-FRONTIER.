@@ -137,6 +137,26 @@ export function createShipInterior(scene) {
         group.add(cap);
         dockIndicators.push(indicator);
       }
+      // Illuminated circular service-bay perimeter around the rover parking zone.
+      const bayRing = new THREE.Mesh(
+        new THREE.TorusGeometry(4.55, 0.075, 8, 72),
+        new THREE.MeshStandardMaterial({ color: 0x54cfff, emissive: 0x159acb, emissiveIntensity: 1.35, metalness: 0.35, roughness: 0.3 })
+      );
+      bayRing.rotation.x = Math.PI / 2;
+      bayRing.position.set(0, 0.075, 1);
+      group.add(bayRing);
+      const bayMarkers = [];
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6;
+        const marker = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.055, 0.16),
+          new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0xffb24a : 0x4ed9ff, emissive: i % 3 === 0 ? 0xb95a12 : 0x087da8, emissiveIntensity: 0.9, metalness: 0.2, roughness: 0.35 })
+        );
+        marker.position.set(Math.cos(angle) * 4.55, 0.09, 1 + Math.sin(angle) * 4.55);
+        marker.rotation.y = -angle;
+        group.add(marker);
+        bayMarkers.push(marker);
+      }
       const vehicle = new THREE.Group();
       surveyRover = vehicle;
       const body = new THREE.Mesh(new THREE.BoxGeometry(5,1.1,3),sharedTrim);
@@ -203,7 +223,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, bayRing, bayMarkers, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -348,6 +368,14 @@ export function createShipInterior(scene) {
           if (part.dockIndicators) {
             const dockPulse = 0.65 + (Math.sin(elapsed * 2.4 + part.phase) + 1) * 0.55;
             for (const indicator of part.dockIndicators) indicator.material.emissiveIntensity = dockPulse;
+          }
+          if (part.bayRing) {
+            part.bayRing.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 1.7 + part.phase) + 1) * 0.45;
+          }
+          if (part.bayMarkers) {
+            for (let i = 0; i < part.bayMarkers.length; i++) {
+              part.bayMarkers[i].material.emissiveIntensity = 0.55 + (Math.sin(elapsed * 2.1 + i * 0.48) + 1) * 0.65;
+            }
           }
         }
       }
