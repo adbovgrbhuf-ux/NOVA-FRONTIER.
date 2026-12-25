@@ -1619,6 +1619,10 @@ function animate() {
       surveyRover.updateSensor(dt, worldElapsed, velocity.length() > 0.5);
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
+      const reversingNow = forwardInput < -0.05 && !brakingNow;
+      // Drive lighting follows the live vehicle state: headlamps, brake lamps,
+      // and reverse lamps are updated continuously while the rover is deployed.
+      surveyRover.setDriveEffects(roverDriving, brakingNow, roverDriving && reversingNow);
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
       const uphillPowerLoad = velocity.length() > 0.5 ? roverUphillLoad * 0.026 : 0;
       const roverDrain = (boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009) + uphillPowerLoad;
