@@ -72,6 +72,16 @@ let saveState = loadSave();
 let shipState = createShipState(saveState.resources);
 let saveAccumulator = 0;
 let crewReadoutAccumulator = 0;
+let crewOperationUiAccumulator = 0;
+let crewOperationProgress = { ...(saveState.crewOperationProgress ?? {}) };
+const crewOperationDurations = {
+  'survey-landing-zone': 120,
+  'analyze-planetary-readings': 150,
+  'secure-expedition-perimeter': 135,
+  'inspect-ship-power-grid': 120,
+  'catalog-ancient-artifacts': 180,
+  'coordinate-resource-logistics': 150
+};
 let lowResourceAlerted = false;
 let lifeformCatalog = LIFEFORM_CATALOG.map(item => ({ ...item, scanStatus: saveState.discoveredEntries.includes(item.id) ? 'scanned' : 'unknown' }));
 let gatePuzzle = createGatePuzzle([2, 0, 1]);
@@ -456,6 +466,9 @@ function persistShipState() {
   saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
   saveState.inventory = inventory;
   saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
+  saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
+  saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
+  saveState.crewOperationProgress = { ...crewOperationProgress };
   saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
   writeSave(saveState);
 }
@@ -785,6 +798,8 @@ function assignNextCrewOperation() {
   saveState.crewAssignments = crewState
     .filter(member => member.assignedTask)
     .map(member => ({ crewId: member.id, taskId: member.assignedTask }));
+  crewOperationProgress[assignment.crewId] = 0;
+  saveState.crewOperationProgress = { ...crewOperationProgress };
   const result = writeSave(saveState);
   renderCampaignPanel(campaignPanel, saveState, language);
   updateCrewConditionReadout();
@@ -1328,6 +1343,40 @@ function animate() {
   }
   if (started && dialogueBox.hidden) {
     crewState = updateCrewCondition(crewState, dt, false);
+    let crewOperationCompleted = false;
+    for (const member of crewState) {
+      if (!member.assignedTask) continue;
+      const duration = crewOperationDurations[member.assignedTask] ?? 150;
+      const elapsed = Math.min(duration, Math.max(0, Number(crewOperationProgress[member.id] ?? 0) + dt));
+      crewOperationProgress[member.id] = elapsed;
+      if (elapsed < duration) continue;
+      const completedTask = member.assignedTask;
+      crewState = assignCrewTask(crewState, member.id, null).map(item => item.id === member.id
+        ? { ...item, trust: Math.min(100, item.trust + 3), fatigue: Math.max(0, item.fatigue - 2) }
+        : item);
+      delete crewOperationProgress[member.id];
+      inventory.credits += 12;
+      if (completedTask === 'analyze-planetary-readings' || completedTask === 'catalog-ancient-artifacts' || completedTask === 'survey-landing-zone') {
+        saveState.resources.researchData = Number(saveState.resources.researchData ?? 0) + 1;
+      }
+      crewOperationCompleted = true;
+      const completedMember = crewState.find(item => item.id === member.id);
+      showToast(`NOVA AI: ${completedMember.name.toUpperCase()} completed ${completedTask.replaceAll('-', ' ').toUpperCase()} · +12 CREDITS.`);
+    }
+    saveState.crewOperationProgress = { ...crewOperationProgress };
+    crewOperationUiAccumulator += dt;
+    if (crewOperationCompleted || crewOperationUiAccumulator >= 3) {
+      crewOperationUiAccumulator = 0;
+      saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
+      saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
+      saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
+      saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
+      saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
+      saveState.crewOperationProgress = { ...crewOperationProgress };
+      saveState.resources.credits = inventory.credits;
+      saveState.inventory = inventory;
+      renderCampaignPanel(campaignPanel, saveState, language);
+    }
     crewReadoutAccumulator += dt;
     if (crewReadoutAccumulator >= 3) {
       crewReadoutAccumulator = 0;
