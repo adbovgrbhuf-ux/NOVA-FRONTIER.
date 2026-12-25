@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { getGroundSignalNodes } from '../systems/groundScanner.js';
+import { getEnvironment, advanceWeather } from '../systems/planetEnvironment.js';
 
 const PALETTES = {
   'vesper-9': { ground: 0x49372f, rock: 0x684338, glow: 0xff6b32, fog: 0x6b4638 },
@@ -130,7 +131,7 @@ function addPlanetWeather(group, planetId) {
   particles.name = planetId + ' atmospheric weather particles';
   particles.frustumCulled = false;
   group.add(particles);
-  return { geometry, positions, velocities, count, snow, mist };
+  return { geometry, positions, velocities, count, snow, mist, material };
 }
 
 function addResourceDepositMarkers(group, planetId, roughness) {
@@ -426,6 +427,7 @@ export function createPlanetWorlds(scene) {
     }
     group.userData.collisionCircles = collisionCircles;
     group.userData.weatherField = weatherField;
+    group.userData.environmentProfile = getEnvironment(id);
     group.userData.resourceMarkers = resourceMarkers;
     group.userData.environmentEffects = environmentEffects;
     group.visible=false;
@@ -487,15 +489,21 @@ export function createPlanetWorlds(scene) {
         }
         const weather = group.userData.weatherField;
         if (weather) {
+          const conditions = advanceWeather(group.userData.environmentProfile, elapsed);
+          const windX = Math.cos(conditions.windDirection) * conditions.gustStrength;
+          const windZ = Math.sin(conditions.windDirection) * conditions.gustStrength;
+          const stormFactor = 0.55 + conditions.stormIntensity * 0.9;
+          weather.material.opacity = (weather.snow ? 0.58 : weather.mist ? 0.24 : 0.3) * stormFactor;
+          weather.material.size = (weather.snow ? 0.22 : weather.mist ? 0.16 : 0.12) * (0.88 + conditions.precipitation * 0.34);
           for (let index = 0; index < weather.count; index += 1) {
             const offset = index * 3;
             const particlePhase = index * 0.173;
             const gust = Math.sin(elapsed * (weather.snow ? 0.72 : weather.mist ? 0.24 : 0.46) + particlePhase);
             const crossWind = Math.cos(elapsed * 0.31 + particlePhase * 0.63);
-            const windStrength = weather.snow ? 1.25 : weather.mist ? 0.42 : 1.8;
-            weather.positions[offset] += (weather.velocities[offset] + gust * windStrength) * delta;
-            weather.positions[offset + 1] += weather.velocities[offset + 1] * delta;
-            weather.positions[offset + 2] += (weather.velocities[offset + 2] + crossWind * windStrength * (weather.snow ? 0.42 : 0.18)) * delta;
+            const particleWind = weather.snow ? 1.25 : weather.mist ? 0.42 : 1.8;
+            weather.positions[offset] += (weather.velocities[offset] + windX * particleWind + gust * conditions.gustStrength * 0.35) * delta;
+            weather.positions[offset + 1] += weather.velocities[offset + 1] * (0.72 + conditions.precipitation * 0.56) * delta;
+            weather.positions[offset + 2] += (weather.velocities[offset + 2] + windZ * particleWind * (weather.snow ? 0.42 : 0.18) + crossWind * conditions.gustStrength * 0.12) * delta;
             if (weather.positions[offset + 1] < -1) {
               weather.positions[offset] = seeded(index + Math.floor(elapsed * 3) + 7800, 220) - 110;
               weather.positions[offset + 1] = 34 + seeded(index + 7900, 12);
