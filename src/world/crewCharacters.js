@@ -53,7 +53,7 @@ export function createCrewCharacters() {
     const armPivots=[];
     for(const side of [-1,1]){
       const arm=new THREE.Group();arm.position.set(side*0.57,1.87,0);root.add(arm);
-      add.call(null,new THREE.SphereGeometry(0.19,14,12),armor,[0,0,0]);
+      const shoulderCap=new THREE.Mesh(new THREE.SphereGeometry(0.19,14,12),armor);shoulderCap.castShadow=true;arm.add(shoulderCap);
       const upper=new THREE.Mesh(capsule(0.135,0.38,suit));upper.position.set(0,-0.3,0);upper.castShadow=true;arm.add(upper);
       const elbow=new THREE.Group();elbow.position.set(0,-0.57,0);arm.add(elbow);
       const fore=new THREE.Mesh(capsule(0.12,0.35,armor));fore.position.y=-0.23;fore.castShadow=true;elbow.add(fore);
@@ -92,7 +92,7 @@ export function createCrewCharacters() {
       // Thick, wavy hair is the commander reference's key silhouette.
       for(let i=0;i<5;i++) add(new THREE.SphereGeometry(0.075,10,8),hair,[-0.16+i*0.08,2.77+Math.sin(i*1.4)*0.035,-0.015],[1,0.8,1]);
     }
-    add(makeLabel(member.name,member.role,member.accent),new THREE.Group(),[0,0,0]);
+    root.add(makeLabel(member.name,member.role,member.accent));
     // Shoulder insignia and chest identity marker.
     const badge=add(new THREE.BoxGeometry(0.24,0.18,0.045),glow,[0.24,1.78,-0.255]);
     badge.userData.memberId=member.id;
