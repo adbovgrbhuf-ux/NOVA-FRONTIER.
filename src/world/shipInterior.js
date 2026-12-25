@@ -961,6 +961,68 @@ export function createShipInterior(scene) {
       const canopy = new THREE.Mesh(new THREE.BoxGeometry(2,1.1,1.8),accent);
       canopy.position.y=1;
       vehicle.add(body,canopy); vehicle.position.set(0,1.2,1); group.add(vehicle);
+      // Dual high-current umbilical stations connect the parked rover to ship power.
+      const powerUmbilicals = [];
+      for (const side of [-1, 1]) {
+        const station = new THREE.Group();
+        station.position.set(side * 9.65, 0, 1);
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.42, 1.25), sharedTrim);
+        plinth.position.y = 0.24;
+        station.add(plinth);
+        const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.65, 0.78), sharedHull);
+        cabinet.position.y = 1.72;
+        station.add(cabinet);
+        const display = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.48, 0.72),
+          new THREE.MeshStandardMaterial({ color: 0x12313e, emissive: 0x087da8, emissiveIntensity: 1.35, metalness: 0.2, roughness: 0.25 })
+        );
+        display.position.set(0, 1.95, 0.405);
+        station.add(display);
+        const status = new THREE.Mesh(
+          new THREE.SphereGeometry(0.13, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0x67f0b0, emissive: 0x20c982, emissiveIntensity: 2.0 })
+        );
+        status.position.set(0, 2.85, 0.12);
+        station.add(status);
+        const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 20), sharedTrim);
+        socket.rotation.x = Math.PI / 2;
+        socket.position.set(0, 1.0, 0.48);
+        station.add(socket);
+        group.add(station);
+        const cableCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 9.2, 1.0, 1.0),
+          new THREE.Vector3(side * 8.1, 0.42, 1.1),
+          new THREE.Vector3(side * 6.4, 0.3, 1.35),
+          new THREE.Vector3(side * 4.2, 0.42, 1.2),
+          new THREE.Vector3(side * 2.75, 1.65, 1.0)
+        ]);
+        const cable = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 48, 0.105, 10, false), sharedHull);
+        group.add(cable);
+        const cableTrace = new THREE.Mesh(
+          new THREE.TubeGeometry(cableCurve, 48, 0.026, 7, false),
+          new THREE.MeshStandardMaterial({ color: 0x52dcff, emissive: 0x159acb, emissiveIntensity: 1.55, metalness: 0.3, roughness: 0.28 })
+        );
+        group.add(cableTrace);
+        const connector = new THREE.Group();
+        connector.position.copy(cableCurve.getPoint(1));
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.62, 16), sharedTrim);
+        grip.rotation.z = Math.PI / 2;
+        connector.add(grip);
+        const tip = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.13, 0.13, 0.16, 16),
+          new THREE.MeshStandardMaterial({ color: 0x74eaff, emissive: 0x1ba8d2, emissiveIntensity: 2.2 })
+        );
+        tip.rotation.z = Math.PI / 2;
+        tip.position.x = side * 0.34;
+        connector.add(tip);
+        group.add(connector);
+        const pulse = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0x9af4ff, emissive: 0x27cfff, emissiveIntensity: 2.8 })
+        );
+        group.add(pulse);
+        powerUmbilicals.push({ cableCurve, cableTrace, connector, pulse, status, phase: side < 0 ? 0 : 0.5 });
+      }
       // Overhead service gantry with a slowly traversing maintenance trolley.
       const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 18), sharedTrim);
       gantryRail.position.set(0, 7.35, -1.5);
@@ -1021,7 +1083,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, bayRing, bayMarkers, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, bayRing, bayMarkers, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -2304,6 +2366,15 @@ export function createShipInterior(scene) {
         if (part.hoistHook) {
           part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
           part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
+        }
+        if (part.powerUmbilicals) {
+          part.powerUmbilicals.forEach(line => {
+            const progress = (elapsed * 0.22 + line.phase) % 1;
+            line.pulse.position.copy(line.cableCurve.getPoint(progress));
+            line.pulse.material.emissiveIntensity = 1.7 + (Math.sin(elapsed * 5.2 + line.phase) + 1) * 0.9;
+            line.cableTrace.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 2.1 + line.phase) + 1) * 0.55;
+            line.status.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.0 + line.phase) + 1) * 0.7;
+          });
         }
         if (part.hydraulicLifts) {
           part.hydraulicLifts.forEach((lift, index) => {
