@@ -573,6 +573,64 @@ export function createShipInterior(scene) {
         phase: 0.9
       });
 
+      // Three high-voltage service busways distribute reactor power across the engine deck.
+      // Each insulated run has segmented clamps and a moving diagnostic energy carrier.
+      const powerBusRuns = [];
+      const busMaterials = [
+        new THREE.MeshStandardMaterial({ color: 0x263e4c, metalness: 0.82, roughness: 0.3 }),
+        new THREE.MeshStandardMaterial({ color: 0x1b5264, emissive: 0x06384c, emissiveIntensity: 0.9, metalness: 0.58, roughness: 0.28 }),
+        new THREE.MeshStandardMaterial({ color: 0x4c3a2b, metalness: 0.78, roughness: 0.34 })
+      ];
+      const busPulseMaterial = new THREE.MeshStandardMaterial({
+        color: 0x9af5ff, emissive: 0x39dfff, emissiveIntensity: 2.4,
+        metalness: 0.12, roughness: 0.22
+      });
+      for (let runIndex = 0; runIndex < 3; runIndex++) {
+        const z = -4.15 + runIndex * 0.42;
+        const points = [
+          new THREE.Vector3(-9.4, 6.35 - runIndex * 0.12, z),
+          new THREE.Vector3(-6.2, 6.55 - runIndex * 0.12, z + 0.08),
+          new THREE.Vector3(-2.8, 6.48 - runIndex * 0.12, z - 0.06),
+          new THREE.Vector3(1.8, 6.58 - runIndex * 0.12, z + 0.04),
+          new THREE.Vector3(5.7, 6.42 - runIndex * 0.12, z - 0.05),
+          new THREE.Vector3(9.4, 6.55 - runIndex * 0.12, z)
+        ];
+        const curve = new THREE.CatmullRomCurve3(points);
+        const conduit = new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.105, 10, false), busMaterials[runIndex]);
+        group.add(conduit);
+        const innerTrace = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 72, 0.027, 7, false),
+          new THREE.MeshStandardMaterial({ color: 0x45dfff, emissive: 0x0c9fc5, emissiveIntensity: 1.35 })
+        );
+        group.add(innerTrace);
+        for (let clampIndex = 0; clampIndex <= 6; clampIndex++) {
+          const clamp = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.035, 7, 16), sharedTrim);
+          const point = curve.getPoint(clampIndex / 6);
+          clamp.position.copy(point);
+          clamp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), curve.getTangent(clampIndex / 6).normalize());
+          group.add(clamp);
+        }
+        const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), busPulseMaterial);
+        pulse.position.copy(curve.getPoint(runIndex * 0.19));
+        group.add(pulse);
+        const pulseHalo = new THREE.PointLight(0x43dfff, 1.7, 2.8);
+        pulse.add(pulseHalo);
+        powerBusRuns.push({ curve, pulse, phase: runIndex * 0.29 });
+      }
+      const busJunction = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 1.85), sharedHull);
+      busJunction.position.set(0, 6.05, -3.72);
+      group.add(busJunction);
+      for (let portIndex = 0; portIndex < 6; portIndex++) {
+        const port = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.105, 0.105, 0.12, 12),
+          portIndex % 2 ? busMaterials[1] : accent
+        );
+        port.rotation.x = Math.PI / 2;
+        port.position.set(-0.42 + (portIndex % 3) * 0.42, 6.08 + Math.floor(portIndex / 3) * 0.2, -2.76);
+        group.add(port);
+      }
+      animatedEngineParts.push({ powerBusRuns });
+
       // Overhead automated maintenance gantry with two articulated service arms.
       const maintenanceRail = new THREE.Group();
       maintenanceRail.position.set(0, 7.78, 7.25);
@@ -1116,6 +1174,15 @@ export function createShipInterior(scene) {
             entry.panel.position.x = entry.side * (1.22 + cycle * 0.28);
           }
           if (part.bulkheadWarning) part.bulkheadWarning.emissiveIntensity = 0.7 + (Math.sin(elapsed * 3.4) + 1) * 0.65;
+        }
+        if (part.powerBusRuns) {
+          for (const run of part.powerBusRuns) {
+            const travel = (elapsed * 0.19 + run.phase) % 1;
+            run.pulse.position.copy(run.curve.getPoint(travel));
+            const pulseScale = 0.82 + (Math.sin(elapsed * 6.2 + run.phase * 7) + 1) * 0.12;
+            run.pulse.scale.setScalar(pulseScale);
+            run.pulse.children[0].intensity = 1.1 + (Math.sin(elapsed * 3.4 + run.phase) + 1) * 0.8;
+          }
         }
         if (part.bead && part.curve) {
           const flow = (elapsed * 0.22 + part.phase) % 1;
