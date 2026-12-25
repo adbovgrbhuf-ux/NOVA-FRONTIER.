@@ -1349,6 +1349,7 @@ function animate() {
   core.rotation.x += dt * .25;
   beam.intensity = 18 + Math.sin(clock.elapsedTime * 2) * 4;
   planetWorlds.update(dt, worldElapsed);
+  planetSites.update(worldElapsed);
   planetFauna.update(dt, worldElapsed, camera.position);
   vesperSentinel.update(dt, worldElapsed);
   const sentinelContact = started ? vesperSentinel.getNearby(camera.position, 24) : null;
