@@ -120,6 +120,21 @@ export function createCrewCharacters() {
     taskFill.scale.x = 0.001;
     taskFill.visible = false;
     root.add(taskFill);
+    const taskBeacon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 12, 10),
+      new THREE.MeshStandardMaterial({ color: member.accent, emissive: member.accent, emissiveIntensity: 1.1, metalness: 0.35, roughness: 0.28 })
+    );
+    taskBeacon.position.set(0.79, 2.91, -0.025);
+    taskBeacon.visible = false;
+    root.add(taskBeacon);
+    const taskBeaconRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.115, 0.012, 6, 18),
+      new THREE.MeshBasicMaterial({ color: member.accent, transparent: true, opacity: 0.75 })
+    );
+    taskBeaconRing.position.copy(taskBeacon.position);
+    taskBeaconRing.rotation.x = Math.PI / 2;
+    taskBeaconRing.visible = false;
+    root.add(taskBeaconRing);
     // Facial definition: brows, mouth and subtle cheek structure for readable 3D faces.
     const browMat = new THREE.MeshStandardMaterial({ color: member.hair, roughness: 0.92 });
     for (const side of [-1, 1]) {
@@ -167,7 +182,9 @@ export function createCrewCharacters() {
       torsoMesh,
       headPivot,
       taskTrack,
-      taskFill
+      taskFill,
+      taskBeacon,
+      taskBeaconRing
     };
     group.add(root);
   }
@@ -187,7 +204,14 @@ export function createCrewCharacters() {
         const taskProgress = activityState?.progress ?? 0;
         d.taskTrack.visible = Boolean(activityState);
         d.taskFill.visible = Boolean(activityState);
+        d.taskBeacon.visible = Boolean(activityState);
+        d.taskBeaconRing.visible = Boolean(activityState);
         if (activityState) {
+          const taskPulse = 0.85 + Math.sin(elapsed * 3.4 + d.gesturePhase) * 0.18;
+          d.taskBeacon.material.emissiveIntensity = taskPulse;
+          d.taskBeacon.scale.setScalar(0.88 + taskPulse * 0.12);
+          d.taskBeaconRing.rotation.z += delta * 0.9;
+          d.taskBeaconRing.material.opacity = 0.48 + taskPulse * 0.22;
           d.taskFill.scale.x = Math.max(0.001, taskProgress);
           d.taskFill.position.x = -0.67 + 0.67 * taskProgress;
           d.taskFill.material.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.2 + d.gesturePhase) * 0.22;
