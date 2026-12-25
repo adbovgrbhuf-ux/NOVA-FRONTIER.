@@ -198,6 +198,7 @@ const shipInterior = createShipInterior(scene);
 shipInterior.setVehicleDeployed(roverDeployed);
 const surveyRover = createSurveyRover(scene);
 surveyRover.setDeployed(roverDeployed);
+surveyRover.setRecoveredSampleKinds(['alloy', 'crystal', 'artifact'].filter(kind => saveState.discoveredEntries.some(id => id.endsWith(`-${kind}-vein`) || id.endsWith(`-${kind}-seam`) || id.endsWith(`-${kind}-trace`))));
 let roverDriving = false;
 let roverMotorTemperature = 24;
 let roverBattery = THREE.MathUtils.clamp(Number(saveState.vehicle?.battery ?? 100), 0, 100);
@@ -1106,6 +1107,8 @@ function scanGroundResources() {
     return;
   }
   saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, signal.id])];
+  const recoveredSampleKinds = ['alloy', 'crystal', 'artifact'].filter(kind => saveState.discoveredEntries.some(id => id.endsWith(`-${kind}-vein`) || id.endsWith(`-${kind}-seam`) || id.endsWith(`-${kind}-trace`)));
+  surveyRover.setRecoveredSampleKinds(recoveredSampleKinds);
   planetWorlds.setDiscoveredEntries(saveState.discoveredEntries);
   roverExtractionEffects.push(createRoverExtractionEffect(scene, new THREE.Vector3(signal.x, 0, signal.z), signal.kind));
   surveyRover.triggerExtraction();
