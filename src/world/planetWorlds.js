@@ -103,7 +103,7 @@ function addPlanetAtmosphere(group, planetId, palette) {
 
 
 function addPlanetWeather(group, planetId) {
-  const count = planetId === 'nacre' ? 180 : 260;
+  const count = planetId === 'nacre' ? 420 : 560;
   const positions = new Float32Array(count * 3);
   const velocities = new Float32Array(count * 3);
   const snow = planetId === 'orison';
@@ -210,20 +210,20 @@ function addResourceDepositMarkers(group, planetId, roughness) {
 function addSurfaceDetailInstances(group, planetId, protectedZones) {
   const presets = planetId === 'vesper-9'
     ? [
-        { geometry: new THREE.DodecahedronGeometry(0.72, 0), color: 0x302622, count: 84 },
-        { geometry: new THREE.TetrahedronGeometry(0.55, 0), color: 0x654438, count: 64 },
-        { geometry: new THREE.BoxGeometry(0.52, 0.22, 0.38), color: 0x9a5135, count: 48 }
+        { geometry: new THREE.DodecahedronGeometry(0.82, 1), color: 0x302622, count: 168 },
+        { geometry: new THREE.TetrahedronGeometry(0.68, 1), color: 0x654438, count: 128 },
+        { geometry: new THREE.BoxGeometry(0.62, 0.28, 0.46), color: 0x9a5135, count: 96 }
       ]
     : planetId === 'nacre'
     ? [
-        { geometry: new THREE.DodecahedronGeometry(0.62, 0), color: 0x8bb7c1, count: 84 },
-        { geometry: new THREE.IcosahedronGeometry(0.42, 0), color: 0xc1e2e8, count: 64 },
-        { geometry: new THREE.BoxGeometry(0.48, 0.18, 0.34), color: 0x547f8c, count: 48 }
+        { geometry: new THREE.DodecahedronGeometry(0.72, 1), color: 0x8bb7c1, count: 168 },
+        { geometry: new THREE.IcosahedronGeometry(0.52, 1), color: 0xc1e2e8, count: 128 },
+        { geometry: new THREE.BoxGeometry(0.58, 0.24, 0.42), color: 0x547f8c, count: 96 }
       ]
     : [
-        { geometry: new THREE.ConeGeometry(0.42, 1.25, 5), color: 0xc9e1ed, count: 84 },
-        { geometry: new THREE.DodecahedronGeometry(0.56, 0), color: 0x8eaebf, count: 64 },
-        { geometry: new THREE.TetrahedronGeometry(0.48, 0), color: 0xe8f5fa, count: 48 }
+        { geometry: new THREE.ConeGeometry(0.5, 1.45, 7), color: 0xc9e1ed, count: 168 },
+        { geometry: new THREE.DodecahedronGeometry(0.68, 1), color: 0x8eaebf, count: 128 },
+        { geometry: new THREE.TetrahedronGeometry(0.58, 1), color: 0xe8f5fa, count: 96 }
       ];
 
   const dummy = new THREE.Object3D();
@@ -284,7 +284,7 @@ export function createPlanetWorlds(scene) {
       ...(id === 'orison' ? [{ x: -20, z: -58, radius: 18 }] : [])
     ];
     const terrainRoughness = { 'vesper-9': 0.2, nacre: 0.045, orison: 0.15 }[id] ?? 0.08;
-    const groundGeometry = new THREE.PlaneGeometry(1000, 1000, 128, 128);
+    const groundGeometry = new THREE.PlaneGeometry(1000, 1000, 256, 256);
     const terrainVertices = groundGeometry.attributes.position;
     for (let vertex = 0; vertex < terrainVertices.count; vertex += 1) {
       const worldX = terrainVertices.getX(vertex);
@@ -307,11 +307,11 @@ export function createPlanetWorlds(scene) {
     addSurfaceDetailInstances(group, id, protectedZones);
     const weatherField = addPlanetWeather(group, id);
 
-    for(let i=0;i<54;i++){
+    for(let i=0;i<84;i++){
       const radius=1.5+seeded(i+3,5.5);
       let mesh;
       if(id==='orison') mesh=new THREE.Mesh(new THREE.ConeGeometry(radius,5+seeded(i+80,12),5),new THREE.MeshStandardMaterial({color:p.rock,roughness:.82}));
-      else if(id==='nacre') mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,1),new THREE.MeshStandardMaterial({color:i%3===0?0x8cb5bd:p.rock,roughness:.5}));
+      else if(id==='nacre') mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,2),new THREE.MeshStandardMaterial({color:i%3===0?0x8cb5bd:p.rock,roughness:.5}));
       else mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,0),new THREE.MeshStandardMaterial({color:p.rock,roughness:.95}));
       const angle=seeded(i+200)*Math.PI*2, distance=18+seeded(i+400)*135;
       const rockX=Math.cos(angle)*distance, rockZ=Math.sin(angle)*distance-42;
@@ -324,7 +324,7 @@ export function createPlanetWorlds(scene) {
     }
 
     // Planet-specific geological formations add larger landmarks between the existing rock fields.
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < 24; i += 1) {
       const angle = seeded(i + 1700) * Math.PI * 2;
       const distance = 34 + seeded(i + 1800) * 112;
       const formationX = Math.cos(angle) * distance;
