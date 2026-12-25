@@ -249,6 +249,7 @@ export function createSurveyRover(scene) {
   }));
   const canisterLights = [];
   const canisterMaterialsLive = [];
+  const canisterRecovered = [false, false, false];
   for (let index = 0; index < 3; index += 1) {
     const canister = new THREE.Group();
     canister.position.set((index - 1) * 0.28, 0.48, -0.04);
@@ -668,6 +669,7 @@ export function createSurveyRover(scene) {
       const sampleKinds = ['alloy', 'crystal', 'artifact'];
       sampleKinds.forEach((kind, index) => {
         const stored = recovered.has(kind);
+        canisterRecovered[index] = stored;
         canisterLights[index].intensity = stored ? 1.15 : 0.18;
         canisterMaterialsLive[index].emissiveIntensity = stored ? 0.85 : 0.18;
         canisterMaterialsLive[index].opacity = stored ? 1 : 0.58;
@@ -683,7 +685,12 @@ export function createSurveyRover(scene) {
         wing.rotation.z = (index === 0 ? -1 : 1) * (0.035 + Math.sin(elapsed * 0.18) * 0.008);
       });
       solarCellMaterial.emissiveIntensity = active ? 0.62 : 0.35;
-      canisterLights.forEach((light, index) => { light.intensity = active ? 0.8 + Math.sin(elapsed * 3.4 + index * 1.7) * 0.22 : 0.28; });
+      canisterLights.forEach((light, index) => {
+        const recovered = canisterRecovered[index];
+        const pulse = active ? 0.12 * (Math.sin(elapsed * 3.4 + index * 1.7) + 1) : 0;
+        light.intensity = recovered ? 1.05 + pulse : active ? 0.28 + pulse * 0.35 : 0.12;
+        canisterMaterialsLive[index].emissiveIntensity = recovered ? 0.82 + pulse * 0.25 : 0.18;
+      });
       spectrometerLens.material.emissiveIntensity = active ? 2.6 : 1.1;
       sensorHead.rotation.y = Math.sin(elapsed * 0.42) * 0.72;
       sensorHead.rotation.x = Math.sin(elapsed * 0.7) * 0.08;
