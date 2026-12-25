@@ -1082,11 +1082,21 @@ function interactNearby() {
       saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, result.entry.id])];
       saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 1;
       inventory.credits += 10;
+      const catalogComplete = LIFEFORM_CATALOG.every(entry => saveState.discoveredEntries.includes(entry.id));
+      const completionRewardKey = 'xenobiology-complete-reward';
+      const earnedCatalogReward = catalogComplete && !saveState.discoveredEntries.includes(completionRewardKey);
+      if (earnedCatalogReward) {
+        saveState.discoveredEntries.push(completionRewardKey);
+        saveState.resources.researchData += 3;
+        inventory.credits += 100;
+      }
       saveState.resources.credits = inventory.credits;
       persistShipState();
       renderCampaignPanel(campaignPanel, saveState, language);
       playScanSound();
-      showToast(`ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
+      showToast(earnedCatalogReward
+        ? `ELENA: ${result.entry.name} scanned. FULL XENOBIOLOGY CATALOG COMPLETE · BONUS RESEARCH +3 · CREDITS +100.`
+        : `ELENA: ${result.entry.name} scanned. ${result.entry.classification} recorded · RESEARCH +1 · CREDITS +10.`);
     }
     return;
   }
