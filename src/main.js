@@ -130,6 +130,7 @@ let openingCinematicActive = false;
 let openingCameraRestore = null;
 let openingShotPosition = new THREE.Vector3(-82, 15, 48);
 let openingShotTarget = new THREE.Vector3(-64, 7, 16);
+const cinematicLookTarget = new THREE.Vector3(-64, 7, 16);
 const openingShots = {
   'NOVA AI': { position: [-82, 15, 48], target: [-64, 7, 16] },
   Adrian: { position: [-31, 11, 34], target: [-64, 8, 16] },
@@ -155,6 +156,7 @@ function beginOpeningCinematic() {
   camera.position.set(...firstShot.position);
   openingShotPosition.set(...firstShot.position);
   openingShotTarget.set(...firstShot.target);
+  cinematicLookTarget.copy(camera.position).add(new THREE.Vector3(0, 0, -1));
 }
 function setOpeningShot(speaker) {
   const shots = dialoguePurpose === 'final-epilogue' ? epilogueShots : openingShots;
@@ -470,10 +472,13 @@ function enterShipRoom(roomId) {
   if (roomActionButton) {
     const entries = saveState.discoveredEntries ?? [];
     const finalProtocol = saveState.missionId === 10;
+    const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
+      .filter(id => entries.includes(id)).length;
+    const missionEightBriefing = saveState.missionId === 8 && !saveState.completedMissions.includes(8);
     const actions = {
       bridge: finalProtocol
         ? entries.includes('final-protocol-core-stabilized') ? 'CONFIRM RETURN VECTOR' : entries.includes('final-protocol-authorized') ? 'FINAL PROTOCOL · ENGINEERING PENDING' : 'AUTHORIZE FINAL PROTOCOL'
-        : 'RUN BRIDGE DIAGNOSTICS',
+        : missionEightBriefing ? `REVIEW VESPER ARCHIVE · ${archiveCount}/3` : 'RUN BRIDGE DIAGNOSTICS',
       engine: finalProtocol && entries.includes('final-protocol-authorized') && !entries.includes('final-protocol-core-stabilized')
         ? 'STABILIZE NETWORK CORE'
         : 'CHARGE SHIP POWER · 1 ALLOY',
@@ -482,7 +487,16 @@ function enterShipRoom(roomId) {
     };
     roomActionButton.textContent = actions[roomId] ?? 'RUN ROOM SYSTEM';
   }
-  if (roomActionStatus) roomActionStatus.textContent = roomId === 'hangar' ? `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}` : 'SYSTEMS READY · LOCAL SAVE ENABLED';
+  if (roomActionStatus) {
+    const entries = saveState.discoveredEntries ?? [];
+    const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
+      .filter(id => entries.includes(id)).length;
+    roomActionStatus.textContent = roomId === 'hangar'
+      ? `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`
+      : roomId === 'bridge' && saveState.missionId === 8
+        ? `COMMAND BRIEFING · VESPER RECORDS ${archiveCount}/3`
+        : 'SYSTEMS READY · LOCAL SAVE ENABLED';
+  }
   interiorButtons.forEach(button => button.classList.toggle('is-active', button.dataset.shipRoom === roomId));
   showToast(`NOVA AI: ${room.label} access granted.`);
 }
@@ -540,7 +554,9 @@ roomActionButton?.addEventListener('click', () => {
       const evidenceCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
         .filter(id => saveState.discoveredEntries.includes(id)).length;
       if (evidenceCount < 3) {
-        showToast('NOVA AI: Commander briefing locked. Recover all three Vesper-9 research records first.');
+        if (roomActionStatus) roomActionStatus.textContent = `BRIEFING LOCKED · VESPER RECORDS ${evidenceCount}/3`;
+        if (roomActionButton) roomActionButton.textContent = `REVIEW VESPER ARCHIVE · ${evidenceCount}/3`;
+        showToast(`NOVA AI: Commander briefing locked. Vesper-9 research records recovered: ${evidenceCount}/3.`);
         return;
       }
       showToast('SARAH: Security recommends a controlled approach. ELENA: The signal is connected to the ancient network. Your command is confirmed.');
@@ -1160,9 +1176,10 @@ function animate() {
   }
   worldElapsed += dt;
   if (openingCinematicActive && !dialogueBox.hidden) {
-    camera.position.lerp(openingShotPosition, 1 - Math.exp(-2.4 * dt));
-    const lookTarget = openingShotTarget;
-    camera.lookAt(lookTarget);
+    const cameraBlend = 1 - Math.exp(-2.4 * dt);
+    camera.position.lerp(openingShotPosition, cameraBlend);
+    cinematicLookTarget.lerp(openingShotTarget, 1 - Math.exp(-1.8 * dt));
+    camera.lookAt(cinematicLookTarget);
   }
   shipExterior.userData.update?.(dt, worldElapsed);
   // Skip bridge crew, hologram, and monitor animation while the bridge is hidden.
