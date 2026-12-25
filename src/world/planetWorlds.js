@@ -568,7 +568,44 @@ export function createPlanetWorlds(scene) {
           baseY: aurora.position.y, baseRotationY: aurora.rotation.y
         });
       }
-      environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,phase:0,baseIntensity:1.2});
+      // Faceted ice-crystal clusters catch the aurora and cast animated glacial glints.
+      const glacialClusters = [];
+      for (let clusterIndex = 0; clusterIndex < 6; clusterIndex += 1) {
+        const cluster = new THREE.Group();
+        const clusterX = -82 + (clusterIndex % 3) * 78;
+        const clusterZ = -112 + Math.floor(clusterIndex / 3) * 72;
+        cluster.position.set(clusterX, 0, clusterZ);
+        const crystals = [];
+        for (let crystalIndex = 0; crystalIndex < 5; crystalIndex += 1) {
+          const height = 3.8 + seeded(clusterIndex * 31 + crystalIndex * 7 + 12000, 6.5);
+          const crystalMaterial = new THREE.MeshPhysicalMaterial({
+            color: crystalIndex % 2 ? 0xb9eaff : 0xe7f8ff,
+            emissive: 0x3e9bc5, emissiveIntensity: 0.22,
+            roughness: 0.18, metalness: 0.08,
+            transparent: true, opacity: 0.88, clearcoat: 0.9,
+            transmission: 0.12, thickness: 0.8
+          });
+          const crystal = new THREE.Mesh(
+            new THREE.CrystalGeometry ? new THREE.CrystalGeometry() : new THREE.ConeGeometry(0.72 + crystalIndex * 0.08, height, 6),
+            crystalMaterial
+          );
+          crystal.position.set(
+            (crystalIndex - 2) * 1.05,
+            height * 0.46,
+            Math.sin(crystalIndex * 2.1) * 0.8
+          );
+          crystal.rotation.z = (seeded(clusterIndex * 41 + crystalIndex * 13 + 12100) - 0.5) * 0.22;
+          crystal.rotation.y = crystalIndex * 0.83;
+          cluster.add(crystal);
+          crystals.push({ mesh: crystal, material: crystalMaterial, phase: crystalIndex * 1.1, baseY: crystal.position.y });
+        }
+        const glint = new THREE.PointLight(0x8edcff, 0.65, 18);
+        glint.position.set(0, 3.2, 0);
+        cluster.add(glint);
+        group.add(cluster);
+        glacialClusters.push({ cluster, crystals, glint, phase: clusterIndex * 0.91, baseX: clusterX, baseZ: clusterZ });
+      }
+      environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,glacialClusters,phase:0,baseIntensity:1.2});
     }
     group.userData.collisionCircles = collisionCircles;
     group.userData.weatherField = weatherField;
@@ -676,6 +713,18 @@ export function createPlanetWorlds(scene) {
             }
           } else if (effect.kind === 'polar-glow') {
             effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(elapsed * 0.34) * 0.12);
+            for (const cluster of effect.glacialClusters ?? []) {
+              const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 0.82 + cluster.phase);
+              cluster.cluster.position.x = cluster.baseX + Math.sin(elapsed * 0.09 + cluster.phase) * 0.55;
+              cluster.cluster.position.z = cluster.baseZ + Math.cos(elapsed * 0.075 + cluster.phase) * 0.42;
+              cluster.glint.intensity = 0.28 + shimmer * 0.72;
+              for (const crystal of cluster.crystals) {
+                crystal.mesh.rotation.y += delta * (0.035 + crystal.phase * 0.009);
+                crystal.mesh.position.y = crystal.baseY + Math.sin(elapsed * 0.48 + crystal.phase + cluster.phase) * 0.045;
+                crystal.material.emissiveIntensity = 0.12 + shimmer * 0.42;
+                crystal.material.opacity = 0.72 + shimmer * 0.2;
+              }
+            }
             for (const band of effect.auroraBands ?? []) {
               const wave = 0.5 + 0.5 * Math.sin(elapsed * 0.22 + band.phase);
               band.material.opacity = 0.07 + wave * 0.13;
