@@ -593,11 +593,45 @@ export function createPlanetWorlds(scene) {
       const bubbles = new THREE.Points(bubbleGeometry, bubbleMaterial);
       bubbles.name = 'Nacre rising underwater bubble columns';
       group.add(bubbles);
+      // Flexible kelp-like fronds rooted across Nacre's shallow seabed.
+      const kelpPatches = [];
+      for (let patchIndex = 0; patchIndex < 8; patchIndex += 1) {
+        const patch = new THREE.Group();
+        const patchX = -76 + (patchIndex % 4) * 49 + (seeded(patchIndex + 17100) - 0.5) * 12;
+        const patchZ = -96 + Math.floor(patchIndex / 4) * 74 + (seeded(patchIndex + 17200) - 0.5) * 14;
+        patch.position.set(patchX, -0.12, patchZ);
+        const fronds = [];
+        for (let frondIndex = 0; frondIndex < 3; frondIndex += 1) {
+          const height = 2.8 + seeded(patchIndex * 9 + frondIndex + 17300, 2.6);
+          const lean = (seeded(patchIndex * 11 + frondIndex + 17400) - 0.5) * 1.6;
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(lean * 0.25, height * 0.32, 0.08),
+            new THREE.Vector3(lean * 0.72, height * 0.68, Math.sin(frondIndex) * 0.22),
+            new THREE.Vector3(lean, height, 0.12)
+          ]);
+          const frondMaterial = new THREE.MeshStandardMaterial({
+            color: frondIndex === 1 ? 0x38b9a5 : 0x247f79,
+            roughness: 0.42, metalness: 0.04,
+            transparent: true, opacity: 0.88,
+            side: THREE.DoubleSide
+          });
+          const frond = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 18, 0.075 + frondIndex * 0.012, 6, false),
+            frondMaterial
+          );
+          frond.position.set((frondIndex - 1) * 0.32, 0, (frondIndex - 1) * 0.24);
+          patch.add(frond);
+          fronds.push({ mesh: frond, material: frondMaterial, phase: frondIndex * 1.3, lean });
+        }
+        group.add(patch);
+        kelpPatches.push({ patch, fronds, phase: patchIndex * 0.91 });
+      }
       environmentEffects.push({
         kind:'ocean-surface',water,waterMaterial,rippleEffects,causticFields,
         plankton,planktonMaterial,planktonGeometry,planktonPositions,planktonBase,planktonSeeds,
         planktonCount,bubbles,bubbleMaterial,bubbleGeometry,bubblePositions,bubbleSeeds,bubbleOrigins,bubbleCount,
-        phase:0
+        kelpPatches,phase:0
       });
       for(let i=0;i<8;i++){
         const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
@@ -819,6 +853,16 @@ export function createPlanetWorlds(scene) {
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+            for (const patch of effect.kelpPatches ?? []) {
+              const current = elapsed * 0.42 + patch.phase;
+              patch.patch.rotation.z = Math.sin(current) * 0.075;
+              patch.patch.rotation.x = Math.cos(current * 0.78) * 0.045;
+              for (const frond of patch.fronds) {
+                frond.mesh.rotation.z = Math.sin(current + frond.phase) * 0.11;
+                frond.mesh.rotation.x = Math.cos(current * 0.82 + frond.phase) * 0.055;
+                frond.material.opacity = 0.78 + (0.5 + 0.5 * Math.sin(current + frond.phase)) * 0.14;
+              }
+            }
             if (effect.bubblePositions) {
               for (let bubbleIndex = 0; bubbleIndex < effect.bubbleCount; bubbleIndex += 1) {
                 const offset = bubbleIndex * 3;
