@@ -774,8 +774,12 @@ function enterOrisonCave() {
   orisonCave.setVisible(true);
   camera.position.set(0, 3, 9);
   yaw = 0; pitch = 0;
-  objective.textContent = 'Explore the Orison ice cave';
-  hint.textContent = 'Find the ancient console · E / INTERACT';
+  objective.textContent = saveState.missionId === 9
+    ? 'MISSION 09 · Recover the ancient network core'
+    : 'Explore the Orison ice cave';
+  hint.textContent = saveState.missionId === 9
+    ? 'Reach the ancient console · activate symbols 2, 3, then 1'
+    : 'Find the ancient console · E / INTERACT';
   showToast('NOVA AI: Cave interior mapped. Unknown energy signature detected.');
 }
 
