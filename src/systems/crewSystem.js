@@ -26,9 +26,10 @@ export function assignCrewTask(crewState, crewId, taskId) {
   return crewState.map(member => member.id === crewId ? { ...member, assignedTask: taskId } : member);
 }
 
-export function updateCrewCondition(crewState, deltaSeconds) {
-  return crewState.map(member => ({
-    ...member,
-    fatigue: Math.min(100, Math.max(0, member.fatigue + Math.max(0, deltaSeconds) * (member.assignedTask ? 0.015 : -0.01)))
-  }));
+export function updateCrewCondition(crewState, deltaSeconds, resting = false) {
+  const elapsed = Math.max(0, Number(deltaSeconds) || 0);
+  return crewState.map(member => {
+    const rate = resting ? -0.2 : member.assignedTask ? 0.015 : -0.01;
+    return { ...member, fatigue: Math.min(100, Math.max(0, member.fatigue + elapsed * rate)) };
+  });
 }
