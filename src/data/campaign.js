@@ -23,11 +23,11 @@ export const CAMPAIGN = [
     { id: 6, title: 'Forbidden World', location: 'Vesper-9', objective: 'Investigate the ancient sentinel and secure its research core.', beats: ['Locate the hovering sentinel near the abandoned relay.', 'Approach and scan its exposed control core to safely deactivate it.', 'Secure the recovered data for NOVA-01.'] }
   ]},
   { chapter: 4, title: 'The Hidden Truth', missions: [
-    { id: 7, title: 'The Old Laboratory', location: 'Vesper-9 · Research Facility', objective: 'Recover the research archive and learn why the civilization vanished.', beats: ['Restore the archive terminal.', 'Cross-check the ancient research logs.', 'Transmit the evidence to NOVA-01.'] },
-    { id: 8, title: 'The Commander’s Choice', location: 'NOVA-01 · Command Bridge', objective: 'Decide how the crew should respond to the beacon network.', beats: ['Review the recovered evidence.', 'Hear the crew assessment.', 'Authorize the next mission.'] }
+    { id: 7, title: 'The Old Laboratory', location: 'Vesper-9 · Research Facility', objective: 'Recover all three laboratory records and transmit the evidence to NOVA-01.', beats: ['Land on Vesper-9 and enter the abandoned research relay.', 'Inspect the evacuation, thermal analysis, and Elena field-note terminals.', 'Return the complete archive to NOVA-01.'] },
+    { id: 8, title: 'The Commander’s Choice', location: 'NOVA-01 · Command Bridge', objective: 'Review the complete Vesper archive and authorize the expedition to the ancient network core.', beats: ['Bring all three Vesper-9 research records aboard.', 'Enter the command bridge and review the crew assessment.', 'Use RUN BRIDGE DIAGNOSTICS to confirm Abdullah’s command decision.'] }
   ]},
   { chapter: 5, title: 'The Final Confrontation', missions: [
-    { id: 9, title: 'Heart of the Network', location: 'Ancient Network Core', objective: 'Reach the network core and uncover the source of the signal.', beats: ['Navigate the central structure.', 'Restore the access route.', 'Identify the network control system.'] }
+    { id: 9, title: 'Heart of the Network', location: 'Orison · Subsurface Ice Cave', objective: 'Solve the ancient console sequence and recover the network core.', beats: ['Travel to Orison and enter the subsurface ice cave.', 'Activate the console symbols in the sequence 2, 3, 1.', 'Recover the ancient network core and its research data.'] }
   ]},
   { chapter: 6, title: 'A New Horizon', missions: [
     { id: 10, title: 'The Final Protocol', location: 'Network Core · NOVA-01', objective: 'Complete the final protocol and bring the crew home safely.', beats: ['Make the final command decision.', 'Secure the crew and ship.', 'Complete the campaign epilogue.'] }
