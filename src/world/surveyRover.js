@@ -192,6 +192,22 @@ export function createSurveyRover(scene) {
     }
   }
 
+  // Lightweight terrain dust trail: pooled particles, no per-frame allocations.
+  const dustCount = 36;
+  const dustPositions = new Float32Array(dustCount * 3);
+  const dustLives = new Float32Array(dustCount);
+  const dustVelocities = Array.from({ length: dustCount }, () => new THREE.Vector3());
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+  const dustMaterial = new THREE.PointsMaterial({ color: 0xb8a58a, size: 0.42, transparent: true, opacity: 0.42, depthWrite: false, sizeAttenuation: true });
+  const dustTrail = new THREE.Points(dustGeometry, dustMaterial);
+  dustTrail.name = 'NOVA rover terrain dust trail';
+  dustTrail.frustumCulled = false;
+  rover.add(dustTrail);
+  let dustSpawnAccumulator = 0;
+  let dustCursor = 0;
+  const dustTones = { 'kepler-outpost': 0xb8a58a, 'vesper-9': 0x9b7665, nacre: 0x9fc5cf, orison: 0xdcebf1 };
+
   rover.position.set(0, 0, -8);
   rover.visible = false;
   scene.add(rover);
@@ -274,6 +290,32 @@ export function createSurveyRover(scene) {
         light.intensity = active && braking ? 2.4 : 0;
         lens.material.emissiveIntensity = active && braking ? 3.2 : 0.5;
       });
+    },
+    updateDust(delta, speed, terrainId) {
+      dustMaterial.color.setHex(dustTones[terrainId] ?? dustTones['kepler-outpost']);
+      const moving = speed > 1.1;
+      dustTrail.visible = moving;
+      if (moving) dustSpawnAccumulator += delta * Math.min(speed * 1.9, 18);
+      while (dustSpawnAccumulator >= 1) {
+        dustSpawnAccumulator -= 1;
+        const index = dustCursor++ % dustCount;
+        const offset = index * 3;
+        dustPositions[offset] = (Math.random() - 0.5) * 2.6;
+        dustPositions[offset + 1] = 0.18 + Math.random() * 0.42;
+        dustPositions[offset + 2] = 2.35 + Math.random() * 1.25;
+        dustLives[index] = 0.75 + Math.random() * 0.55;
+        dustVelocities[index].set((Math.random() - 0.5) * 1.1, 0.45 + Math.random() * 0.8, 1.2 + Math.random() * 1.8);
+      }
+      for (let index = 0; index < dustCount; index += 1) {
+        if (dustLives[index] <= 0) continue;
+        dustLives[index] = Math.max(0, dustLives[index] - delta);
+        const offset = index * 3;
+        dustPositions[offset] += dustVelocities[index].x * delta;
+        dustPositions[offset + 1] += dustVelocities[index].y * delta;
+        dustPositions[offset + 2] += dustVelocities[index].z * delta;
+      }
+      dustGeometry.attributes.position.needsUpdate = true;
+      dustMaterial.opacity = moving ? 0.42 : 0;
     },
     updateSuspension(elapsed, speed, terrainId) {
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
