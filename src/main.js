@@ -288,6 +288,9 @@ let cavePuzzle = createGatePuzzle([1, 2, 0]);
 let yaw = 0, pitch = 0, started = false, inspected = saveState.discoveredEntries.includes('signal-beacon');
 const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
+let jumpVelocity = 0;
+let jumpHeight = 0;
+let jumpLatch = false;
 const clock = new THREE.Clock();
 
 addEventListener('keydown', e => {
@@ -314,6 +317,15 @@ roverScanButton?.addEventListener('click', scanGroundResources);
 document.querySelector('#touch-interact').addEventListener('click', () => {
   if (started && dialogueBox.hidden) interactNearby();
 });
+const touchJumpButton = document.querySelector('#touch-jump');
+touchJumpButton?.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  keys.Space = true;
+});
+const releaseJump = event => { event.preventDefault(); keys.Space = false; };
+touchJumpButton?.addEventListener('pointerup', releaseJump);
+touchJumpButton?.addEventListener('pointercancel', releaseJump);
+touchJumpButton?.addEventListener('lostpointercapture', () => { keys.Space = false; });
 
 let touchLookPoint = null;
 renderer.domElement.addEventListener('pointerdown', event => {
@@ -1150,7 +1162,21 @@ function animate() {
         camera.position.copy(resolveCircleCollisions(previousPosition, camera.position, surfaceColliders, collisionRadius));
       }
     }
-    camera.position.y = roverDriving ? 5.2 : 3;
+    const canJump = started && !roverDriving && !inBridge && !inNacreObservatory && !inVesperRelay && !inOrisonCave;
+    if (canJump && keys.Space && !jumpLatch && jumpHeight <= 0.001) {
+      jumpVelocity = 7.2;
+      jumpLatch = true;
+    }
+    if (!keys.Space) jumpLatch = false;
+    if (canJump && (jumpHeight > 0 || jumpVelocity > 0)) {
+      jumpVelocity -= 18.5 * dt;
+      jumpHeight = Math.max(0, jumpHeight + jumpVelocity * dt);
+      if (jumpHeight === 0) jumpVelocity = 0;
+    } else if (!canJump) {
+      jumpHeight = 0;
+      jumpVelocity = 0;
+    }
+    camera.position.y = (roverDriving ? 5.2 : 3) + (canJump ? jumpHeight : 0);
     if (inNacreObservatory || inVesperRelay || inOrisonCave) {
       camera.position.x = THREE.MathUtils.clamp(camera.position.x, -20, 20);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z, -17, 18);
@@ -1192,7 +1218,7 @@ function animate() {
       camera.position.x -= Math.sin(yaw) * 3.2;
       camera.position.z += Math.cos(yaw) * 3.2;
     }
-    playerAvatar.update(camera.position, yaw, dt, velocity.length(), roverDriving || inBridge || inNacreObservatory || inVesperRelay || inOrisonCave);
+    playerAvatar.update(camera.position, yaw, dt, velocity.length(), roverDriving || inBridge || inNacreObservatory || inVesperRelay || inOrisonCave, jumpHeight);
     if (!roverDriving) {
       roverMotorTemperature = THREE.MathUtils.max(24, roverMotorTemperature - 4 * dt);
       if (inBridge && activeShipRoom === 'hangar' && roverDeployed) {
