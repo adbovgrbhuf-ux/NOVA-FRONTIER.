@@ -695,10 +695,10 @@ export function createSurveyRover(scene) {
     getDriveProfile(terrainId) {
       // Planet surfaces influence rover handling without changing the player's control scheme.
       const profiles = {
-        'kepler-outpost': { speed: 1, steering: 1, rollingResistance: 1 },
-        'vesper-9': { speed: 0.94, steering: 0.88, rollingResistance: 1.12 },
-        nacre: { speed: 0.78, steering: 0.76, rollingResistance: 1.28 },
-        orison: { speed: 0.86, steering: 0.84, rollingResistance: 1.18 }
+        'kepler-outpost': { speed: 1, steering: 1, rollingResistance: 1, traction: 0.9 },
+        'vesper-9': { speed: 0.94, steering: 0.88, rollingResistance: 1.12, traction: 0.78 },
+        nacre: { speed: 0.78, steering: 0.76, rollingResistance: 1.28, traction: 0.56 },
+        orison: { speed: 0.86, steering: 0.84, rollingResistance: 1.18, traction: 0.64 }
       };
       return profiles[terrainId] ?? profiles['kepler-outpost'];
     },
