@@ -586,7 +586,7 @@ export function createPlanetWorlds(scene) {
             transmission: 0.12, thickness: 0.8
           });
           const crystal = new THREE.Mesh(
-            new THREE.CrystalGeometry ? new THREE.CrystalGeometry() : new THREE.ConeGeometry(0.72 + crystalIndex * 0.08, height, 6),
+            new THREE.ConeGeometry(0.72 + crystalIndex * 0.08, height, 6),
             crystalMaterial
           );
           crystal.position.set(
