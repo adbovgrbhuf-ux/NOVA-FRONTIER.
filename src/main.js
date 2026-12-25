@@ -1657,6 +1657,13 @@ function animate() {
         const roll = (suspension.roll * 57.2958).toFixed(1);
         roverSuspensionReadout.textContent = `SUSPENSION LOAD ${load}% · PITCH ${pitch}° · ROLL ${roll}°`;
         roverSuspensionReadout.dataset.state = load >= 82 ? 'warning' : load >= 58 ? 'loaded' : 'stable';
+        const wheelReadouts = document.querySelectorAll('[data-rover-wheel-load]');
+        suspension.wheelLoads.forEach((wheelLoad, index) => {
+          const readout = wheelReadouts[index];
+          if (!readout) return;
+          readout.textContent = `${['LF', 'LM', 'LR', 'RF', 'RM', 'RR'][index]} ${wheelLoad}%`;
+          readout.dataset.state = wheelLoad >= 82 ? 'warning' : wheelLoad >= 58 ? 'loaded' : 'stable';
+        });
       }
       if (roverPowerReadout) roverPowerReadout.textContent = `${Math.round(roverBattery)} / ${getRoverBatteryCapacity()}`;
       if (roverBattery <= 0 && !roverBatteryAlerted) {
