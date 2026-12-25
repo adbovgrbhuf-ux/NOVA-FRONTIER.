@@ -342,3 +342,8 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - The workflow uploads `app-debug.apk` as the `nova-frontier-android-apk` build artifact when the full Android build succeeds.
 - This is an APK-only delivery path; no Android App Bundle (AAB) or PC release is configured here.
 - The APK is not yet verified until the Android workflow completes successfully and its artifact is available. Physical-device installation and gameplay validation remain outstanding.
+
+### Xenobiology scan reactions
+- Successful scans now trigger a short creature response: the specimen turns toward the scanner, briefly brightens its aura, and performs a subtle scale pulse.
+- The existing expanding ground scan ring remains synchronized with the response.
+- The response is visual feedback only; it does not change creature health, mission rewards, or catalog progression.
