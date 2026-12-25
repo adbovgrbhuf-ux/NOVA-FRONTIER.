@@ -857,10 +857,14 @@ export function createSurveyRover(scene) {
 
       // Six independently sprung wheels with paired anti-roll response and progressive bump stops.
       const physicsDelta = THREE.MathUtils.clamp(delta, 0, 0.05);
-      const springStrength = 48;
-      const damperStrength = 13.5;
+      // Speed-sensitive suspension: fast impacts receive firmer damping, while
+      // rough planetary surfaces retain enough travel to follow individual rocks.
+      const normalizedSpeed = THREE.MathUtils.clamp(speed / 18, 0, 1);
+      const springStrength = 48 + roughness * 18 + normalizedSpeed * 5;
+      const compressionDamping = 13.5 + normalizedSpeed * 8 + roughness * 3;
+      const reboundDamping = 11.5 + normalizedSpeed * 4;
       const targetOffsets = samples.map(height =>
-        THREE.MathUtils.clamp((height - average) * 0.8, -0.34, 0.34)
+        THREE.MathUtils.clamp((height - average) * (0.8 + roughness * 0.35), -0.34, 0.34)
       );
       const antiRollForces = new Float32Array(6);
       // Wheel order is left front/middle/rear followed by right front/middle/rear.
@@ -880,8 +884,10 @@ export function createSurveyRover(scene) {
         const travelRatio = Math.abs(wheelSuspensionOffsets[index]) / 0.36;
         const bumpStop = Math.sign(wheelSuspensionOffsets[index]) *
           Math.pow(Math.max(0, travelRatio - 0.72), 2) * 34;
+        const wheelVelocity = wheelSuspensionVelocities[index];
+        const damperStrength = wheelVelocity < 0 ? compressionDamping : reboundDamping;
         const acceleration = displacement * springStrength
-          - wheelSuspensionVelocities[index] * damperStrength
+          - wheelVelocity * damperStrength
           + antiRollForces[index] - bumpStop;
         wheelSuspensionVelocities[index] += acceleration * physicsDelta;
         wheelSuspensionOffsets[index] += wheelSuspensionVelocities[index] * physicsDelta;
