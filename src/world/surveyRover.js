@@ -248,6 +248,7 @@ export function createSurveyRover(scene) {
     emissive: color, emissiveIntensity: 0.18
   }));
   const canisterLights = [];
+  const canisterMaterialsLive = [];
   for (let index = 0; index < 3; index += 1) {
     const canister = new THREE.Group();
     canister.position.set((index - 1) * 0.28, 0.48, -0.04);
@@ -265,6 +266,7 @@ export function createSurveyRover(scene) {
     status.position.set(0, 0.02, 0.12);
     canister.add(status);
     canisterLights.push(status);
+    canisterMaterialsLive.push(canisterMaterials[index]);
   }
 
   const lamp = new THREE.PointLight(0x66e6ff, 2.2, 24);
@@ -659,6 +661,16 @@ export function createSurveyRover(scene) {
       reverseLamps.forEach(({ lens, light }) => {
         light.intensity = active && reversing ? 1.6 : 0;
         lens.material.emissiveIntensity = active && reversing ? 2.6 : 0.25;
+      });
+    },
+    setRecoveredSampleKinds(kinds = []) {
+      const recovered = new Set(kinds);
+      const sampleKinds = ['alloy', 'crystal', 'artifact'];
+      sampleKinds.forEach((kind, index) => {
+        const stored = recovered.has(kind);
+        canisterLights[index].intensity = stored ? 1.15 : 0.18;
+        canisterMaterialsLive[index].emissiveIntensity = stored ? 0.85 : 0.18;
+        canisterMaterialsLive[index].opacity = stored ? 1 : 0.58;
       });
     },
     getSolarChargeRate(terrainId, elapsed) {
