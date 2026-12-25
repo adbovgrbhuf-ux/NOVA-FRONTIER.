@@ -1353,6 +1353,19 @@ function animate() {
         previousRoverPosition.z -= 3.4;
         desiredRoverPosition.z -= 3.4;
         const resolvedRoverPosition = resolveCircleCollisions(previousRoverPosition, desiredRoverPosition, surfaceColliders, collisionRadius);
+        const collisionPushX = resolvedRoverPosition.x - desiredRoverPosition.x;
+        const collisionPushZ = resolvedRoverPosition.z - desiredRoverPosition.z;
+        const collisionPushLength = Math.hypot(collisionPushX, collisionPushZ);
+        if (collisionPushLength > 0.0001) {
+          // Remove only velocity directed into the obstacle; preserve tangential motion.
+          const normalX = collisionPushX / collisionPushLength;
+          const normalZ = collisionPushZ / collisionPushLength;
+          const inwardSpeed = velocity.x * normalX + velocity.z * normalZ;
+          if (inwardSpeed < 0) {
+            velocity.x -= normalX * inwardSpeed;
+            velocity.z -= normalZ * inwardSpeed;
+          }
+        }
         camera.position.x = resolvedRoverPosition.x;
         camera.position.z = resolvedRoverPosition.z + 3.4;
       } else {
