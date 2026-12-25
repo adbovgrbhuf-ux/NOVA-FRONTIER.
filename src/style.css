@@ -138,3 +138,7 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 .mission-objective-steps ol{display:grid;gap:6px;margin:9px 0 2px;padding:0;list-style:none}
 .mission-objective-steps li{display:flex;gap:8px;align-items:flex-start;color:#c5dce4;font:9px/1.45 Orbitron}
 .mission-objective-steps li span{flex:0 0 20px;color:#6bd8ed;font-variant-numeric:tabular-nums}
+
+/* Third-person on-foot jump action */
+.touch-jump{border-color:#8be7ff;color:#a9efff;background:#092536dd;font-size:9px;letter-spacing:1px}
+.touch-jump[hidden]{display:none}
