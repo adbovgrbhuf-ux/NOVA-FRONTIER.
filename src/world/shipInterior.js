@@ -1081,6 +1081,53 @@ export function createShipInterior(scene) {
         wrist.add(workLight);
         inspectionArms.push({ shoulder, elbow, wrist, lens, scanBeam, workLight, side, phase: side < 0 ? 0.4 : 2.1 });
       }
+      // Four optical alignment gates calibrate the rover's wheel geometry inside the service bay.
+      const alignmentGates = [];
+      for (const x of [-1, 1]) {
+        for (const z of [-1, 1]) {
+          const gate = new THREE.Group();
+          gate.position.set(x * 7.35, 0, 1 + z * 4.55);
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.24, 1.05), sharedTrim);
+          foot.position.y = 0.16;
+          gate.add(foot);
+          const mast = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.65, 0.3), sharedHull);
+          mast.position.y = 1.48;
+          gate.add(mast);
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.24, 20), accent);
+          collar.rotation.z = Math.PI / 2;
+          collar.position.y = 2.72;
+          gate.add(collar);
+          const scannerPivot = new THREE.Group();
+          scannerPivot.position.set(-x * 0.18, 2.72, 0);
+          const scannerHousing = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.52, 0.72), sharedTrim);
+          scannerPivot.add(scannerHousing);
+          const lens = new THREE.Mesh(
+            new THREE.SphereGeometry(0.17, 16, 12),
+            new THREE.MeshStandardMaterial({ color: 0x72f4ff, emissive: 0x19cce8, emissiveIntensity: 2.4, metalness: 0.15, roughness: 0.18 })
+          );
+          lens.position.set(0, -0.02, -0.39);
+          scannerPivot.add(lens);
+          const beam = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.018, 0.045, 6.8, 10, 1, true),
+            new THREE.MeshBasicMaterial({ color: 0x4beaff, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+          );
+          beam.rotation.x = Math.PI / 2;
+          beam.position.set(0, -0.05, -3.35);
+          scannerPivot.add(beam);
+          gate.add(scannerPivot);
+          const statusBar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.72, 0.1),
+            new THREE.MeshStandardMaterial({ color: 0x55efb0, emissive: 0x16b879, emissiveIntensity: 1.8 })
+          );
+          statusBar.position.set(0, 1.55, 0.19);
+          gate.add(statusBar);
+          const scanLight = new THREE.PointLight(0x4beaff, 1.5, 5);
+          scanLight.position.set(0, 2.7, -0.45);
+          scannerPivot.add(scanLight);
+          group.add(gate);
+          alignmentGates.push({ gate, scannerPivot, lens, beam, statusBar, scanLight, phase: (x + z) * 0.7 });
+        }
+      }
       // Overhead service gantry with a slowly traversing maintenance trolley.
       const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 18), sharedTrim);
       gantryRail.position.set(0, 7.35, -1.5);
@@ -1141,7 +1188,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, inspectionArms, bayRing, bayMarkers, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, inspectionArms, alignmentGates, bayRing, bayMarkers, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -2424,6 +2471,17 @@ export function createShipInterior(scene) {
         if (part.hoistHook) {
           part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
           part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
+        }
+        if (part.alignmentGates) {
+          part.alignmentGates.forEach((gate, index) => {
+            const scan = Math.sin(elapsed * 0.58 + gate.phase);
+            gate.scannerPivot.rotation.y = scan * 0.42;
+            gate.scannerPivot.rotation.x = Math.cos(elapsed * 0.43 + gate.phase) * 0.12;
+            gate.lens.material.emissiveIntensity = 1.4 + (Math.sin(elapsed * 3.8 + gate.phase) + 1) * 1.25;
+            gate.beam.material.opacity = 0.08 + (Math.sin(elapsed * 2.1 + index * 0.9) + 1) * 0.11;
+            gate.statusBar.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 2.7 + gate.phase) + 1) * 0.85;
+            gate.scanLight.intensity = 0.8 + (Math.sin(elapsed * 3.2 + gate.phase) + 1) * 0.85;
+          });
         }
         if (part.inspectionArms) {
           part.inspectionArms.forEach((arm, index) => {
