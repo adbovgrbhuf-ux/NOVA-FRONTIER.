@@ -88,7 +88,9 @@ const getCrewOperationDuration = (taskId, crewId) => {
   const base = crewOperationDurations[taskId] ?? 150;
   const levelFactor = 1 - crewLevel(crewId) * 0.05;
   const specialistFactor = crewSpecializations[crewId] === taskId ? 0.85 : 1;
-  return Math.max(60, base * levelFactor * specialistFactor);
+  const memberTrust = crewState.find(member => member.id === crewId)?.trust ?? 50;
+  const trustFactor = THREE.MathUtils.clamp(1.1 - memberTrust / 500, 0.9, 1.1);
+  return Math.max(60, base * levelFactor * specialistFactor * trustFactor);
 };
 const crewOperationDurations = {
   'survey-landing-zone': 120,
