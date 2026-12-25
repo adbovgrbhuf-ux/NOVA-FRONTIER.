@@ -117,6 +117,40 @@ scene.fog = new THREE.FogExp2(0x879aa5, 0.0018);
 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1400);
 camera.position.set(0, 3, 12);
+let openingCinematicActive = false;
+let openingCameraRestore = null;
+let openingShotPosition = new THREE.Vector3(-82, 15, 48);
+let openingShotTarget = new THREE.Vector3(-64, 7, 16);
+const openingShots = {
+  'NOVA AI': { position: [-82, 15, 48], target: [-64, 7, 16] },
+  Adrian: { position: [-31, 11, 34], target: [-64, 8, 16] },
+  Elena: { position: [-48, 20, -15], target: [-64, 8, 16] },
+  Marcus: { position: [-82, 9, -19], target: [-64, 7, 16] },
+  Sarah: { position: [-96, 14, 30], target: [-64, 8, 16] },
+  Abdullah: { position: [-53, 13, 59], target: [-64, 8, 16] }
+};
+function beginOpeningCinematic() {
+  openingCameraRestore = { position: camera.position.clone(), yaw, pitch };
+  openingCinematicActive = true;
+  camera.position.set(...openingShots['NOVA AI'].position);
+  openingShotPosition.set(...openingShots['NOVA AI'].position);
+  openingShotTarget.set(...openingShots['NOVA AI'].target);
+}
+function setOpeningShot(speaker) {
+  const shot = openingShots[speaker] ?? openingShots['NOVA AI'];
+  openingShotPosition.set(...shot.position);
+  openingShotTarget.set(...shot.target);
+}
+function endOpeningCinematic() {
+  if (!openingCameraRestore) return;
+  camera.position.copy(openingCameraRestore.position);
+  yaw = openingCameraRestore.yaw;
+  pitch = openingCameraRestore.pitch;
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(pitch - 0.22, yaw, 0);
+  openingCameraRestore = null;
+  openingCinematicActive = false;
+}
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 renderer.setSize(innerWidth, innerHeight);
@@ -311,6 +345,7 @@ startButton.addEventListener('click', async () => {
   startScreen.style.display = 'none';
   dialogueLines = getDialogue(language);
   dialogueIndex = 0;
+  beginOpeningCinematic();
   showDialogueLine();
   hint.textContent = 'WASD / arrows move · E scan/interact · near gate use 3, 1, 2';
 });
@@ -320,6 +355,7 @@ dialogueNext.addEventListener('click', () => {
   if (dialogueIndex >= dialogueLines.length) {
     dialogueBox.hidden = true;
     dialogueLines = [];
+    endOpeningCinematic();
     if (!saveState.completedMissions.includes(1)) {
       saveState = completeMission(saveState, 1);
       writeSave(saveState);
@@ -337,6 +373,7 @@ function showDialogueLine() {
   if (!line) return;
   dialogueSpeaker.textContent = line.speaker.toUpperCase();
   dialogueText.textContent = line.text;
+  if (openingCinematicActive) setOpeningShot(line.speaker);
   dialogueNext.textContent = dialogueIndex === dialogueLines.length - 1 ? 'BEGIN MISSION' : 'CONTINUE';
   dialogueBox.hidden = false;
 }
@@ -1002,6 +1039,11 @@ function animate() {
     }
   }
   worldElapsed += dt;
+  if (openingCinematicActive && !dialogueBox.hidden) {
+    camera.position.lerp(openingShotPosition, 1 - Math.exp(-2.4 * dt));
+    const lookTarget = openingShotTarget;
+    camera.lookAt(lookTarget);
+  }
   shipExterior.userData.update?.(dt, worldElapsed);
   shipBridge.userData.update?.(dt, worldElapsed);
   shipInterior.update?.(dt, worldElapsed);
