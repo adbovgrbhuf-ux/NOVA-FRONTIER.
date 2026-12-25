@@ -1271,6 +1271,16 @@ function scanGroundResources() {
     return;
   }
   saveState.discoveredEntries = [...new Set([...saveState.discoveredEntries, signal.id])];
+  const planetSurvey = getGroundScannerProgress(navigation.currentPlanet, saveState.discoveredEntries);
+  const surveyRewardKey = `ground-survey-complete-${navigation.currentPlanet}`;
+  const planetSurveyCompleted = planetSurvey.total > 0
+    && planetSurvey.recovered === planetSurvey.total
+    && !saveState.discoveredEntries.includes(surveyRewardKey);
+  if (planetSurveyCompleted) {
+    saveState.discoveredEntries.push(surveyRewardKey);
+    saveState.resources.researchData = Number(saveState.resources.researchData ?? 0) + 3;
+    inventory.credits += 50;
+  }
   const recoveredSampleKinds = ['alloy', 'crystal', 'artifact'].filter(kind => saveState.discoveredEntries.some(id => id.endsWith(`-${kind}-vein`) || id.endsWith(`-${kind}-seam`) || id.endsWith(`-${kind}-trace`)));
   surveyRover.setRecoveredSampleKinds(recoveredSampleKinds);
   planetWorlds.setDiscoveredEntries(saveState.discoveredEntries);
@@ -1288,6 +1298,9 @@ function scanGroundResources() {
     saveState.resources.researchData = (saveState.resources.researchData ?? 0) + 2;
     inventory.credits += 20;
     showToast('ANCIENT TRACE RECOVERED: +2 RESEARCH DATA · +20 CREDITS');
+  }
+  if (planetSurveyCompleted) {
+    showToast(`PLANET SURVEY COMPLETE · ${navigation.currentPlanet.toUpperCase()} · BONUS +3 RESEARCH DATA · +50 CREDITS`);
   }
   saveState.resources.credits = inventory.credits;
   scannerCooldown = 2.5;
