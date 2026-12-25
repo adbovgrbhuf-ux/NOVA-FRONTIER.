@@ -51,6 +51,35 @@ export function createPlayerAvatar(scene) {
     box(root, [0.12, 0.34, 0.13], dark, [side * 0.39, 1.15, 0.36]);
   }
 
+  // EVA backpack telemetry beacon: a visible 3D status assembly with a pulsing core.
+  const beaconGroup = new THREE.Group();
+  beaconGroup.name = 'EVA life-support telemetry beacon';
+  beaconGroup.position.set(0, 1.82, 0.53);
+  root.add(beaconGroup);
+  const beaconHousing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.105, 0.13, 0.16, 12),
+    armor
+  );
+  beaconHousing.rotation.x = Math.PI / 2;
+  beaconGroup.add(beaconHousing);
+  const beaconCoreMaterial = new THREE.MeshStandardMaterial({
+    color: 0x7cecff, emissive: 0x20bce8, emissiveIntensity: 1.8,
+    metalness: 0.25, roughness: 0.22
+  });
+  const beaconCore = new THREE.Mesh(new THREE.SphereGeometry(0.067, 14, 12), beaconCoreMaterial);
+  beaconCore.position.z = 0.085;
+  beaconGroup.add(beaconCore);
+  const beaconRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.105, 0.018, 8, 24),
+    new THREE.MeshStandardMaterial({ color: 0x8da9b5, metalness: 0.72, roughness: 0.3 })
+  );
+  beaconRing.position.z = 0.09;
+  beaconGroup.add(beaconRing);
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.22, 8), armor);
+  antenna.position.set(0.17, 0.12, -0.02);
+  antenna.rotation.z = -0.24;
+  beaconGroup.add(antenna);
+
   // Commander Abdullah's uncovered face, preserving the supplied reference traits.
   const skin = new THREE.MeshStandardMaterial({ color: 0xb98264, roughness: 0.82 });
   const hair = new THREE.MeshStandardMaterial({ color: 0x171514, roughness: 0.96 });
@@ -154,6 +183,10 @@ export function createPlayerAvatar(scene) {
       root.position.y = jumpHeight + Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
       root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
       face.rotation.y = Math.sin(walkTime * 0.35) * 0.012;
+      const beaconPulse = 0.5 + 0.5 * Math.sin(walkTime * 1.8);
+      beaconCoreMaterial.emissiveIntensity = 1.1 + beaconPulse * 1.35;
+      beaconCore.scale.setScalar(0.92 + beaconPulse * 0.12);
+      beaconRing.rotation.z += delta * 0.18;
     }
   };
 }
