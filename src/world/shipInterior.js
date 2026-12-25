@@ -172,7 +172,18 @@ export function createShipInterior(scene) {
       workLamp.castShadow = false;
       trolley.add(workLamp);
       trolley.add(workLamp.target);
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, phase: 0.7 });
+      // Twin blue floor guidance strips beneath the moving service gantry.
+      const guideStrips = [];
+      for (const side of [-1, 1]) {
+        const strip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.035, 1.35),
+          new THREE.MeshStandardMaterial({ color: 0x42cfff, emissive: 0x087da8, emissiveIntensity: 1.8, metalness: 0.25, roughness: 0.32 })
+        );
+        strip.position.set(side * 1.25, -3.05, 0);
+        trolley.add(strip);
+        guideStrips.push(strip);
+      }
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -300,6 +311,10 @@ export function createShipInterior(scene) {
           }
           if (part.workLamp) {
             part.workLamp.intensity = 27 + (Math.sin(elapsed * 1.6 + part.phase) + 1) * 4;
+          }
+          if (part.guideStrips) {
+            const pulse = 1.1 + (Math.sin(elapsed * 3.2 + part.phase) + 1) * 0.65;
+            for (const strip of part.guideStrips) strip.material.emissiveIntensity = pulse;
           }
         }
       }
