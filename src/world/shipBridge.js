@@ -161,6 +161,7 @@ export function createShipBridge(scene) {
   light.position.set(0, 7, 0);
   bridge.add(light);
   bridge.userData.update = (delta, elapsed) => {
+    crewCharacters.update(delta, elapsed);
     holoRing.rotation.z += delta * 0.18;
     holoPlanet.rotation.y += delta * 0.32;
     telemetryBars.forEach((bar) => {
