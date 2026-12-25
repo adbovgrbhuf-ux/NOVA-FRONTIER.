@@ -136,13 +136,25 @@ export function createCrewCharacters() {
       for(const root of group.children){
         const d=root.userData;
         d.walkClock+=delta;
-        const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.012;
+        const phase=elapsed*0.72+d.walkClock;
+        const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.014;
         root.position.y=breathe;
+        root.rotation.z=Math.sin(phase*0.55)*0.008;
+        // Distinct subtle idle gestures keep the bridge crew from looking like static mannequins.
+        const roleMotion = d.memberId === 'adrian' ? 0.075
+          : d.memberId === 'elena' || d.memberId === 'kareem' ? 0.045
+          : d.memberId === 'sarah' ? 0.025
+          : d.memberId === 'marcus' ? 0.055
+          : d.memberId === 'hassan' ? 0.035 : 0.02;
         for(const limb of d.armPivots){
-          limb.arm.rotation.x=Math.sin(elapsed*0.65+d.walkClock+limb.side)*0.025;
-          limb.elbow.rotation.x=-0.12;
+          limb.arm.rotation.x=Math.sin(phase+limb.side)*roleMotion*0.38;
+          limb.arm.rotation.z=limb.side*(0.025+Math.sin(phase*0.7)*0.012);
+          limb.elbow.rotation.x=-0.12+Math.sin(phase*0.8+limb.side)*roleMotion*0.22;
         }
-        for(const limb of d.legPivots) limb.hip.rotation.x=Math.sin(elapsed*0.5+d.walkClock+limb.side)*0.012;
+        for(const limb of d.legPivots){
+          limb.hip.rotation.x=Math.sin(phase*0.62+limb.side)*0.009;
+          limb.knee.rotation.x=Math.max(0,Math.sin(phase*0.62+limb.side))*0.012;
+        }
       }
     }
   };
