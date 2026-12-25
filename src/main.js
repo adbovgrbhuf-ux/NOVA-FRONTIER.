@@ -4,7 +4,7 @@ import './style.css';
 import { loadSave, writeSave, completeMission } from './systems/saveManager.js';
 import { applyLanguage, translate } from './systems/localization.js';
 import { renderCampaignPanel } from './ui/campaignUI.js';
-import { getDialogue } from './data/storyDialogue.js';
+import { getDialogue, getFinalEpilogue } from './data/storyDialogue.js';
 import { requestLandscapeMode, watchOrientation } from './systems/orientation.js';
 import { createLandingZone } from './world/landingZone.js';
 import { createPlanetWorlds } from './world/planetWorlds.js';
@@ -65,6 +65,7 @@ const dialogueText = document.querySelector('#dialogue-text');
 const dialogueNext = document.querySelector('#dialogue-next');
 let dialogueLines = [];
 let dialogueIndex = 0;
+let dialoguePurpose = 'opening';
 
 let saveState = loadSave();
 let shipState = createShipState(saveState.resources);
@@ -367,6 +368,7 @@ startButton.addEventListener('click', async () => {
   await requestLandscapeMode();
   startScreen.style.display = 'none';
   dialogueLines = getDialogue(language);
+  dialoguePurpose = 'opening';
   dialogueIndex = 0;
   beginOpeningCinematic();
   showDialogueLine();
@@ -379,6 +381,11 @@ dialogueNext.addEventListener('click', () => {
     dialogueBox.hidden = true;
     dialogueLines = [];
     endOpeningCinematic();
+    if (dialoguePurpose === 'final-epilogue') {
+      dialoguePurpose = 'opening';
+      showToast('NOVA AI: Campaign epilogue archived. Mission Protocol complete.');
+      return;
+    }
     if (!saveState.completedMissions.includes(1)) {
       saveState = completeMission(saveState, 1);
       writeSave(saveState);
@@ -634,6 +641,14 @@ function finishMission(missionId, message) {
   objective.textContent = `Mission ${missionId} complete`;
   hint.textContent = result.ok ? `Next: ${saveState.missionId <= 10 ? 'Mission ' + saveState.missionId : 'Campaign complete'}` : 'Save unavailable on this device';
   showToast(message);
+  if (missionId === 10 && saveState.completedMissions.includes(10)) {
+    dialogueLines = getFinalEpilogue(language);
+    dialoguePurpose = 'final-epilogue';
+    dialogueIndex = 0;
+    beginOpeningCinematic();
+    showDialogueLine();
+    if (matchMedia('(pointer:fine)').matches) document.exitPointerLock?.();
+  }
 }
 
 function assignNextCrewOperation() {
