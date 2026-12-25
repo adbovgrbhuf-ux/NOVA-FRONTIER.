@@ -590,12 +590,19 @@ roomActionButton?.addEventListener('click', () => {
   } else if (activeShipRoom === 'quarters') {
     shipState.oxygen = Math.min(100, shipState.oxygen + 20);
     shipState.power = Math.min(100, shipState.power + 5);
-    crewState = updateCrewCondition(crewState, 150, true);
+    crewState = updateCrewCondition(crewState, 150, true).map(member => ({
+      ...member,
+      trust: Math.min(100, member.trust + (member.fatigue <= 35 ? 2 : 1))
+    }));
     saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
+    saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
     const averageFatigue = Math.round(crewState.reduce((sum, member) => sum + member.fatigue, 0) / Math.max(1, crewState.length));
-    if (roomActionStatus) roomActionStatus.textContent = `CREW REST COMPLETE · AVG FATIGUE ${averageFatigue}%`;
+    const recoveredMembers = crewState.filter(member => member.fatigue <= 35).length;
+    if (roomActionStatus) roomActionStatus.textContent = `CREW REST COMPLETE · AVG FATIGUE ${averageFatigue}% · TRUST UPDATED`;
+    updateCrewConditionReadout();
+    persistShipState();
     renderCampaignPanel(campaignPanel, saveState, language);
-    showToast(`CREW QUARTERS: Suit support restored. Crew fatigue reduced · average ${averageFatigue}%.`);
+    showToast(`CREW QUARTERS: Recovery cycle complete. Average fatigue ${averageFatigue}% · ${recoveredMembers} crew members well-rested · trust improved.`);
   } else if (activeShipRoom === 'hangar') {
     roverDeployed = !roverDeployed;
     shipInterior.setVehicleDeployed(roverDeployed);
