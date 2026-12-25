@@ -14,8 +14,9 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   const crewOperationProgress = saveState.crewOperationProgress && typeof saveState.crewOperationProgress === 'object' ? saveState.crewOperationProgress : {};
   const crewExperience = saveState.crewExperience && typeof saveState.crewExperience === 'object' ? saveState.crewExperience : {};
   const crewLevel = crewId => Math.min(5, Math.floor(Math.max(0, Number(crewExperience[crewId] ?? 0)) / 3));
+  const crewSpecializations = { adrian: 'survey-landing-zone', elena: 'analyze-planetary-readings', sarah: 'secure-expedition-perimeter', marcus: 'inspect-ship-power-grid', kareem: 'catalog-ancient-artifacts', hassan: 'coordinate-resource-logistics' };
   const crewOperationDurations = { 'survey-landing-zone': 120, 'analyze-planetary-readings': 150, 'secure-expedition-perimeter': 135, 'inspect-ship-power-grid': 120, 'catalog-ancient-artifacts': 180, 'coordinate-resource-logistics': 150 };
-  const operationDuration = (taskId, crewId) => Math.max(60, (crewOperationDurations[taskId] ?? 150) * (1 - crewLevel(crewId) * 0.05));
+  const operationDuration = (taskId, crewId) => Math.max(60, (crewOperationDurations[taskId] ?? 150) * (1 - crewLevel(crewId) * 0.05) * (crewSpecializations[crewId] === taskId ? 0.85 : 1));
   const crewTaskLabels = {
     'survey-landing-zone': 'SURVEY LANDING ZONE',
     'analyze-planetary-readings': 'ANALYZE PLANETARY READINGS',
@@ -89,7 +90,7 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
         <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role} · LVL ${crewLevel(member.id) + 1} · XP ${Math.max(0, Math.min(15, Number(crewExperience[member.id] ?? 0)))}/15 · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[member.id] ?? 50)))}% · FATIGUE ${crewCondition(member.id).fatigue}% · ${crewCondition(member.id).status}</span></li>`).join('')}</ul>
       </details>
       <details class="crew-details crew-operations"><summary>ACTIVE CREW OPERATIONS · ${assignedCrew.length}/6</summary>
-        ${assignedCrew.length ? `<ul>${assignedCrew.map(item => `<li><strong>${crewNames[item.crewId] ?? 'UNKNOWN CREW'}</strong><span>${crewTaskLabels[item.taskId] ?? 'UNREGISTERED OPERATION'} · LVL ${crewLevel(item.crewId) + 1} · PROGRESS ${Math.min(100, Math.round((Number(crewOperationProgress[item.crewId] ?? 0) / operationDuration(item.taskId, item.crewId)) * 100))}% · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[item.crewId] ?? 50)))}% · FATIGUE ${crewCondition(item.crewId).fatigue}% · ${crewCondition(item.crewId).status}</span></li>`).join('')}</ul>` : '<p>NO FIELD OPERATIONS ASSIGNED · Use the command console to assign crew duties.</p>'}
+        ${assignedCrew.length ? `<ul>${assignedCrew.map(item => `<li><strong>${crewNames[item.crewId] ?? 'UNKNOWN CREW'}</strong><span>${crewTaskLabels[item.taskId] ?? 'UNREGISTERED OPERATION'}${crewSpecializations[item.crewId] === item.taskId ? ' · SPECIALIST BONUS' : ''} · LVL ${crewLevel(item.crewId) + 1} · PROGRESS ${Math.min(100, Math.round((Number(crewOperationProgress[item.crewId] ?? 0) / operationDuration(item.taskId, item.crewId)) * 100))}% · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[item.crewId] ?? 50)))}% · FATIGUE ${crewCondition(item.crewId).fatigue}% · ${crewCondition(item.crewId).status}</span></li>`).join('')}</ul>` : '<p>NO FIELD OPERATIONS ASSIGNED · Use the command console to assign crew duties.</p>'}
       </details>
       <details class="mission-list"><summary>MISSION LOG · 10</summary>
         <ol>${CAMPAIGN.flatMap(item => item.missions).map(item => `<li class="${completed.has(item.id) ? 'is-complete' : item.id === mission.id ? 'is-current' : ''}"><span>${String(item.id).padStart(2, '0')}</span> ${item.title}</li>`).join('')}</ol>
