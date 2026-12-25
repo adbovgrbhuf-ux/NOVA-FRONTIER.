@@ -573,6 +573,8 @@ export function createSurveyRover(scene) {
   rover.add(dustTrail);
   let dustSpawnAccumulator = 0;
   let dustCursor = 0;
+  let suspensionHeight = 0;
+  let suspensionInitialized = false;
   const dustTones = { 'kepler-outpost': 0xb8a58a, 'vesper-9': 0x9b7665, nacre: 0x9fc5cf, orison: 0xdcebf1 };
 
   rover.position.set(0, 0, -8);
@@ -749,7 +751,7 @@ export function createSurveyRover(scene) {
       dustGeometry.attributes.position.needsUpdate = true;
       dustMaterial.opacity = moving ? 0.42 : 0;
     },
-    updateSuspension(elapsed, speed, terrainId) {
+    updateSuspension(elapsed, speed, terrainId, delta = 1 / 60) {
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
       const yaw = rover.rotation.y;
       const cosYaw = Math.cos(yaw);
@@ -770,7 +772,15 @@ export function createSurveyRover(scene) {
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
 
       const groundOffset = terrainId === 'kepler-outpost' ? 0 : -0.12;
-      rover.position.y = average + groundOffset + bounce;
+      const targetHeight = average + groundOffset + bounce;
+      if (!suspensionInitialized) {
+        suspensionHeight = targetHeight;
+        suspensionInitialized = true;
+      } else {
+        const response = 1 - Math.exp(-Math.max(0, delta) * (speed > 1 ? 9 : 13));
+        suspensionHeight = THREE.MathUtils.lerp(suspensionHeight, targetHeight, response);
+      }
+      rover.position.y = suspensionHeight;
       body.position.y = 0;
       body.rotation.x = THREE.MathUtils.clamp((front - rear) * 0.045, -0.11, 0.11);
       body.rotation.z = THREE.MathUtils.clamp((left - right) * 0.055, -0.1, 0.1);
