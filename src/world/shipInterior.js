@@ -1023,6 +1023,64 @@ export function createShipInterior(scene) {
         group.add(pulse);
         powerUmbilicals.push({ cableCurve, cableTrace, connector, pulse, status, phase: side < 0 ? 0 : 0.5 });
       }
+      // Paired articulated inspection arms perform a slow diagnostic sweep over the rover.
+      const inspectionArms = [];
+      for (const side of [-1, 1]) {
+        const mount = new THREE.Group();
+        mount.position.set(side * 10.55, 4.25, -2.7);
+        const shoulderHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.72, 24), sharedTrim);
+        shoulderHousing.rotation.z = Math.PI / 2;
+        mount.add(shoulderHousing);
+        const shoulder = new THREE.Group();
+        shoulder.position.x = -side * 0.38;
+        const upperArm = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.34, 0.42), sharedHull);
+        upperArm.position.x = -side * 1.12;
+        shoulder.add(upperArm);
+        const upperCable = new THREE.Mesh(
+          new THREE.BoxGeometry(1.72, 0.09, 0.1),
+          new THREE.MeshStandardMaterial({ color: 0x53dfff, emissive: 0x159acb, emissiveIntensity: 1.1, metalness: 0.45, roughness: 0.28 })
+        );
+        upperCable.position.set(-side * 1.12, 0.22, 0);
+        shoulder.add(upperCable);
+        const elbow = new THREE.Group();
+        elbow.position.x = -side * 2.28;
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), accent);
+        elbow.add(elbowJoint);
+        const forearm = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.27, 0.34), sharedTrim);
+        forearm.position.x = -side * 0.82;
+        elbow.add(forearm);
+        const wrist = new THREE.Group();
+        wrist.position.x = -side * 1.68;
+        const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 12), sharedHull);
+        wrist.add(wristJoint);
+        const scanHead = new THREE.Mesh(
+          new THREE.BoxGeometry(0.72, 0.52, 0.68),
+          new THREE.MeshStandardMaterial({ color: 0x263f50, metalness: 0.82, roughness: 0.24 })
+        );
+        scanHead.position.y = -0.22;
+        wrist.add(scanHead);
+        const lens = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 16, 12),
+          new THREE.MeshStandardMaterial({ color: 0x71eaff, emissive: 0x1aaed6, emissiveIntensity: 2.5, metalness: 0.2, roughness: 0.18 })
+        );
+        lens.position.set(0, -0.2, 0.36);
+        wrist.add(lens);
+        const scanBeam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025, 0.11, 3.6, 12, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0x49dfff, transparent: true, opacity: 0.2, side: THREE.DoubleSide })
+        );
+        scanBeam.rotation.x = Math.PI / 2;
+        scanBeam.position.set(0, -2.0, 1.95);
+        wrist.add(scanBeam);
+        elbow.add(wrist);
+        shoulder.add(elbow);
+        mount.add(shoulder);
+        group.add(mount);
+        const workLight = new THREE.PointLight(0x58dfff, 2.2, 7);
+        workLight.position.set(0, -0.55, 0.5);
+        wrist.add(workLight);
+        inspectionArms.push({ shoulder, elbow, wrist, lens, scanBeam, workLight, side, phase: side < 0 ? 0.4 : 2.1 });
+      }
       // Overhead service gantry with a slowly traversing maintenance trolley.
       const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 18), sharedTrim);
       gantryRail.position.set(0, 7.35, -1.5);
@@ -1083,7 +1141,7 @@ export function createShipInterior(scene) {
         trolley.add(strip);
         guideStrips.push(strip);
       }
-      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, bayRing, bayMarkers, phase: 0.7 });
+      animatedHangarParts.push({ trolley, beacon, beaconLight, workLamp, guideStrips, hoistCable, hoistHook, dockIndicators, hydraulicLifts, powerUmbilicals, inspectionArms, bayRing, bayMarkers, phase: 0.7 });
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
@@ -2366,6 +2424,18 @@ export function createShipInterior(scene) {
         if (part.hoistHook) {
           part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
           part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
+        }
+        if (part.inspectionArms) {
+          part.inspectionArms.forEach((arm, index) => {
+            const sweep = Math.sin(elapsed * 0.38 + arm.phase);
+            arm.shoulder.rotation.y = arm.side * (0.12 + sweep * 0.16);
+            arm.shoulder.rotation.z = Math.sin(elapsed * 0.31 + arm.phase) * 0.08;
+            arm.elbow.rotation.y = arm.side * (0.18 + Math.sin(elapsed * 0.52 + arm.phase + 0.8) * 0.2);
+            arm.wrist.rotation.z = Math.sin(elapsed * 0.7 + arm.phase) * 0.16;
+            arm.lens.material.emissiveIntensity = 1.5 + (Math.sin(elapsed * 4.2 + arm.phase) + 1) * 1.15;
+            arm.scanBeam.material.opacity = 0.1 + (Math.sin(elapsed * 2.4 + index) + 1) * 0.09;
+            arm.workLight.intensity = 1.2 + (Math.sin(elapsed * 2.8 + arm.phase) + 1) * 0.9;
+          });
         }
         if (part.powerUmbilicals) {
           part.powerUmbilicals.forEach(line => {
