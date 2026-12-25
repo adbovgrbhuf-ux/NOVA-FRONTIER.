@@ -4,6 +4,7 @@ import { getGroundSignalNodes } from '../systems/groundScanner.js';
 
 export function renderCampaignPanel(root, saveState, language = 'en') {
   if (!root) return;
+  const campaignComplete = saveState.missionId > 10 || (saveState.completedMissions ?? []).includes(10);
   const mission = getMission(saveState.missionId);
   const chapter = getChapterForMission(saveState.missionId);
   const completed = new Set(saveState.completedMissions);
@@ -34,15 +35,15 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   });
   root.innerHTML = `
     <section class="campaign-panel" aria-label="Campaign status">
-      <div class="campaign-heading"><span>CAMPAIGN · ${completed.size}/10</span><span>CHAPTER ${chapter.chapter}/6</span></div>
-      <h2>${chapter.title}</h2>
-      <p class="campaign-mission">MISSION ${mission.id}: ${mission.title}</p>
-      <p class="campaign-objective">${mission.objective}</p>
-      <details class="mission-objective-steps" open>
+      <div class="campaign-heading"><span>CAMPAIGN · ${completed.size}/10</span><span>${campaignComplete ? 'ALL CHAPTERS COMPLETE' : `CHAPTER ${chapter.chapter}/6`}</span></div>
+      <h2>${campaignComplete ? 'A New Horizon · Campaign Complete' : chapter.title}</h2>
+      <p class="campaign-mission">${campaignComplete ? 'NOVA-01 · EPILOGUE' : `MISSION ${mission.id}: ${mission.title}`}</p>
+      <p class="campaign-objective">${campaignComplete ? 'All ten missions are complete. The crew has secured the network core and begun the journey home.' : mission.objective}</p>
+      ${campaignComplete ? '<p class="campaign-complete-status" role="status">MISSION PROTOCOL COMPLETE · 10 / 10</p>' : `<details class="mission-objective-steps" open>
         <summary>MISSION ${String(mission.id).padStart(2, '0')} · FIELD OBJECTIVES</summary>
         <ol>${mission.beats.map((beat, index) => `<li><span>${String(index + 1).padStart(2, '0')}</span>${beat}</li>`).join('')}</ol>
-      </details>
-      <div class="campaign-progress"><i style="width:${completed.size * 10}%"></i></div>
+      </details>`}
+      <div class="campaign-progress"><i style="width:${campaignComplete ? 100 : completed.size * 10}%"></i></div>
       <details class="crew-details"><summary>CREW MANIFEST · 8</summary>
         <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role}</span></li>`).join('')}</ul>
       </details>
