@@ -517,6 +517,7 @@ function setRoverDriving(enabled) {
   if (roverDriveStatus) roverDriveStatus.textContent = roverDriving ? 'ROVER CONTROL ACTIVE · THROTTLE / BRAKE' : roverDeployed ? 'ROVER READY OUTSIDE SHIP' : 'ROVER DOCKED';
   const roverBrakeButton = document.querySelector('#rover-brake');
   if (roverBrakeButton) roverBrakeButton.hidden = !roverDriving;
+  if (touchJumpButton) touchJumpButton.hidden = roverDriving || inBridge;
   if (roverDashboard) roverDashboard.hidden = !roverDriving;
   if (roverScanButton) roverScanButton.hidden = !roverDriving;
   if (groundScannerAlert) groundScannerAlert.hidden = !roverDriving;
