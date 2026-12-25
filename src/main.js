@@ -205,6 +205,7 @@ let roverBatteryAlerted = false;
 const roverDashboard = document.querySelector('#rover-dashboard');
 const roverSpeedReadout = document.querySelector('#rover-speed');
 const roverPowerReadout = document.querySelector('#rover-power');
+const roverSolarStatus = document.querySelector('#rover-solar-status');
 const roverTemperatureReadout = document.querySelector('#rover-temperature');
 const roverLightStatus = document.querySelector('#rover-light-status');
 const roverBrakeIndicator = document.querySelector('#rover-brake-indicator');
@@ -1326,7 +1327,12 @@ function animate() {
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
       const roverDrain = boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009;
       const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed);
-      roverBattery = THREE.MathUtils.clamp(roverBattery + (solarCharge - roverDrain) * dt, 0, 100);
+      const netBatteryRate = solarCharge - roverDrain;
+      roverBattery = THREE.MathUtils.clamp(roverBattery + netBatteryRate * dt, 0, 100);
+      if (roverSolarStatus) {
+        roverSolarStatus.textContent = netBatteryRate > 0.003 ? `SOLAR CHARGING +${(netBatteryRate * 60).toFixed(1)}%/MIN` : netBatteryRate < -0.003 ? `POWER DRAW ${(Math.abs(netBatteryRate) * 60).toFixed(1)}%/MIN` : 'BATTERY STABLE';
+        roverSolarStatus.dataset.state = netBatteryRate > 0.003 ? 'charging' : netBatteryRate < -0.003 ? 'draining' : 'stable';
+      }
       roverMotorTemperature = THREE.MathUtils.clamp(
         roverMotorTemperature + (boostingNow ? 7.5 : velocity.length() > 0.5 ? 2.1 : 0.35) * dt - (brakingNow || velocity.length() < 0.5 ? 3.2 : 1.1) * dt,
         20, 112
