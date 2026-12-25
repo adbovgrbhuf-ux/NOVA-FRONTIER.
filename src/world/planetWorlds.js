@@ -568,7 +568,7 @@ export function createPlanetWorlds(scene) {
       group.add(plankton);
       environmentEffects.push({
         kind:'ocean-surface',water,waterMaterial,rippleEffects,causticFields,
-        plankton,planktonGeometry,planktonPositions,planktonBase,planktonSeeds,
+        plankton,planktonMaterial,planktonGeometry,planktonPositions,planktonBase,planktonSeeds,
         planktonCount,phase:0
       });
       for(let i=0;i<8;i++){
