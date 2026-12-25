@@ -154,3 +154,6 @@ html[dir="rtl"] .dialogue-box{text-align:right}
 .rover-upgrade-button{width:100%;margin-top:7px;padding:10px 8px;border:1px solid #6ed9c5;background:linear-gradient(120deg,#123c46,#102a3b);color:#cffff4;border-radius:6px;font:700 9px Orbitron;letter-spacing:.65px;touch-action:manipulation}
 .rover-upgrade-button[hidden]{display:none}
 .rover-upgrade-button:disabled{opacity:.55;border-color:#78939a;color:#a9c1c8}
+
+/* Rover scanner engineering telemetry */
+.rover-scanner-upgrade-readout{display:block;margin-top:6px;padding-top:6px;border-top:1px solid #4dbbd455;font:7px Orbitron;letter-spacing:.9px;color:#8cf0b5;text-align:right;font-variant-numeric:tabular-nums}
