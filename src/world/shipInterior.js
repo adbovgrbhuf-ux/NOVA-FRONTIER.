@@ -67,6 +67,36 @@ export function createShipInterior(scene) {
       group.add(coreLight);
       animatedEngineParts.push({ light: coreLight, phase: 0.5 });
 
+      // Twin coolant circulation turbines with independently spinning rotor blades.
+      for (const side of [-1, 1]) {
+        const turbine = new THREE.Group();
+        turbine.position.set(side * 7.4, 3.15, 1.0);
+        const housing = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.48, 32), sharedTrim);
+        housing.rotation.z = Math.PI / 2;
+        turbine.add(housing);
+        const rotor = new THREE.Group();
+        rotor.position.x = side * 0.28;
+        const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), accent);
+        rotor.add(hub);
+        for (let bladeIndex = 0; bladeIndex < 8; bladeIndex++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.78, 0.22), sharedTrim);
+          const angle = bladeIndex * Math.PI / 4;
+          blade.position.set(Math.cos(angle) * 0.43, Math.sin(angle) * 0.43, 0);
+          blade.rotation.z = angle + 0.32;
+          rotor.add(blade);
+        }
+        turbine.add(rotor);
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(1.02, 0.075, 8, 48),
+          accent
+        );
+        rim.position.x = side * 0.28;
+        rim.rotation.y = Math.PI / 2;
+        turbine.add(rim);
+        group.add(turbine);
+        animatedEngineParts.push({ rotor, speed: side * (1.15 + (side > 0 ? 0.18 : 0)), phase: side * 0.7 });
+      }
+
       // Reactor containment frame, coolant conduits and illuminated floor ring.
       const containment = new THREE.Mesh(
         new THREE.TorusGeometry(4.35, 0.16, 10, 64),
@@ -385,6 +415,10 @@ export function createShipInterior(scene) {
           part.mesh.rotation.z += delta * part.speed * 0.62;
         }
         if (part.light) part.light.intensity = 14 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 5;
+        if (part.rotor) {
+          part.rotor.rotation.x += delta * part.speed;
+          part.rotor.rotation.z += delta * part.speed * 0.18;
+        }
         if (part.bead && part.curve) {
           const flow = (elapsed * 0.22 + part.phase) % 1;
           part.bead.position.copy(part.curve.getPoint(flow));
