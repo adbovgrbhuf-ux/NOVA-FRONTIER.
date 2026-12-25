@@ -537,7 +537,40 @@ export function createPlanetWorlds(scene) {
         group.add(field);
         causticFields.push({ field, loops, phase: i * 0.83, baseX: fieldX, baseZ: fieldZ });
       }
-      environmentEffects.push({kind:'ocean-surface',water,waterMaterial,rippleEffects,causticFields,phase:0});
+      // Bioluminescent plankton drift beneath Nacre's clear ocean surface.
+      const planktonCount = 180;
+      const planktonGeometry = new THREE.BufferGeometry();
+      const planktonPositions = new Float32Array(planktonCount * 3);
+      const planktonSeeds = new Float32Array(planktonCount);
+      const planktonBase = new Float32Array(planktonCount * 3);
+      for (let particle = 0; particle < planktonCount; particle += 1) {
+        const offset = particle * 3;
+        const seed = seeded(particle + 15100);
+        const x = seeded(particle + 15200, 190) - 95;
+        const y = -1.4 - seeded(particle + 15300, 6.8);
+        const z = seeded(particle + 15400, 210) - 105;
+        planktonSeeds[particle] = seed;
+        planktonBase[offset] = x;
+        planktonBase[offset + 1] = y;
+        planktonBase[offset + 2] = z;
+        planktonPositions[offset] = x;
+        planktonPositions[offset + 1] = y;
+        planktonPositions[offset + 2] = z;
+      }
+      planktonGeometry.setAttribute('position', new THREE.BufferAttribute(planktonPositions, 3));
+      const planktonMaterial = new THREE.PointsMaterial({
+        color: 0x8df4e8, size: 0.24, transparent: true,
+        opacity: 0.62, depthWrite: false, blending: THREE.AdditiveBlending,
+        sizeAttenuation: true
+      });
+      const plankton = new THREE.Points(planktonGeometry, planktonMaterial);
+      plankton.name = 'Nacre bioluminescent ocean plankton';
+      group.add(plankton);
+      environmentEffects.push({
+        kind:'ocean-surface',water,waterMaterial,rippleEffects,causticFields,
+        plankton,planktonGeometry,planktonPositions,planktonBase,planktonSeeds,
+        planktonCount,phase:0
+      });
       for(let i=0;i<8;i++){
         const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
         ice.position.set(-55+i*15,2.5,-90-seeded(i+950,35));group.add(ice);
@@ -758,6 +791,18 @@ export function createPlanetWorlds(scene) {
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+            if (effect.planktonPositions) {
+              for (let particle = 0; particle < effect.planktonCount; particle += 1) {
+                const offset = particle * 3;
+                const seed = effect.planktonSeeds[particle];
+                const phase = elapsed * (0.24 + seed * 0.42) + seed * Math.PI * 2;
+                effect.planktonPositions[offset] = effect.planktonBase[offset] + Math.sin(phase * 0.72) * (0.45 + seed * 0.7);
+                effect.planktonPositions[offset + 1] = effect.planktonBase[offset + 1] + Math.sin(phase * 0.48) * 0.42;
+                effect.planktonPositions[offset + 2] = effect.planktonBase[offset + 2] + Math.cos(phase * 0.61) * (0.38 + seed * 0.6);
+              }
+              effect.planktonGeometry.attributes.position.needsUpdate = true;
+              effect.planktonMaterial && (effect.planktonMaterial.opacity = 0.42 + (0.5 + 0.5 * Math.sin(elapsed * 0.62)) * 0.28);
+            }
             for (const field of effect.causticFields ?? []) {
               const drift = elapsed * 0.11 + field.phase;
               field.field.position.x = field.baseX + Math.sin(drift) * 1.8;
