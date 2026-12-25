@@ -149,15 +149,16 @@ export function createPlayerAvatar(scene) {
       walkTime += delta * (2.8 + movement * 8.5);
       const stride = Math.sin(walkTime) * 0.62 * movement;
       const counterStride = Math.sin(walkTime + Math.PI) * 0.62 * movement;
+      const airborne = THREE.MathUtils.clamp(jumpHeight / 1.35, 0, 1);
       for (const leg of legPivots) {
         const swing = leg.side < 0 ? stride : counterStride;
-        leg.hip.rotation.x = swing;
-        leg.knee.rotation.x = Math.max(0, -swing) * 0.9;
+        leg.hip.rotation.x = swing + airborne * 0.42;
+        leg.knee.rotation.x = Math.max(0, -swing) * 0.9 + airborne * 0.72;
       }
       for (const arm of armPivots) {
         const swing = arm.side < 0 ? counterStride : stride;
-        arm.shoulder.rotation.x = swing * 0.62 - 0.08;
-        arm.elbow.rotation.x = -0.12 - Math.max(0, swing) * 0.35;
+        arm.shoulder.rotation.x = swing * 0.62 - 0.08 - airborne * 0.62;
+        arm.elbow.rotation.x = -0.12 - Math.max(0, swing) * 0.35 - airborne * 0.22;
       }
       root.position.y = jumpHeight + Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
       root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
