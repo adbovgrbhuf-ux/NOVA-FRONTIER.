@@ -310,6 +310,10 @@ export function createSurveyRover(scene) {
         if (dustLives[index] <= 0) continue;
         dustLives[index] = Math.max(0, dustLives[index] - delta);
         const offset = index * 3;
+        if (dustLives[index] <= 0) {
+          dustPositions[offset + 1] = -100;
+          continue;
+        }
         dustPositions[offset] += dustVelocities[index].x * delta;
         dustPositions[offset + 1] += dustVelocities[index].y * delta;
         dustPositions[offset + 2] += dustVelocities[index].z * delta;
