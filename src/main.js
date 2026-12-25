@@ -573,7 +573,7 @@ roomActionButton?.addEventListener('click', () => {
     roverDeployed = !roverDeployed;
     shipInterior.setVehicleDeployed(roverDeployed);
     surveyRover.setDeployed(roverDeployed);
-    if (roverDeployed) surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 5), yaw);
+    if (roverDeployed) surveyRover.setPose(new THREE.Vector3(camera.position.x, planetWorlds.getSurfaceHeight(navigation.currentPlanet, camera.position.x, camera.position.z - 5), camera.position.z - 5), yaw);
     if (!roverDeployed) setRoverDriving(false);
     else if (roverDriveButton) roverDriveButton.hidden = inBridge;
     if (roomActionButton) roomActionButton.textContent = roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER';
@@ -1363,7 +1363,7 @@ function animate() {
       camera.position.y = 3;
     }
     if (roverDriving) {
-      surveyRover.setPose(new THREE.Vector3(camera.position.x, 0, camera.position.z - 3.4), yaw);
+      surveyRover.setPose(new THREE.Vector3(camera.position.x, planetWorlds.getSurfaceHeight(navigation.currentPlanet, camera.position.x, camera.position.z - 3.4), camera.position.z - 3.4), yaw);
       surveyRover.roll(velocity.length() * dt * 1.8);
       surveyRover.updateSuspension(worldElapsed, velocity.length(), navigation.currentPlanet);
       surveyRover.updateDust(dt, velocity.length(), navigation.currentPlanet);
