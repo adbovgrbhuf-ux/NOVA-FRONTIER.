@@ -636,7 +636,41 @@ export function createPlanetWorlds(scene) {
         group.add(fracture);
         iceFractures.push({ mesh: fracture, material: fractureMaterial, phase: fractureIndex * 0.73 });
       }
-      environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,glacialClusters,iceFractures,phase:0,baseIntensity:1.2});
+      // Low drifting snow veils sweep across the ice in layered, wind-driven sheets.
+      const snowDrifts = [];
+      for (let driftIndex = 0; driftIndex < 5; driftIndex += 1) {
+        const drift = new THREE.Group();
+        const driftX = -96 + seeded(driftIndex + 14100, 192);
+        const driftZ = -126 + seeded(driftIndex + 14200, 178);
+        drift.position.set(driftX, 0.16 + driftIndex * 0.018, driftZ);
+        const layers = [];
+        for (let layerIndex = 0; layerIndex < 2; layerIndex += 1) {
+          const driftMaterial = new THREE.MeshBasicMaterial({
+            color: layerIndex === 0 ? 0xdaf5ff : 0x91d7ef,
+            transparent: true,
+            opacity: layerIndex === 0 ? 0.095 : 0.055,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          });
+          const veil = new THREE.Mesh(
+            new THREE.PlaneGeometry(18 + layerIndex * 9, 2.1 + layerIndex * 1.4, 1, 1),
+            driftMaterial
+          );
+          veil.rotation.x = -Math.PI / 2;
+          veil.rotation.z = (seeded(driftIndex * 13 + layerIndex + 14300) - 0.5) * 0.32;
+          veil.position.set(0, layerIndex * 0.012, (layerIndex - 0.5) * 1.2);
+          drift.add(veil);
+          layers.push({ mesh: veil, material: driftMaterial, phase: layerIndex * 1.6 });
+        }
+        group.add(drift);
+        snowDrifts.push({
+          drift, layers, phase: driftIndex * 1.17,
+          baseX: driftX, baseZ: driftZ,
+          speed: 1.8 + seeded(driftIndex + 14400, 2.2),
+          span: 210 + seeded(driftIndex + 14500, 45)
+        });
+      }
+      environmentEffects.push({kind:'polar-glow',light:moonGlow,auroraBands,glacialClusters,iceFractures,snowDrifts,phase:0,baseIntensity:1.2});
     }
     group.userData.collisionCircles = collisionCircles;
     group.userData.weatherField = weatherField;
@@ -744,6 +778,17 @@ export function createPlanetWorlds(scene) {
             }
           } else if (effect.kind === 'polar-glow') {
             effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(elapsed * 0.34) * 0.12);
+            for (const drift of effect.snowDrifts ?? []) {
+              const windPhase = elapsed * drift.speed + drift.phase;
+              drift.drift.position.x = drift.baseX + Math.sin(windPhase * 0.34) * 4.2 + Math.cos(windPhase * 0.13) * 2.1;
+              drift.drift.position.z = drift.baseZ + ((windPhase * 2.8) % drift.span) - drift.span * 0.5;
+              drift.drift.rotation.y = Math.sin(windPhase * 0.21) * 0.12;
+              for (const layer of drift.layers) {
+                const gust = 0.5 + 0.5 * Math.sin(windPhase * 0.8 + layer.phase);
+                layer.material.opacity = (layer.phase < 1 ? 0.055 : 0.028) + gust * 0.075;
+                layer.mesh.scale.x = 0.82 + gust * 0.38;
+              }
+            }
             for (const fracture of effect.iceFractures ?? []) {
               const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.56 + fracture.phase);
               fracture.material.opacity = 0.09 + pulse * 0.25;
