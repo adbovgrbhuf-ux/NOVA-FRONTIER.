@@ -60,6 +60,13 @@ function makeCreature(definition){
   }
   const aura=new THREE.PointLight(definition.glow,1.1,10);
   aura.position.set(0,2.2,0);root.add(aura);
+  const scanRingMaterial = new THREE.MeshBasicMaterial({color:definition.glow,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false});
+  const scanRing = new THREE.Mesh(new THREE.TorusGeometry(1.15,.055,8,40),scanRingMaterial);
+  scanRing.rotation.x=Math.PI/2;
+  scanRing.position.y=.16;
+  scanRing.visible=false;
+  root.add(scanRing);
+  root.userData.scanPulse={ring:scanRing,material:scanRingMaterial,remaining:0};
   root.position.set(...definition.center);
   return root;
 }
@@ -113,7 +120,29 @@ export function createPlanetFauna(scene){
         });
         const aura=object.children.find(child=>child.isPointLight);
         if(aura)aura.intensity=1.1+Math.sin(t*3)*.18+alert*.65;
+        const pulse=object.userData.scanPulse;
+        if(pulse && pulse.remaining>0){
+          pulse.remaining=Math.max(0,pulse.remaining-delta);
+          const progress=1-pulse.remaining/1.15;
+          const eased=1-Math.pow(1-progress,2);
+          pulse.ring.visible=true;
+          pulse.ring.scale.setScalar(.35+eased*2.5);
+          pulse.material.opacity=(1-progress)*.82;
+          if(pulse.remaining===0){pulse.ring.visible=false;pulse.material.opacity=0;}
+        }
       }
+    },
+    triggerScan(lifeformId,origin){
+      const candidates=creatures.filter(item=>item.definition.id===lifeformId&&item.definition.planet===activePlanet&&item.object.visible);
+      if(!candidates.length)return false;
+      const target=candidates.sort((a,b)=>a.object.position.distanceTo(origin)-b.object.position.distanceTo(origin))[0];
+      const pulse=target.object.userData.scanPulse;
+      if(!pulse)return false;
+      pulse.remaining=1.15;
+      pulse.ring.visible=true;
+      pulse.ring.scale.setScalar(.35);
+      pulse.material.opacity=.82;
+      return true;
     },
     getNearby(position,maxDistance=9){
       return creatures
