@@ -1310,9 +1310,15 @@ function updateGroundScannerHUD() {
     const lockRange = getGroundScannerLockRange(roverUpgradeLevel);
     const signalStrength = Math.max(0, Math.min(100, Math.round((1 - signal.distance / scanRange) * 100)));
     const lockQuality = signal.distance <= lockRange ? 'STABLE LOCK' : 'WEAK LOCK';
-    groundScannerStatus.textContent = signal.distance <= lockRange
-      ? `LOCKED · ${signal.direction} · ${Math.round(signal.distance)}m · SIGNAL ${signalStrength}% · ${signalContacts.length} CONTACT(S) · PRESS R / SCAN`
-      : `SIGNAL ${signalStrength}% · ${signal.direction} · ${Math.round(signal.distance)}m · ${lockQuality} · ${signalContacts.length} CONTACT(S) · MOVE CLOSER`;
+    const contactReadout = signalContacts
+      .filter(contact => contact.distance <= scanRange)
+      .slice(0, 3)
+      .map(contact => `${contact.kind.toUpperCase()} ${Math.round(contact.distance)}m`)
+      .join(' · ');
+    const primaryStatus = signal.distance <= lockRange
+      ? `LOCKED · ${signal.direction} · ${Math.round(signal.distance)}m · SIGNAL ${signalStrength}% · PRESS R / SCAN`
+      : `SIGNAL ${signalStrength}% · ${signal.direction} · ${Math.round(signal.distance)}m · ${lockQuality} · MOVE CLOSER`;
+    groundScannerStatus.textContent = `${primaryStatus} · CONTACTS ${signalContacts.length}: ${contactReadout || 'NONE IN RANGE'}`;
   }
 }
 
