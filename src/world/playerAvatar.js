@@ -137,7 +137,7 @@ export function createPlayerAvatar(scene) {
   let walkTime = 0;
   return {
     group: root,
-    update(cameraAnchor, yaw, delta, speed, hidden = false) {
+    update(cameraAnchor, yaw, delta, speed, hidden = false, jumpHeight = 0) {
       const forwardX = -Math.sin(yaw);
       const forwardZ = -Math.cos(yaw);
       root.position.set(cameraAnchor.x + forwardX * 3.25, 0, cameraAnchor.z + forwardZ * 3.25);
@@ -159,7 +159,7 @@ export function createPlayerAvatar(scene) {
         arm.shoulder.rotation.x = swing * 0.62 - 0.08;
         arm.elbow.rotation.x = -0.12 - Math.max(0, swing) * 0.35;
       }
-      root.position.y = Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
+      root.position.y = jumpHeight + Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
       root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
       if (realSuit) realSuit.rotation.y = Math.sin(walkTime * 0.35) * 0.012;
     }
