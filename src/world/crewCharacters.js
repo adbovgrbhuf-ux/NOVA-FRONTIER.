@@ -70,37 +70,50 @@ export function createCrewCharacters() {
       const foot=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.18,0.48),boot);foot.position.set(0,-0.52,-0.08);foot.castShadow=true;knee.add(foot);
       legPivots.push({hip,knee,side});
     }
+    // A separate neck pivot lets every crew member look around naturally.
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 2.42, 0);
+    root.add(headPivot);
+    const addHead = (geo, mat, pos, scale) => {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(...pos);
+      if (scale) mesh.scale.set(...scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      headPivot.add(mesh);
+      return mesh;
+    };
     // Human head, ears, nose, eyes and individualized hair silhouette.
-    add(new THREE.SphereGeometry(0.265,24,20),skin,[0,2.42,0]);
-    add(new THREE.SphereGeometry(0.285,24,18),hair,[0,2.59,0.015],[1.02,0.64,1.0]);
+    addHead(new THREE.SphereGeometry(0.265,24,20),skin,[0,0,0]);
+    addHead(new THREE.SphereGeometry(0.285,24,18),hair,[0,0.17,0.015],[1.02,0.64,1.0]);
     if(member.longHair){
-      add(new THREE.CapsuleGeometry(0.09,0.48,4,10),hair,[-0.235,2.36,0.09]);
-      add(new THREE.CapsuleGeometry(0.09,0.48,4,10),hair,[0.235,2.36,0.09]);
+      addHead(new THREE.CapsuleGeometry(0.09,0.48,4,10),hair,[-0.235,-0.06,0.09]);
+      addHead(new THREE.CapsuleGeometry(0.09,0.48,4,10),hair,[0.235,-0.06,0.09]);
     } else {
-      add(new THREE.SphereGeometry(0.2,16,12),hair,[0,2.67,-0.06],[1,0.42,0.8]);
+      addHead(new THREE.SphereGeometry(0.2,16,12),hair,[0,0.25,-0.06],[1,0.42,0.8]);
     }
     const eyeMat=new THREE.MeshStandardMaterial({color:0x15191b,roughness:0.35});
     for(const side of [-1,1]){
-      add(new THREE.SphereGeometry(0.032,10,8),eyeMat,[side*0.105,2.44,-0.235]);
-      add(new THREE.SphereGeometry(0.055,10,8),skin,[side*0.26,2.39,0]);
+      addHead(new THREE.SphereGeometry(0.032,10,8),eyeMat,[side*0.105,0.02,-0.235]);
+      addHead(new THREE.SphereGeometry(0.055,10,8),skin,[side*0.26,-0.03,0]);
     }
-    add(new THREE.ConeGeometry(0.055,0.12,8),skin,[0,2.37,-0.27],[0.72,1,0.8]);
+    addHead(new THREE.ConeGeometry(0.055,0.12,8),skin,[0,-0.05,-0.27],[0.72,1,0.8]);
     if(member.moustache){
       const moustacheMat=new THREE.MeshStandardMaterial({color:0x211817,roughness:1});
-      add(new THREE.SphereGeometry(0.07,12,8),moustacheMat,[-0.055,2.31,-0.255],[1.1,0.42,0.45]);
-      add(new THREE.SphereGeometry(0.07,12,8),moustacheMat,[0.055,2.31,-0.255],[1.1,0.42,0.45]);
+      addHead(new THREE.SphereGeometry(0.07,12,8),moustacheMat,[-0.055,-0.11,-0.255],[1.1,0.42,0.45]);
+      addHead(new THREE.SphereGeometry(0.07,12,8),moustacheMat,[0.055,-0.11,-0.255],[1.1,0.42,0.45]);
       // Thick, wavy hair is the commander reference's key silhouette.
-      for(let i=0;i<5;i++) add(new THREE.SphereGeometry(0.075,10,8),hair,[-0.16+i*0.08,2.77+Math.sin(i*1.4)*0.035,-0.015],[1,0.8,1]);
+      for(let i=0;i<5;i++) addHead(new THREE.SphereGeometry(0.075,10,8),hair,[-0.16+i*0.08,0.35+Math.sin(i*1.4)*0.035,-0.015],[1,0.8,1]);
     }
     root.add(makeLabel(member.name,member.role,member.accent));
     // Facial definition: brows, mouth and subtle cheek structure for readable 3D faces.
     const browMat = new THREE.MeshStandardMaterial({ color: member.hair, roughness: 0.92 });
     for (const side of [-1, 1]) {
-      const brow = add(new THREE.BoxGeometry(0.085, 0.025, 0.035), browMat, [side * 0.105, 2.505, -0.245]);
+      const brow = addHead(new THREE.BoxGeometry(0.085, 0.025, 0.035), browMat, [side * 0.105, 0.085, -0.245]);
       brow.rotation.z = side * -0.08;
     }
     const mouthMat = new THREE.MeshStandardMaterial({ color: 0x653f36, roughness: 0.95 });
-    add(new THREE.BoxGeometry(0.095, 0.018, 0.018), mouthMat, [0, 2.285, -0.265]);
+    addHead(new THREE.BoxGeometry(0.095, 0.018, 0.018), mouthMat, [0, -0.135, -0.265]);
     // Layered collar and utility belt add depth to the spacesuit silhouette.
     add(new THREE.BoxGeometry(0.42, 0.16, 0.43), armor, [0, 2.08, 0.015]);
     add(new THREE.BoxGeometry(0.82, 0.14, 0.53), armor, [0, 1.12, 0.015]);
@@ -134,7 +147,8 @@ export function createCrewCharacters() {
       armPivots,
       legPivots,
       walkClock:Math.random()*6.28,
-      gesturePhase: member.id.length * 0.73
+      gesturePhase: member.id.length * 0.73,
+      headPivot
     };
     group.add(root);
   }
@@ -148,6 +162,8 @@ export function createCrewCharacters() {
         const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.014;
         root.position.y=breathe;
         root.rotation.z=Math.sin(phase*0.55)*0.008;
+        d.headPivot.rotation.y = Math.sin(phase * 0.34 + d.gesturePhase) * 0.075;
+        d.headPivot.rotation.x = Math.sin(phase * 0.27 + d.gesturePhase) * 0.028;
         // Distinct subtle idle gestures keep the bridge crew from looking like static mannequins.
         const roleMotion = d.memberId === 'adrian' ? 0.075
           : d.memberId === 'elena' || d.memberId === 'kareem' ? 0.045
