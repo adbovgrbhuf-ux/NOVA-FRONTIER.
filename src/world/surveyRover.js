@@ -624,17 +624,19 @@ export function createSurveyRover(scene) {
       rover.position.copy(position);
       rover.rotation.y = yaw;
     },
-    roll(travelDistance, throttle = 0, surfaceTraction = 1, delta = 1 / 60, steeringAngle = 0) {
+    roll(travelDistance, throttle = 0, surfaceTraction = 1, delta = 1 / 60, steeringAngle = 0, braking = false) {
       // Wheel radius is 0.72m; convert signed ground travel into wheel rotation.
       const curvature = Math.tan(THREE.MathUtils.clamp(steeringAngle, -0.6, 0.6)) / 3.7;
       // Outer wheels travel farther than inner wheels during a turn.
       // This approximates a six-wheel differential without changing vehicle translation.
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
       const throttleSpin = -THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
+      // Low-grip surfaces allow a longer wheel skid under hard braking.
+      const brakeLock = braking ? THREE.MathUtils.clamp((1 - surfaceTraction) * 0.58 + 0.08, 0.08, 0.62) : 0;
       wheelAnchors.forEach(({ x, z, wheel }) => {
         const sidePathFactor = THREE.MathUtils.clamp(1 - x * curvature, 0.62, 1.38);
         const axleScrub = Math.abs(z) > 1 ? Math.abs(curvature) * 0.035 : 0;
-        const angularTravel = -travelDistance * (sidePathFactor - axleScrub) / 0.72;
+        const angularTravel = -travelDistance * (sidePathFactor - axleScrub) * (1 - brakeLock) / 0.72;
         wheel.rotation.x += angularTravel + throttleSpin;
       });
     },
