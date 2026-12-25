@@ -43,7 +43,7 @@ export function createCrewCharacters() {
     const boot = new THREE.MeshStandardMaterial({color:0x111b22,roughness:0.9});
     const add = (geo,mat,pos,scale) => { const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;root.add(m);return m; };
     // Torso, utility vest and life-support pack.
-    add(new THREE.BoxGeometry(0.9,1.02,0.48),suit,[0,1.55,0]);
+    const torsoMesh = add(new THREE.BoxGeometry(0.9,1.02,0.48),suit,[0,1.55,0]);
     add(new THREE.BoxGeometry(0.98,0.32,0.52),armor,[0,1.91,0]);
     add(new THREE.BoxGeometry(0.55,0.72,0.24),suit,[0,1.52,0.34]);
     add(new THREE.BoxGeometry(0.5,0.82,0.3),armor,[0,1.53,0.48]);
@@ -151,6 +151,7 @@ export function createCrewCharacters() {
       gesturePhase: member.id.length * 0.73,
       blinkPhase: member.id.length * 1.91,
       eyeMeshes,
+      torsoMesh,
       headPivot
     };
     group.add(root);
@@ -164,6 +165,7 @@ export function createCrewCharacters() {
         const phase=elapsed*0.72+d.walkClock;
         const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.014;
         root.position.y=breathe;
+        d.torsoMesh.scale.y = 1 + breathe * 0.42;
         root.rotation.z=Math.sin(phase*0.55)*0.008;
         d.headPivot.rotation.y = Math.sin(phase * 0.34 + d.gesturePhase) * 0.075;
         d.headPivot.rotation.x = Math.sin(phase * 0.27 + d.gesturePhase) * 0.028;
