@@ -1130,6 +1130,72 @@ export function createShipInterior(scene) {
         holoMaterial, briefingRim, briefingLight, phase: 0.9
       });
 
+      // Compact crew galley: stocked nutrition dispenser, preparation counter and animated service indicators.
+      const galley = new THREE.Group();
+      galley.position.set(8.1, 0, 5.25);
+      galley.rotation.y = -Math.PI / 2;
+      const galleyBase = new THREE.Mesh(new THREE.BoxGeometry(3.9, 1.05, 1.45), sharedHull);
+      galleyBase.position.y = 0.78;
+      galley.add(galleyBase);
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(4.05, 0.13, 1.58), sharedTrim);
+      counterTop.position.y = 1.36;
+      galley.add(counterTop);
+      const backsplash = new THREE.Mesh(new THREE.BoxGeometry(3.9, 1.75, 0.16), sharedTrim);
+      backsplash.position.set(0, 2.2, -0.63);
+      galley.add(backsplash);
+      const dispenser = new THREE.Mesh(new THREE.BoxGeometry(1.08, 2.25, 0.82), sharedHull);
+      dispenser.position.set(-1.28, 2.48, -0.05);
+      galley.add(dispenser);
+      const dispenserScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.68, 0.48),
+        new THREE.MeshStandardMaterial({ color: 0x082331, emissive: 0x087da8, emissiveIntensity: 1.25, metalness: 0.12, roughness: 0.25 })
+      );
+      dispenserScreen.position.set(-1.28, 2.83, 0.37);
+      galley.add(dispenserScreen);
+      const dispenseSlot = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.12), sharedTrim);
+      dispenseSlot.position.set(-1.28, 2.18, 0.43);
+      galley.add(dispenseSlot);
+      const statusLights = [];
+      for (let i = 0; i < 4; i++) {
+        const light = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065, 10, 8),
+          new THREE.MeshStandardMaterial({ color: i % 2 ? 0x83d8b8 : 0x45dafa, emissive: i % 2 ? 0x168a65 : 0x087da8, emissiveIntensity: 1.4 })
+        );
+        light.position.set(-1.53 + i * 0.17, 1.82, 0.42);
+        galley.add(light);
+        statusLights.push(light);
+      }
+      // Three sealed ration canisters sit in a recessed illuminated rack.
+      const rationRack = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.12, 0.42), sharedHull);
+      rationRack.position.set(0.78, 2.55, -0.47);
+      galley.add(rationRack);
+      for (let i = 0; i < 3; i++) {
+        const canister = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.19, 0.19, 0.82, 18),
+          new THREE.MeshStandardMaterial({ color: [0x5c9d9a, 0xb08b62, 0x7188a8][i], metalness: 0.48, roughness: 0.32 })
+        );
+        canister.position.set(0.22 + i * 0.55, 2.58, -0.18);
+        galley.add(canister);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.08, 18), accent);
+        cap.position.set(0.22 + i * 0.55, 3.03, -0.18);
+        galley.add(cap);
+      }
+      const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.58, 12), sharedTrim);
+      tap.rotation.z = Math.PI / 2;
+      tap.position.set(0.35, 1.82, 0.24);
+      galley.add(tap);
+      const tapGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.105, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0x6feaff, emissive: 0x159cc5, emissiveIntensity: 2.0 })
+      );
+      tapGlow.position.set(0.64, 1.82, 0.24);
+      galley.add(tapGlow);
+      const galleyLight = new THREE.PointLight(0x45dafa, 1.4, 5.5);
+      galleyLight.position.set(0, 2.55, 0.7);
+      galley.add(galleyLight);
+      group.add(galley);
+      animatedQuarterParts.push({ galley, statusLights, tapGlow, galleyLight, phase: 2.1 });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1381,6 +1447,13 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.statusLights) {
+          part.statusLights.forEach((light, index) => {
+            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * (2.4 + index * 0.18) + part.phase + index) + 1) * 0.85;
+          });
+          part.tapGlow.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.1 + part.phase) + 1) * 1.1;
+          part.galleyLight.intensity = 1.0 + (Math.sin(elapsed * 1.7 + part.phase) + 1) * 0.7;
+        }
         if (part.holoGroup) {
           part.holoGroup.rotation.y = elapsed * 0.24;
           part.holoGroup.rotation.x = Math.sin(elapsed * 0.42 + part.phase) * 0.12;
