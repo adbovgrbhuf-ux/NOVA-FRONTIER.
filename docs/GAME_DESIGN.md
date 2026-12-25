@@ -347,3 +347,11 @@ These new data/system modules are foundations. The alien catalog and gate puzzle
 - Successful scans now trigger a short creature response: the specimen turns toward the scanner, briefly brightens its aura, and performs a subtle scale pulse.
 - The existing expanding ground scan ring remains synchronized with the response.
 - The response is visual feedback only; it does not change creature health, mission rewards, or catalog progression.
+
+
+## Vesper-9 ancient sentinel encounter — 2026-12-25
+- Added a fully procedural 3D hovering sentinel with a faceted armored shell, three articulated-looking side struts, illuminated control core, rotating halo, and animated signal ring.
+- The sentinel becomes available only after campaign mission 06 is reached and only on Vesper-9; its disabled state is stored in the existing local discovery journal.
+- The encounter is resolved through close-range interaction with the exposed control core, not graphic combat. Successful deactivation grants 2 research data and 20 credits once, and completes mission 06 when it is the active mission.
+- Added a proximity notification and updated mission 06 field objectives to describe the actual encounter.
+- This is a procedural gameplay prototype, not a rigged enemy AI, ranged combat system, or cinematic boss encounter. Android runtime, collision feel, and performance still require device testing.
