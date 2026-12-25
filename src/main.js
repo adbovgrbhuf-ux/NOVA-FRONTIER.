@@ -384,6 +384,15 @@ interiorButtons.forEach(button => button.addEventListener('click', () => enterSh
 roomActionButton?.addEventListener('click', () => {
   if (!inBridge) return;
   if (activeShipRoom === 'engine') {
+    if (saveState.missionId === 5 && !saveState.completedMissions.includes(5)) {
+      shipState.power = Math.min(100, shipState.power + 25);
+      shipState.fuel = Math.max(0, shipState.fuel - 1);
+      if (roomActionStatus) roomActionStatus.textContent = 'AUXILIARY POWER STABLE · STORM SHIELD ONLINE';
+      showToast('MARCUS: Auxiliary power restored. NOVA AI confirms the storm shield is stable.');
+      finishMission(5, 'MISSION 05 COMPLETE · NOVA-01 stabilized and clear of the cosmic storm.');
+      persistShipState();
+      return;
+    }
     if ((inventory.items.alloy ?? 0) < 1) { showToast('ENGINE ROOM: One Structural Alloy is required.'); return; }
     inventory = { ...inventory, items: { ...inventory.items, alloy: inventory.items.alloy - 1 } };
     shipState.power = Math.min(100, shipState.power + 25);
