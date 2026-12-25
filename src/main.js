@@ -131,6 +131,7 @@ let openingCameraRestore = null;
 let openingShotPosition = new THREE.Vector3(-82, 15, 48);
 let openingShotTarget = new THREE.Vector3(-64, 7, 16);
 const cinematicLookTarget = new THREE.Vector3(-64, 7, 16);
+const cinematicCameraGoal = new THREE.Vector3(-82, 15, 48);
 const openingShots = {
   'NOVA AI': { position: [-82, 15, 48], target: [-64, 7, 16] },
   Adrian: { position: [-31, 11, 34], target: [-64, 8, 16] },
@@ -1177,7 +1178,10 @@ function animate() {
   worldElapsed += dt;
   if (openingCinematicActive && !dialogueBox.hidden) {
     const cameraBlend = 1 - Math.exp(-2.4 * dt);
-    camera.position.lerp(openingShotPosition, cameraBlend);
+    cinematicCameraGoal.copy(openingShotPosition);
+    cinematicCameraGoal.x += Math.sin(worldElapsed * 0.22) * 0.32;
+    cinematicCameraGoal.y += Math.sin(worldElapsed * 0.31) * 0.12;
+    camera.position.lerp(cinematicCameraGoal, cameraBlend);
     cinematicLookTarget.lerp(openingShotTarget, 1 - Math.exp(-1.8 * dt));
     camera.lookAt(cinematicLookTarget);
   }
