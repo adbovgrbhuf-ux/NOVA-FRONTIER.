@@ -855,22 +855,40 @@ export function createSurveyRover(scene) {
         realRoverModel.rotation.z = chassisRoll;
       }
 
-      // Each wheel has an independent, damped suspension stroke with a safe travel limit.
+      // Six independently sprung wheels with paired anti-roll response and progressive bump stops.
       const physicsDelta = THREE.MathUtils.clamp(delta, 0, 0.05);
       const springStrength = 48;
       const damperStrength = 13.5;
+      const targetOffsets = samples.map(height =>
+        THREE.MathUtils.clamp((height - average) * 0.8, -0.34, 0.34)
+      );
+      const antiRollForces = new Float32Array(6);
+      // Wheel order is left front/middle/rear followed by right front/middle/rear.
+      // Opposing axle forces resist excessive chassis roll without locking wheel travel.
+      for (let axle = 0; axle < 3; axle += 1) {
+        const leftIndex = axle;
+        const rightIndex = axle + 3;
+        const axleDifference = wheelSuspensionOffsets[leftIndex] - wheelSuspensionOffsets[rightIndex];
+        const targetDifference = targetOffsets[leftIndex] - targetOffsets[rightIndex];
+        const antiRollForce = (targetDifference - axleDifference) * 10.5;
+        antiRollForces[leftIndex] -= antiRollForce;
+        antiRollForces[rightIndex] += antiRollForce;
+      }
       wheelAnchors.forEach(({ wheel }, index) => {
-        const targetOffset = THREE.MathUtils.clamp((samples[index] - average) * 0.8, -0.34, 0.34);
-        // Integrate a damped spring for each wheel so impacts compress and release smoothly.
-        const displacement = targetOffset - wheelSuspensionOffsets[index];
+        // Integrate each wheel independently; the anti-roll term couples only its opposite wheel.
+        const displacement = targetOffsets[index] - wheelSuspensionOffsets[index];
+        const travelRatio = Math.abs(wheelSuspensionOffsets[index]) / 0.36;
+        const bumpStop = Math.sign(wheelSuspensionOffsets[index]) *
+          Math.pow(Math.max(0, travelRatio - 0.72), 2) * 34;
         const acceleration = displacement * springStrength
-          - wheelSuspensionVelocities[index] * damperStrength;
+          - wheelSuspensionVelocities[index] * damperStrength
+          + antiRollForces[index] - bumpStop;
         wheelSuspensionVelocities[index] += acceleration * physicsDelta;
         wheelSuspensionOffsets[index] += wheelSuspensionVelocities[index] * physicsDelta;
         wheelSuspensionOffsets[index] = THREE.MathUtils.clamp(wheelSuspensionOffsets[index], -0.36, 0.36);
-        // Prevent accumulated velocity from kicking the wheel beyond its travel limit.
+        // Dampen impacts at the hard travel limit to prevent spring-energy accumulation.
         if (Math.abs(wheelSuspensionOffsets[index]) >= 0.36) {
-          wheelSuspensionVelocities[index] *= 0.25;
+          wheelSuspensionVelocities[index] *= 0.18;
         }
         const wheelOffset = wheelSuspensionOffsets[index];
         wheel.position.y = .78 + wheelOffset;
