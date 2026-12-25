@@ -509,7 +509,35 @@ export function createPlanetWorlds(scene) {
         group.add(ripple);
         rippleEffects.push({ mesh: ripple, material: rippleMaterial, phase: i * 1.05 });
       }
-      environmentEffects.push({kind:'ocean-surface',water,waterMaterial,rippleEffects,phase:0});
+      // Moving caustic light patterns shimmer across the shallow Nacre seabed.
+      const causticFields = [];
+      for (let i = 0; i < 9; i += 1) {
+        const field = new THREE.Group();
+        const fieldX = -62 + (i % 3) * 61;
+        const fieldZ = -108 + Math.floor(i / 3) * 43;
+        field.position.set(fieldX, -0.015, fieldZ);
+        const loops = [];
+        for (let layer = 0; layer < 3; layer += 1) {
+          const causticMaterial = new THREE.MeshBasicMaterial({
+            color: layer === 1 ? 0x8cecff : 0x56cde8,
+            transparent: true, opacity: 0.12 - layer * 0.025,
+            depthWrite: false, blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide
+          });
+          const loop = new THREE.Mesh(
+            new THREE.TorusGeometry(2.1 + layer * 1.05, 0.045, 5, 48),
+            causticMaterial
+          );
+          loop.rotation.x = -Math.PI / 2;
+          loop.rotation.z = layer * 0.72;
+          loop.scale.set(1.5 - layer * 0.18, 0.72 + layer * 0.12, 1);
+          field.add(loop);
+          loops.push({ mesh: loop, material: causticMaterial, phase: layer * 1.4 });
+        }
+        group.add(field);
+        causticFields.push({ field, loops, phase: i * 0.83, baseX: fieldX, baseZ: fieldZ });
+      }
+      environmentEffects.push({kind:'ocean-surface',water,waterMaterial,rippleEffects,causticFields,phase:0});
       for(let i=0;i<8;i++){
         const ice=new THREE.Mesh(new THREE.ConeGeometry(3,5+seeded(i+900,8),5),new THREE.MeshStandardMaterial({color:0x9bd5e2,roughness:.3,transparent:true,opacity:.82}));
         ice.position.set(-55+i*15,2.5,-90-seeded(i+950,35));group.add(ice);
@@ -628,6 +656,18 @@ export function createPlanetWorlds(scene) {
           } else if (effect.kind === 'ocean-surface') {
             effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
             effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+            for (const field of effect.causticFields ?? []) {
+              const drift = elapsed * 0.11 + field.phase;
+              field.field.position.x = field.baseX + Math.sin(drift) * 1.8;
+              field.field.position.z = field.baseZ + Math.cos(drift * 0.73) * 1.25;
+              for (const loop of field.loops) {
+                const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 1.15 + field.phase + loop.phase);
+                const scale = 0.82 + shimmer * 0.42;
+                loop.mesh.scale.set(1.5 * scale, (0.72 + loop.phase * 0.12) * scale, 1);
+                loop.mesh.rotation.z += delta * (0.035 + loop.phase * 0.012);
+                loop.material.opacity = 0.035 + shimmer * 0.105;
+              }
+            }
             for (const ripple of effect.rippleEffects ?? []) {
               const wave = 0.5 + 0.5 * Math.sin(elapsed * 0.82 + ripple.phase);
               const scale = 0.88 + wave * 0.34;
