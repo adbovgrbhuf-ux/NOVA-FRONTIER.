@@ -1039,6 +1039,97 @@ export function createShipInterior(scene) {
         animatedQuarterParts.push({ berthLight, statusPanel, statusBars, readingLamp, phase: i * 1.7 });
       }
 
+      // Shared crew briefing table with a rotating three-dimensional mission hologram.
+      const briefingStation = new THREE.Group();
+      briefingStation.position.set(0, 0, -2.35);
+      const briefingFoot = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.62, 0.28, 40), sharedTrim);
+      briefingFoot.position.y = 0.18;
+      briefingStation.add(briefingFoot);
+      const briefingColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.56, 1.18, 24), sharedHull);
+      briefingColumn.position.y = 0.88;
+      briefingStation.add(briefingColumn);
+      const briefingTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.72, 1.58, 0.2, 48),
+        new THREE.MeshStandardMaterial({ color: 0x243c4a, metalness: 0.82, roughness: 0.24 })
+      );
+      briefingTop.position.y = 1.52;
+      briefingStation.add(briefingTop);
+      const briefingRim = new THREE.Mesh(
+        new THREE.TorusGeometry(1.52, 0.045, 10, 56),
+        new THREE.MeshStandardMaterial({ color: 0x6feaff, emissive: 0x159cc5, emissiveIntensity: 1.5, metalness: 0.5, roughness: 0.25 })
+      );
+      briefingRim.rotation.x = Math.PI / 2;
+      briefingRim.position.y = 1.66;
+      briefingStation.add(briefingRim);
+      const holoGroup = new THREE.Group();
+      holoGroup.position.y = 2.58;
+      const holoMaterial = new THREE.MeshStandardMaterial({
+        color: 0x43cfff, emissive: 0x087cae, emissiveIntensity: 1.35,
+        transparent: true, opacity: 0.72, metalness: 0.12, roughness: 0.22,
+        wireframe: true
+      });
+      const holoGlobe = new THREE.Mesh(new THREE.IcosahedronGeometry(0.78, 2), holoMaterial);
+      holoGroup.add(holoGlobe);
+      const holoEquator = new THREE.Mesh(
+        new THREE.TorusGeometry(0.96, 0.018, 8, 64),
+        new THREE.MeshStandardMaterial({ color: 0x8af2ff, emissive: 0x2acfff, emissiveIntensity: 2.0 })
+      );
+      holoEquator.rotation.x = Math.PI / 2;
+      holoGroup.add(holoEquator);
+      const holoMeridian = new THREE.Mesh(
+        new THREE.TorusGeometry(0.96, 0.016, 8, 64),
+        new THREE.MeshStandardMaterial({ color: 0x7de7ff, emissive: 0x1a9fd1, emissiveIntensity: 1.65 })
+      );
+      holoMeridian.rotation.y = Math.PI / 2;
+      holoGroup.add(holoMeridian);
+      const holoOrbit = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.012, 7, 72),
+        new THREE.MeshStandardMaterial({ color: 0xb2f7ff, emissive: 0x36cfff, emissiveIntensity: 1.8 })
+      );
+      holoOrbit.rotation.set(0.72, 0.28, 0.18);
+      holoGroup.add(holoOrbit);
+      const holoMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.105, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x65eaff, emissiveIntensity: 3.2 })
+      );
+      holoMarker.position.set(0.92, 0.28, 0.55);
+      holoGroup.add(holoMarker);
+      briefingStation.add(holoGroup);
+      const holoScanRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.34, 0.025, 8, 64),
+        new THREE.MeshStandardMaterial({ color: 0x7cecff, emissive: 0x1daedb, emissiveIntensity: 1.7, transparent: true, opacity: 0.72 })
+      );
+      holoScanRing.rotation.x = Math.PI / 2;
+      holoScanRing.position.y = 2.12;
+      briefingStation.add(holoScanRing);
+      for (let seatIndex = 0; seatIndex < 4; seatIndex++) {
+        const angle = (seatIndex / 4) * Math.PI * 2 + Math.PI / 4;
+        const seat = new THREE.Group();
+        seat.position.set(Math.cos(angle) * 2.45, 0, Math.sin(angle) * 2.45);
+        seat.rotation.y = -angle;
+        const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.24, 0.92), sharedTrim);
+        cushion.position.y = 0.68;
+        seat.add(cushion);
+        const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.58, 16), sharedHull);
+        pedestal.position.y = 0.36;
+        seat.add(pedestal);
+        const seatGlow = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.045, 0.68),
+          new THREE.MeshStandardMaterial({ color: 0x6feaff, emissive: 0x159cc5, emissiveIntensity: 0.9 })
+        );
+        seatGlow.position.y = 0.83;
+        seat.add(seatGlow);
+        briefingStation.add(seat);
+      }
+      group.add(briefingStation);
+      const briefingLight = new THREE.PointLight(0x3acfff, 2.2, 7.5);
+      briefingLight.position.set(0, 3.0, -2.35);
+      group.add(briefingLight);
+      animatedQuarterParts.push({
+        briefingStation, holoGroup, holoOrbit, holoScanRing, holoMarker,
+        holoMaterial, briefingRim, briefingLight, phase: 0.9
+      });
+
       // Personal equipment lockers with tactile handles and illuminated identity strips.
       for (let i = 0; i < 6; i++) {
         const x = -9.2 + i * 3.68;
@@ -1290,6 +1381,17 @@ export function createShipInterior(scene) {
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
+        if (part.holoGroup) {
+          part.holoGroup.rotation.y = elapsed * 0.24;
+          part.holoGroup.rotation.x = Math.sin(elapsed * 0.42 + part.phase) * 0.12;
+          part.holoOrbit.rotation.z += 0.006;
+          part.holoScanRing.rotation.z = elapsed * 0.42;
+          part.holoScanRing.scale.setScalar(0.94 + (Math.sin(elapsed * 1.8 + part.phase) + 1) * 0.055);
+          part.holoMarker.material.emissiveIntensity = 1.8 + (Math.sin(elapsed * 4.2 + part.phase) + 1) * 1.25;
+          part.holoMaterial.opacity = 0.56 + (Math.sin(elapsed * 1.35 + part.phase) + 1) * 0.1;
+          part.briefingRim.material.emissiveIntensity = 0.9 + pulse * 0.85;
+          part.briefingLight.intensity = 1.35 + pulse * 1.0;
+        }
       }
       for (const part of animatedHangarParts) {
         if (part.trolley) {
