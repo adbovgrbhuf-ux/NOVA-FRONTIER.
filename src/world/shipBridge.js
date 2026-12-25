@@ -63,6 +63,8 @@ export function createShipBridge(scene) {
 
   const telemetryBars = [];
   const monitorIndicators = [];
+  const monitorScanLines = [];
+  const monitorWaveforms = [];
   for (let i = 0; i < 5; i++) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.1, 0.45), hull);
     panel.position.set(-9 + i * 4.5, 2.3, -10.8);
@@ -83,9 +85,35 @@ export function createShipBridge(scene) {
       telemetryBars.push(telemetry);
       bridge.add(telemetry);
     }
+    // A moving scan line gives each instrument a readable active display surface.
+    const scanLine = new THREE.Mesh(
+      new THREE.BoxGeometry(1.58, 0.025, 0.025),
+      new THREE.MeshStandardMaterial({ color: 0x9af4ff, emissive: 0x27b9e2, emissiveIntensity: 1.6, transparent: true, opacity: 0.82 })
+    );
+    scanLine.position.set(panel.position.x, 2.98, -10.22);
+    scanLine.userData.phase = i * 0.83;
+    monitorScanLines.push(scanLine);
+    bridge.add(scanLine);
+
+    // Three-dimensional signal waveform, unique phase and amplitude per monitor.
+    const waveform = new THREE.Group();
+    for (let point = 0; point < 18; point++) {
+      const sample = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.035, 0.035),
+        new THREE.MeshStandardMaterial({ color: 0x56d9f2, emissive: 0x087b9d, emissiveIntensity: 1.25 })
+      );
+      sample.position.set(-0.72 + point * 0.085, 0, 0);
+      sample.userData.point = point;
+      sample.userData.phase = i * 0.65;
+      waveform.add(sample);
+    }
+    waveform.position.set(panel.position.x, 2.08, -10.2);
+    monitorWaveforms.push(waveform);
+    bridge.add(waveform);
+
     for (let dot = 0; dot < 3; dot++) {
       const indicator = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), glow);
-      indicator.position.set(panel.position.x - 0.52 + dot * 0.22, 2.08, -10.24);
+      indicator.position.set(panel.position.x - 0.52 + dot * 0.22, 1.82, -10.24);
       indicator.userData.phase = i * 0.9 + dot * 1.4;
       monitorIndicators.push(indicator);
       bridge.add(indicator);
@@ -172,6 +200,21 @@ export function createShipBridge(scene) {
       const pulse = 0.55 + (Math.sin(elapsed * 2.4 + indicator.userData.phase) + 1) * 0.42;
       indicator.material.emissiveIntensity = pulse;
       indicator.scale.setScalar(0.82 + pulse * 0.18);
+    });
+    monitorScanLines.forEach((line) => {
+      const phase = (elapsed * 0.42 + line.userData.phase) % 1;
+      line.position.y = 2.12 + phase * 0.88;
+      line.material.opacity = 0.48 + Math.sin(phase * Math.PI) * 0.42;
+    });
+    monitorWaveforms.forEach((waveform) => {
+      waveform.children.forEach((sample) => {
+        const point = sample.userData.point;
+        const phase = sample.userData.phase;
+        const signal = Math.sin(elapsed * 2.8 - point * 0.42 + phase) * 0.22
+          + Math.sin(elapsed * 1.15 + point * 0.19 + phase) * 0.09;
+        sample.position.y = signal;
+        sample.scale.y = 0.65 + Math.abs(signal) * 2.4;
+      });
     });
     bridge.children.forEach((object, index) => {
       if (object.geometry?.type === 'TorusGeometry' && object.position.y === 3.65) object.rotation.y += delta * (0.08 + index * 0.012);
