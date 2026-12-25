@@ -79,8 +79,18 @@ export function createVesperSentinel(scene) {
   let active = false;
   let disabled = false;
   let elapsed = 0;
+  let scanProgress = 0;
 
   return {
+    setScanProgress(value) {
+      scanProgress = Math.max(0, Math.min(3, Math.floor(Number(value) || 0)));
+      const ratio = scanProgress / 3;
+      center.material.emissiveIntensity = 2.2 + ratio * 2.4;
+      halo.material.opacity = 0.5 + ratio * 0.45;
+      scanRing.material.opacity = 0.35 + ratio * 0.55;
+      scanRing.scale.setScalar(1 + ratio * 0.12);
+      light.intensity = 2.8 + ratio * 2.2;
+    },
     setActive(value) {
       active = Boolean(value) && !disabled;
       group.visible = active;
@@ -93,7 +103,9 @@ export function createVesperSentinel(scene) {
       core.rotation.z = Math.sin(time * 0.8) * 0.08;
       halo.rotation.z += dt * 0.7;
       scanRing.scale.setScalar(0.94 + Math.sin(time * 2.2) * 0.055);
-      light.intensity = 2.2 + Math.sin(time * 3.1) * 0.7;
+      const scanPulse = 1 + Math.sin(time * (3.1 + scanProgress * 0.7)) * 0.12;
+      light.intensity = (2.2 + scanProgress * 0.55 + Math.sin(time * 3.1) * 0.7) * scanPulse;
+      center.material.emissiveIntensity = 2.2 + scanProgress * 0.8 + Math.sin(time * 2.4) * 0.18;
     },
     getNearby(position, range = 10) {
       if (!active || disabled) return null;
