@@ -27,7 +27,7 @@ import { createSurveyRover, createRoverExtractionEffect } from './world/surveyRo
 import { createRoverScannerGuide } from './world/roverScannerGuide.js';
 import { createNavigationState, plotRoute, arriveAtDestination } from './systems/navigation.js';
 import { resolveCircleCollisions } from './systems/worldCollision.js';
-import { getNearestGroundSignal, getGroundScannerProgress, getGroundSignalNodes, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE, getGroundScannerRange, getGroundScannerLockRange } from './systems/groundScanner.js';
+import { getNearestGroundSignal, getGroundSignalContacts, getGroundScannerProgress, getGroundSignalNodes, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE, getGroundScannerRange, getGroundScannerLockRange } from './systems/groundScanner.js';
 
 const mount = document.querySelector('#scene');
 const startScreen = document.querySelector('#start-screen');
@@ -1289,7 +1289,8 @@ function updateGroundScannerHUD() {
     if (groundScannerAlert) groundScannerAlert.hidden = true;
     return;
   }
-  const signal = getNearestGroundSignal(navigation.currentPlanet, surveyRover.group.position, yaw, saveState.discoveredEntries);
+  const signalContacts = getGroundSignalContacts(navigation.currentPlanet, surveyRover.group.position, yaw, saveState.discoveredEntries);
+  const signal = signalContacts[0] ?? null;
   roverScannerGuide.update(surveyRover.group.position, signal, navigation.currentPlanet, Boolean(signal && signal.distance <= getGroundScannerRange(roverUpgradeLevel)), worldElapsed, getGroundScannerRange(roverUpgradeLevel));
   const inRange = Boolean(signal && signal.distance <= getGroundScannerRange(roverUpgradeLevel));
   if (groundScannerAlert) groundScannerAlert.hidden = !inRange;
@@ -1310,8 +1311,8 @@ function updateGroundScannerHUD() {
     const signalStrength = Math.max(0, Math.min(100, Math.round((1 - signal.distance / scanRange) * 100)));
     const lockQuality = signal.distance <= lockRange ? 'STABLE LOCK' : 'WEAK LOCK';
     groundScannerStatus.textContent = signal.distance <= lockRange
-      ? `LOCKED · ${signal.direction} · ${Math.round(signal.distance)}m · SIGNAL ${signalStrength}% · PRESS R / SCAN`
-      : `SIGNAL ${signalStrength}% · ${signal.direction} · ${Math.round(signal.distance)}m · ${lockQuality} · MOVE CLOSER`;
+      ? `LOCKED · ${signal.direction} · ${Math.round(signal.distance)}m · SIGNAL ${signalStrength}% · ${signalContacts.length} CONTACT(S) · PRESS R / SCAN`
+      : `SIGNAL ${signalStrength}% · ${signal.direction} · ${Math.round(signal.distance)}m · ${lockQuality} · ${signalContacts.length} CONTACT(S) · MOVE CLOSER`;
   }
 }
 
