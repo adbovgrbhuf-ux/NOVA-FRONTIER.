@@ -532,6 +532,7 @@ document.querySelector('#rover-upgrade-button')?.addEventListener('click', () =>
     upgradeButton.textContent = roverUpgradeLevel >= 3 ? 'ROVER UPGRADE MAX · LEVEL 3' : `UPGRADE ROVER · L${roverUpgradeLevel + 1} · 2 ALLOY / 1 CRYSTAL / 50 CR`;
   }
   if (roomActionStatus) roomActionStatus.textContent = `ROVER POWER SYSTEM · LEVEL ${roverUpgradeLevel} · CAPACITY ${getRoverBatteryCapacity()}%`;
+  updateGroundScannerHUD();
   persistShipState();
   renderCampaignPanel(campaignPanel, saveState, language);
   showToast(`ROVER UPGRADE COMPLETE: LEVEL ${roverUpgradeLevel} · BATTERY +20% · SOLAR +18% · SCANNER RANGE ${getGroundScannerRange(roverUpgradeLevel)}m.`);
