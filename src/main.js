@@ -1590,9 +1590,6 @@ function animate() {
       surveyRover.updateExtractionArm(dt);
       const brakingNow = keys.Space || keys.KeyX;
       const boostingNow = keys.ShiftLeft || keys.ShiftRight;
-      // Keep exterior vehicle lighting synchronized with live driving inputs.
-      // Brake lamps illuminate while braking; reverse lamps activate in reverse gear.
-      surveyRover.setDriveEffects(true, brakingNow, forwardInput < 0 && !brakingNow);
       const roverDrain = boostingNow ? 0.055 : velocity.length() > 0.5 ? 0.022 : 0.009;
       const solarCharge = surveyRover.getSolarChargeRate(navigation.currentPlanet, worldElapsed, roverUpgradeLevel);
       const netBatteryRate = solarCharge - roverDrain;
@@ -1624,7 +1621,8 @@ function animate() {
         roverBrakeIndicator.textContent = brakingNow ? 'BRAKE ACTIVE' : boostingNow ? 'BOOST ACTIVE' : 'BRAKE OFF';
         roverBrakeIndicator.classList.toggle('is-active', brakingNow);
       }
-      surveyRover.setDriveEffects(true, brakingNow, forwardInput < 0);
+      // Reverse lamps must switch off while the service brake is engaged.
+      surveyRover.setDriveEffects(true, brakingNow, forwardInput < 0 && !brakingNow);
       camera.position.y = surveyRover.group.position.y + 5.2;
       camera.position.x -= Math.sin(yaw) * 3.2;
       camera.position.z += Math.cos(yaw) * 3.2;
