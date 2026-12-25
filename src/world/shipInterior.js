@@ -422,6 +422,107 @@ export function createShipInterior(scene) {
       group.add(thermalConsole);
       animatedEngineParts.push({ thermalBars, scanLine, thermalConsole });
 
+      // Dedicated engineering service bench with a live diagnostic display and precision inspection arm.
+      const engineeringBench = new THREE.Group();
+      engineeringBench.position.set(-10.85, 0, -0.2);
+      const benchBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.12, 4.7), sharedHull);
+      benchBase.position.set(0, 0.92, 0);
+      engineeringBench.add(benchBase);
+      const benchTop = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.16, 4.95), sharedTrim);
+      benchTop.position.set(0.02, 1.55, 0);
+      engineeringBench.add(benchTop);
+      for (const z of [-1.72, -0.58, 0.58, 1.72]) {
+        const drawer = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.82), sharedTrim);
+        drawer.position.set(0.67, 1.14, z);
+        engineeringBench.add(drawer);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, 0.3), accent);
+        handle.position.set(0.72, 1.16, z);
+        engineeringBench.add(handle);
+      }
+      // Wall-facing diagnostic screen: three live telemetry bands and a moving scan cursor.
+      const diagnosticFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.82, 4.35), sharedTrim);
+      diagnosticFrame.position.set(0.78, 3.05, 0);
+      engineeringBench.add(diagnosticFrame);
+      const diagnosticScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.05, 1.52),
+        new THREE.MeshStandardMaterial({ color: 0x061c28, emissive: 0x07516b, emissiveIntensity: 1.25, metalness: 0.18, roughness: 0.22 })
+      );
+      diagnosticScreen.rotation.y = Math.PI / 2;
+      diagnosticScreen.position.set(0.89, 3.05, 0);
+      engineeringBench.add(diagnosticScreen);
+      const diagnosticBars = [];
+      const diagnosticColors = [0x4bdcff, 0x83d8b8, 0xffb45c];
+      for (let row = 0; row < 3; row++) {
+        for (let index = 0; index < 13; index++) {
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.055, 0.12 + (index % 5) * 0.065, 0.16),
+            new THREE.MeshStandardMaterial({
+              color: diagnosticColors[row],
+              emissive: diagnosticColors[row],
+              emissiveIntensity: 1.25,
+              metalness: 0.12,
+              roughness: 0.28
+            })
+          );
+          bar.position.set(0.94, 2.62 + row * 0.42 + (index % 3) * 0.025, -1.72 + index * 0.285);
+          engineeringBench.add(bar);
+          diagnosticBars.push(bar);
+        }
+      }
+      const diagnosticCursor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.075, 1.32, 0.075),
+        new THREE.MeshStandardMaterial({ color: 0xb6f5ff, emissive: 0x48dfff, emissiveIntensity: 2.1 })
+      );
+      diagnosticCursor.position.set(0.99, 3.05, -1.88);
+      engineeringBench.add(diagnosticCursor);
+      const diagnosticLamp = new THREE.PointLight(0x45dfff, 2.8, 6);
+      diagnosticLamp.position.set(0.95, 3.1, 0);
+      engineeringBench.add(diagnosticLamp);
+      // Precision articulated probe checks service components above the work surface.
+      const probeRail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 3.7), sharedTrim);
+      probeRail.position.set(-0.12, 4.42, 0);
+      engineeringBench.add(probeRail);
+      const probeCarriage = new THREE.Group();
+      probeCarriage.position.set(-0.08, 4.3, 0);
+      const probeHousing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.58), sharedHull);
+      probeCarriage.add(probeHousing);
+      const probeShoulder = new THREE.Group();
+      probeShoulder.position.y = -0.2;
+      const probeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.05, 0.22), sharedTrim);
+      probeUpper.position.y = -0.54;
+      probeShoulder.add(probeUpper);
+      const probeElbow = new THREE.Group();
+      probeElbow.position.y = -1.05;
+      const probeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), accent);
+      probeElbow.add(probeJoint);
+      const probeForearm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.78, 0.17), sharedTrim);
+      probeForearm.position.y = -0.4;
+      probeElbow.add(probeForearm);
+      const probeTip = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 14, 10),
+        new THREE.MeshStandardMaterial({ color: 0x8cf0ff, emissive: 0x20bce8, emissiveIntensity: 2.3 })
+      );
+      probeTip.position.y = -0.83;
+      probeElbow.add(probeTip);
+      probeShoulder.add(probeElbow);
+      probeCarriage.add(probeShoulder);
+      const probeLight = new THREE.PointLight(0x4bdcff, 2.2, 4.5);
+      probeLight.position.set(0, -1.65, 0.1);
+      probeCarriage.add(probeLight);
+      engineeringBench.add(probeCarriage);
+      group.add(engineeringBench);
+      animatedEngineParts.push({
+        diagnosticBars,
+        diagnosticCursor,
+        diagnosticLamp,
+        probeCarriage,
+        probeShoulder,
+        probeElbow,
+        probeTip,
+        probeLight,
+        phase: 0.9
+      });
+
       // Overhead automated maintenance gantry with two articulated service arms.
       const maintenanceRail = new THREE.Group();
       maintenanceRail.position.set(0, 7.78, 7.25);
@@ -891,6 +992,28 @@ export function createShipInterior(scene) {
           const travel = (elapsed * 0.32 + part.phase) % 1;
           part.powerCablePulse.position.copy(part.curve.getPoint(travel));
           part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
+        }
+        if (part.diagnosticBars) {
+          part.diagnosticBars.forEach((bar, index) => {
+            const row = Math.floor(index / 13);
+            const column = index % 13;
+            const level = 0.45 + (Math.sin(elapsed * (1.35 + row * 0.22) + column * 0.57 + part.phase) + 1) * 0.46;
+            bar.scale.y = level;
+            bar.material.emissiveIntensity = 0.75 + level * 0.95;
+          });
+          if (part.diagnosticCursor) {
+            part.diagnosticCursor.position.z = -1.88 + ((elapsed * 0.58 + part.phase) % 1) * 3.76;
+          }
+          if (part.diagnosticLamp) {
+            part.diagnosticLamp.intensity = 1.8 + (Math.sin(elapsed * 2.4 + part.phase) + 1) * 0.9;
+          }
+          if (part.probeCarriage) {
+            part.probeCarriage.position.z = Math.sin(elapsed * 0.42 + part.phase) * 1.35;
+            part.probeShoulder.rotation.z = -0.28 + Math.sin(elapsed * 0.68 + part.phase) * 0.24;
+            part.probeElbow.rotation.z = 0.38 + Math.sin(elapsed * 0.82 + part.phase + 1.1) * 0.3;
+            part.probeTip.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.1 + part.phase) + 1) * 0.8;
+            part.probeLight.intensity = 1.1 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 0.9;
+          }
         }
         if (part.serviceArm) {
           const arm = part.serviceArm;
