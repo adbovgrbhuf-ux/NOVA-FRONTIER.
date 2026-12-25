@@ -49,6 +49,10 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   </details>` : '';
 
 
+  const resourceInventory = saveState.inventory?.items ?? {};
+  const researchData = Number(saveState.resources?.researchData ?? 0);
+  const credits = Number(saveState.resources?.credits ?? saveState.inventory?.credits ?? 0);
+
   const planetDeposits = [
     { id: 'kepler-outpost', name: 'KEPLER OUTPOST' },
     { id: 'vesper-9', name: 'VESPER-9' },
@@ -85,6 +89,14 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
       </details>
       <details class="mission-list deposit-log"><summary>RESOURCE RECOVERY LOG · ${planetDeposits.reduce((sum, planet) => sum + planet.recovered, 0)}/${planetDeposits.reduce((sum, planet) => sum + planet.nodes.length, 0)}</summary>
         ${planetDeposits.map(planet => `<li class="deposit-planet"><strong>${planet.name}</strong><span>${planet.recovered}/${planet.nodes.length} RECOVERED</span></li><ul>${planet.nodes.map(node => `<li class="${discovered.has(node.id) ? 'is-complete' : ''}"><span>${node.label}</span><span>${discovered.has(node.id) ? 'RECOVERED' : 'UNSEARCHED'}</span></li>`).join('')}</ul>`).join('')}
+      </details>
+      <details class="mission-list resource-stockpile"><summary>EXPEDITION STOCKPILE · ${Number(resourceInventory.alloy ?? 0) + Number(resourceInventory.crystal ?? 0)} MATERIALS</summary>
+        <ul>
+          <li><strong>STRUCTURAL ALLOY</strong><span>${Number(resourceInventory.alloy ?? 0)} UNITS</span></li>
+          <li><strong>ENERGY CRYSTAL</strong><span>${Number(resourceInventory.crystal ?? 0)} UNITS</span></li>
+          <li><strong>RESEARCH DATA</strong><span>${researchData} UNITS</span></li>
+          <li><strong>MISSION CREDITS</strong><span>${credits}</span></li>
+        </ul>
       </details>
       <small class="save-status">OFFLINE PROFILE · ${language.toUpperCase()} · LOCAL SAVE</small>
     </section>`;
