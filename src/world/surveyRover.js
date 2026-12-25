@@ -187,6 +187,28 @@ export function createSurveyRover(scene) {
   shoulder.rotation.z = stowedShoulder;
   elbow.rotation.z = stowedElbow;
 
+  // Independent rotating survey mast remains visible with either rover model.
+  const sensorMast = new THREE.Group();
+  sensorMast.position.set(0, 3.05, -1.75);
+  rover.add(sensorMast);
+  const mastPole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.85, 10), hull);
+  mastPole.position.y = 0.42;
+  sensorMast.add(mastPole);
+  const sensorHead = new THREE.Group();
+  sensorHead.position.y = 0.86;
+  sensorMast.add(sensorHead);
+  const sensorHousing = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.42, 0.5), dark);
+  sensorHead.add(sensorHousing);
+  const sensorLensMaterial = new THREE.MeshStandardMaterial({ color: 0x72eaff, emissive: 0x1d9fbd, emissiveIntensity: 1.3, metalness: 0.45, roughness: 0.2 });
+  for (const x of [-0.22, 0.22]) {
+    const optic = new THREE.Mesh(new THREE.CircleGeometry(0.115, 16), sensorLensMaterial);
+    optic.position.set(x, 0.02, 0.256);
+    sensorHead.add(optic);
+  }
+  const sensorBeacon = new THREE.PointLight(0x56dcff, 0.7, 6);
+  sensorBeacon.position.set(0, 0.3, 0);
+  sensorHead.add(sensorBeacon);
+
   const wheels = [];
   const wheelAnchors = [];
   for (const x of [-1.95, 1.95]) {
@@ -302,6 +324,13 @@ export function createSurveyRover(scene) {
         light.intensity = active && braking ? 2.4 : 0;
         lens.material.emissiveIntensity = active && braking ? 3.2 : 0.5;
       });
+    },
+    updateSensor(delta, elapsed, active) {
+      sensorHead.rotation.y = Math.sin(elapsed * 0.42) * 0.72;
+      sensorHead.rotation.x = Math.sin(elapsed * 0.7) * 0.08;
+      const pulse = 0.65 + (Math.sin(elapsed * 3.2) + 1) * 0.45;
+      sensorBeacon.intensity = active ? pulse * 1.5 : pulse * 0.45;
+      sensorLensMaterial.emissiveIntensity = active ? 2.4 : 1.1;
     },
     updateDust(delta, speed, terrainId) {
       dustMaterial.color.setHex(dustTones[terrainId] ?? dustTones['kepler-outpost']);
