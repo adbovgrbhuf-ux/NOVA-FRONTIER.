@@ -580,7 +580,12 @@ export function createSurveyRover(scene) {
   const wheelSuspensionOffsets = new Float32Array(6);
   let chassisPitch = 0;
   let chassisRoll = 0;
-  const dustTones = { 'kepler-outpost': 0xb8a58a, 'vesper-9': 0x9b7665, nacre: 0x9fc5cf, orison: 0xdcebf1 };
+  const dustProfiles = {
+    'kepler-outpost': { color: 0xb8a58a, size: 0.42, opacity: 0.42, rate: 1.9, lift: 0.8, drift: 1.5, lifetime: 1.05, threshold: 1.1 },
+    'vesper-9': { color: 0x9b7665, size: 0.5, opacity: 0.48, rate: 2.15, lift: 0.95, drift: 1.8, lifetime: 1.2, threshold: 0.9 },
+    nacre: { color: 0x9fc5cf, size: 0.28, opacity: 0.24, rate: 1.15, lift: 0.34, drift: 0.65, lifetime: 0.72, threshold: 1.7 },
+    orison: { color: 0xdcebf1, size: 0.36, opacity: 0.38, rate: 1.65, lift: 1.15, drift: 1.1, lifetime: 1.35, threshold: 0.8 }
+  };
 
   rover.position.set(0, 0, -8);
   rover.visible = false;
@@ -731,20 +736,26 @@ export function createSurveyRover(scene) {
       });
     },
     updateDust(delta, speed, terrainId) {
-      dustMaterial.color.setHex(dustTones[terrainId] ?? dustTones['kepler-outpost']);
-      const moving = speed > 1.1;
-      dustTrail.visible = moving;
-      if (moving) dustSpawnAccumulator += delta * Math.min(speed * 1.9, 18);
+      const profile = dustProfiles[terrainId] ?? dustProfiles['kepler-outpost'];
+      dustMaterial.color.setHex(profile.color);
+      dustMaterial.size = profile.size;
+      const moving = speed > profile.threshold;
+      dustTrail.visible = moving || dustLives.some(life => life > 0);
+      if (moving) dustSpawnAccumulator += delta * Math.min(speed * profile.rate, 20);
       while (dustSpawnAccumulator >= 1) {
         dustSpawnAccumulator -= 1;
         const index = dustCursor++ % dustCount;
         const offset = index * 3;
-        dustPositions[offset] = (Math.random() - 0.5) * 2.6;
-        dustPositions[offset + 1] = 0.18 + Math.random() * 0.42;
-        dustPositions[offset + 2] = 2.35 + Math.random() * 1.25;
-        dustLives[index] = 0.75 + Math.random() * 0.55;
-        dustVelocities[index].set((Math.random() - 0.5) * 1.1, 0.45 + Math.random() * 0.8, 1.2 + Math.random() * 1.8);
+        // Stable per-particle variation avoids random-number churn in the mobile render loop.
+        const phase = (index * 0.61803398875) % 1;
+        const cross = ((index * 0.41421356237) % 1) - 0.5;
+        dustPositions[offset] = cross * 2.6;
+        dustPositions[offset + 1] = 0.16 + phase * 0.34;
+        dustPositions[offset + 2] = 2.25 + (1 - phase) * 1.2;
+        dustLives[index] = profile.lifetime * (0.72 + phase * 0.56);
+        dustVelocities[index].set(cross * profile.drift, profile.lift * (0.55 + phase * 0.7), profile.drift * (0.72 + phase * 0.62));
       }
+      let liveParticles = 0;
       for (let index = 0; index < dustCount; index += 1) {
         if (dustLives[index] <= 0) continue;
         dustLives[index] = Math.max(0, dustLives[index] - delta);
@@ -753,12 +764,14 @@ export function createSurveyRover(scene) {
           dustPositions[offset + 1] = -100;
           continue;
         }
+        liveParticles += 1;
         dustPositions[offset] += dustVelocities[index].x * delta;
         dustPositions[offset + 1] += dustVelocities[index].y * delta;
         dustPositions[offset + 2] += dustVelocities[index].z * delta;
       }
       dustGeometry.attributes.position.needsUpdate = true;
-      dustMaterial.opacity = moving ? 0.42 : 0;
+      dustMaterial.opacity = liveParticles > 0 ? profile.opacity : 0;
+      dustTrail.visible = liveParticles > 0;
     },
     updateSuspension(elapsed, speed, terrainId, delta = 1 / 60, getSurfaceHeight = null) {
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
