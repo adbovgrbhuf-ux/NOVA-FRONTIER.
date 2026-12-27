@@ -18,13 +18,19 @@ export async function loadRealModel(url) {
   }
   const modelUrl = url.trim();
   if (!modelPromises.has(modelUrl)) {
-    modelPromises.set(modelUrl, gltfLoader.loadAsync(modelUrl).then(result => result.scene).catch(error => {
+    modelPromises.set(modelUrl, gltfLoader.loadAsync(modelUrl).then(result => {
+      const source = result?.scene;
+      if (!source || !source.isObject3D) {
+        throw new Error('The loaded asset has no valid 3D scene.');
+      }
+      return source;
+    }).catch(error => {
+      // Do not cache failed or malformed assets; a later request may retry.
       modelPromises.delete(modelUrl);
       throw error;
     }));
   }
   const source = await modelPromises.get(modelUrl);
-  if (!source || !source.isObject3D) throw new Error('The loaded asset has no valid 3D scene.');
   return cloneSkeleton(source);
 }
 
