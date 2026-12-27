@@ -119,6 +119,7 @@ export function createShipExterior(scene) {
     beacon.position.set(Math.cos(a)*17.1,0.48,1+Math.sin(a)*17.1); ship.add(beacon);
   }
   ship.userData.update = (delta, elapsed) => {
+    if (disposed) return;
     const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
     const pulse = 0.82 + Math.sin(safeElapsed * 4.2) * 0.12 + Math.sin(safeElapsed * 9.1) * 0.045;
     enginePlumes.forEach(({ mesh, material, light }) => {
@@ -133,12 +134,16 @@ export function createShipExterior(scene) {
     if (disposed) return;
     disposed = true;
     ship.removeFromParent();
+    const geometries = new Set();
+    const materials = new Set();
     ship.traverse(object => {
       if (!object.isMesh) return;
-      object.geometry?.dispose();
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of materials) material?.dispose?.();
+      if (object.geometry) geometries.add(object.geometry);
+      const assigned = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of assigned) if (material) materials.add(material);
     });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
   };
   scene.add(ship);
   return ship;
