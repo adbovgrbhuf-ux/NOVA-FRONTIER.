@@ -582,6 +582,9 @@ export function createSurveyRover(scene) {
   let suspensionInitialized = false;
   const wheelSuspensionOffsets = new Float32Array(6);
   const wheelSuspensionVelocities = new Float32Array(6);
+  // Dynamic longitudinal load transfer: acceleration loads the rear axle,
+  // while service braking shifts load toward the front axle.
+  const wheelDynamicLoadTransfer = new Float32Array(6);
   let chassisPitch = 0;
   let chassisRoll = 0;
   const dustProfiles = {
@@ -634,9 +637,15 @@ export function createSurveyRover(scene) {
       // This approximates a six-wheel differential without changing vehicle translation.
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
       const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
+      const driveLoadTransfer = braking ? 0.075 : THREE.MathUtils.clamp(throttle, -1, 1) * 0.045;
       wheelAnchors.forEach(({ x, z, wheel }, index) => {
         // A lightly loaded wheel spins and skids more readily than a planted wheel.
-        const suspensionLoad = THREE.MathUtils.clamp(0.5 + wheelSuspensionOffsets[index] / 0.72, 0.08, 1);
+        const axleLoadTransfer = z < 0 ? driveLoadTransfer : -driveLoadTransfer;
+        wheelDynamicLoadTransfer[index] = axleLoadTransfer;
+        const suspensionLoad = THREE.MathUtils.clamp(
+          0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
+          0.08, 1
+        );
         const wheelSlip = driveTorque * (1.35 - suspensionLoad * 0.55);
         // Low-grip surfaces allow a longer wheel skid under hard braking;
         // unloaded wheels lock earlier while loaded wheels retain more rotation.
@@ -971,8 +980,11 @@ export function createSurveyRover(scene) {
       const peakCompression = Math.max(...wheelSuspensionOffsets.map(value => Math.abs(value)));
       // Positive suspension travel represents a loaded/compressed wheel; negative
       // travel represents droop and therefore a lower share of the rover's load.
-      const wheelLoads = Array.from(wheelSuspensionOffsets, value =>
-        Math.round(THREE.MathUtils.clamp(0.5 + value / 0.72, 0.08, 1) * 100)
+      const wheelLoads = Array.from(wheelSuspensionOffsets, (value, index) =>
+        Math.round(THREE.MathUtils.clamp(
+          0.5 + value / 0.72 + wheelDynamicLoadTransfer[index],
+          0.08, 1
+        ) * 100)
       );
       const contactLoad = wheelLoads.reduce((sum, value) => sum + value, 0) / (wheelLoads.length * 100);
       const loadSpread = (Math.max(...wheelLoads) - Math.min(...wheelLoads)) / 100;
