@@ -637,7 +637,7 @@ export function createSurveyRover(scene) {
       // This approximates a six-wheel differential without changing vehicle translation.
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
       const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
-      const driveLoadTransfer = braking ? 0.075 : THREE.MathUtils.clamp(throttle, -1, 1) * 0.045;
+      const driveLoadTransfer = braking ? 0.075 : -THREE.MathUtils.clamp(throttle, -1, 1) * 0.045;
       // Uphill gravity shifts static support toward the rear axle; downhill
       // grades shift it forward. Feed that load into each wheel's suspension
       // so contact support and per-wheel grip respond to the actual slope.
