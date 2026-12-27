@@ -25,7 +25,12 @@ export function plotRoute(navigation, planetId, fuelAvailable) {
   const target = getPlanet(planetId);
   if (!target) return { ok: false, reason: 'unknown-destination', navigation: current };
   if (planetId === current.currentPlanet) return { ok: false, reason: 'already-here', navigation: current };
-  const availableFuel = Number(fuelAvailable);
+  let availableFuel;
+  try {
+    availableFuel = Number(fuelAvailable);
+  } catch {
+    availableFuel = Number.NaN;
+  }
   if (!Number.isFinite(availableFuel) || availableFuel < 5) {
     return { ok: false, reason: 'insufficient-fuel', navigation: current };
   }
