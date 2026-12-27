@@ -1000,6 +1000,12 @@ export function createSurveyRover(scene) {
           0.08, 1
         ) * 100)
       );
+      // A wheel near full droop contributes less reliable ground support.
+      const wheelContactSupport = Array.from(wheelSuspensionOffsets, value =>
+        THREE.MathUtils.clamp((value + 0.24) / 0.48, 0.25, 1)
+      );
+      const contactCoverage = wheelContactSupport.reduce((sum, value) => sum + value, 0) / wheelContactSupport.length;
+      const groundedWheelCount = wheelContactSupport.filter(value => value >= 0.55).length;
       const contactLoad = wheelLoads.reduce((sum, value) => sum + value, 0) / (wheelLoads.length * 100);
       const loadSpread = (Math.max(...wheelLoads) - Math.min(...wheelLoads)) / 100;
       const averageLoad = predicate => {
@@ -1031,6 +1037,9 @@ export function createSurveyRover(scene) {
         pitch: chassisPitch,
         roll: chassisRoll,
         contactLoad,
+        contactCoverage,
+        groundedWheelCount,
+        wheelContactSupport,
         loadSpread,
         leftLoad,
         rightLoad,
