@@ -224,6 +224,15 @@ export function createShipBridge(scene) {
       orbit.rotation.y += safeDelta * (0.08 + index * 0.012);
     });
   };
+  bridge.userData.dispose = () => {
+    bridge.removeFromParent();
+    bridge.traverse(object => {
+      if (!object.isMesh) return;
+      object.geometry?.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) material?.dispose?.();
+    });
+  };
   bridge.visible = false;
   scene.add(bridge);
   bridge.userData.updateCrew = (delta, elapsed) => crewCharacters.update(delta, elapsed);
