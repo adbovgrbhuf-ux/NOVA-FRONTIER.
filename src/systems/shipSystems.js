@@ -15,7 +15,7 @@ export function createShipState(savedResources = {}) {
     oxygen,
     hullIntegrity: 100,
     temperature: 21,
-    alert: oxygen < 20 || power < 15 ? 'warning' : 'nominal'
+    alert: oxygen < 20 || power < 15 || fuel < 15 ? 'warning' : 'nominal'
   };
 }
 
@@ -27,13 +27,14 @@ export function simulateSuitAndShip(state, deltaSeconds, {
   const dt = finiteClamp(deltaSeconds, 0, 0, 2);
   const safePowerLoad = finiteClamp(powerLoad, 0.12, 0, 10);
   const safeOxygenUse = finiteClamp(oxygenUse, 0.08, 0, 10);
+  const sourceState = state && typeof state === 'object' ? state : {};
   const safeState = {
-    ...state,
-    fuel: finiteClamp(state.fuel, 100, 0, SHIP_LIMITS.fuel),
-    power: finiteClamp(state.power, 100, 0, SHIP_LIMITS.power),
-    oxygen: finiteClamp(state.oxygen, 100, 0, SHIP_LIMITS.oxygen),
-    hullIntegrity: finiteClamp(state.hullIntegrity, 100, 0, 100),
-    temperature: finiteClamp(state.temperature, 21, -100, 100)
+    ...sourceState,
+    fuel: finiteClamp(sourceState.fuel, 100, 0, SHIP_LIMITS.fuel),
+    power: finiteClamp(sourceState.power, 100, 0, SHIP_LIMITS.power),
+    oxygen: finiteClamp(sourceState.oxygen, 100, 0, SHIP_LIMITS.oxygen),
+    hullIntegrity: finiteClamp(sourceState.hullIntegrity, 100, 0, 100),
+    temperature: finiteClamp(sourceState.temperature, 21, -100, 100)
   };
   const exposureMultiplier = sealed ? 1 : 2.5;
   const next = {
@@ -41,7 +42,8 @@ export function simulateSuitAndShip(state, deltaSeconds, {
     power: finiteClamp(safeState.power - safePowerLoad * dt, 0, 0, SHIP_LIMITS.power),
     oxygen: finiteClamp(safeState.oxygen - safeOxygenUse * exposureMultiplier * dt, 0, 0, SHIP_LIMITS.oxygen)
   };
-  next.alert = next.oxygen < 20 || next.power < 15 || next.hullIntegrity < 35
+  next.alert = next.fuel < 15 || next.oxygen < 20 || next.power < 15
+    || next.hullIntegrity < 35 || next.temperature < 0 || next.temperature > 45
     ? 'warning'
     : 'nominal';
   return next;
