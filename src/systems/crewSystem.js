@@ -22,14 +22,23 @@ export function createCrewState() {
 }
 
 export function assignCrewTask(crewState, crewId, taskId) {
-  if (!crewState.some(member => member.id === crewId)) throw new Error('Unknown crew member.');
+  if (!Array.isArray(crewState) || !crewState.some(member => member.id === crewId)) {
+    throw new Error('Unknown crew member.');
+  }
+  if (taskId !== null && (typeof taskId !== 'string' || taskId.trim().length === 0)) {
+    throw new Error('Invalid crew task.');
+  }
   return crewState.map(member => member.id === crewId ? { ...member, assignedTask: taskId } : member);
 }
 
 export function updateCrewCondition(crewState, deltaSeconds, resting = false) {
-  const elapsed = Math.max(0, Number(deltaSeconds) || 0);
+  if (!Array.isArray(crewState) || crewState.length === 0) return [];
+  const numericDelta = Number(deltaSeconds);
+  const elapsed = Number.isFinite(numericDelta) ? Math.min(3600, Math.max(0, numericDelta)) : 0;
   return crewState.map(member => {
+    const currentFatigue = Number(member.fatigue);
+    const fatigue = Number.isFinite(currentFatigue) ? Math.min(100, Math.max(0, currentFatigue)) : 0;
     const rate = resting ? -0.2 : member.assignedTask ? 0.015 : -0.01;
-    return { ...member, fatigue: Math.min(100, Math.max(0, member.fatigue + elapsed * rate)) };
+    return { ...member, fatigue: Math.min(100, Math.max(0, fatigue + elapsed * rate)) };
   });
 }
