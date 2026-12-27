@@ -171,11 +171,22 @@ export function createPlanetFauna(scene){
       return true;
     },
     getNearby(position,maxDistance=9){
-      return creatures
-        .filter(item=>item.definition.planet===activePlanet&&item.object.visible)
-        .map(item=>({...item.definition,distance:position.distanceTo(item.object.position)}))
-        .filter(item=>item.distance<=maxDistance)
-        .sort((a,b)=>a.distance-b.distance)[0]??null;
+      // Find the nearest visible lifeform without allocating and sorting
+      // temporary arrays each time the scanner requests nearby fauna.
+      const maxDistanceSquared=maxDistance*maxDistance;
+      let nearest=null;
+      let nearestDistanceSquared=maxDistanceSquared;
+      for(const item of activeCreatures){
+        if(!item.object.visible)continue;
+        const distanceSquared=position.distanceToSquared(item.object.position);
+        if(distanceSquared<nearestDistanceSquared){
+          nearest=item;
+          nearestDistanceSquared=distanceSquared;
+        }
+      }
+      return nearest
+        ? {...nearest.definition,distance:Math.sqrt(nearestDistanceSquared)}
+        : null;
     },
     getAll(){return [...new Map(FAUNA.map(({id,planet,name})=>[id,{id,planet,name}])).values()];}
   };
