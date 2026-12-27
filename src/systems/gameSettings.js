@@ -16,7 +16,12 @@ function validateSetting(key, value) {
   }
 
   if (VOLUME_SETTINGS.has(key)) {
-    const volume = Number(value);
+    let volume;
+    try {
+      volume = Number(value);
+    } catch {
+      volume = Number.NaN;
+    }
     if (!Number.isFinite(volume) || volume < 0 || volume > 1) {
       throw new Error(`Setting "${key}" must be between 0 and 1.`);
     }
