@@ -14,9 +14,12 @@ export function createNavigationState(saved = {}) {
     ? [...new Set(source.visited.filter(id => typeof id === 'string' && getPlanet(id)))]
     : [];
   if (!visited.includes(currentPlanet)) visited.push(currentPlanet);
-  const routeStatus = ROUTE_STATUSES.has(source.routeStatus)
-    ? source.routeStatus
-    : destination ? 'plotted' : 'idle';
+  // Keep route status consistent with the actual destination state.
+  const routeStatus = destination
+    ? 'plotted'
+    : source.routeStatus === 'arrived' && ROUTE_STATUSES.has(source.routeStatus)
+      ? 'arrived'
+      : 'idle';
   return { currentPlanet, destination, routeStatus, visited };
 }
 
