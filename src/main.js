@@ -1563,9 +1563,10 @@ function animate() {
     let roverSlopeGradientZ = 0;
     let roverUphillLoad = 0;
     let roverContactStability = 1;
+    let surfaceProfile = null;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
-      const surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
+      surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
       // Estimate the local ground gradient from the active planet heightfield.
       // This gives the rover distinct uphill/downhill handling on every terrain.
       const roverSampleX = camera.position.x;
