@@ -45,11 +45,13 @@ export function getGroundSignalContacts(planetId, position, heading = 0, discove
       const dx = node.x - x;
       const dz = node.z - z;
       const distance = Math.hypot(dx, dz);
+      if (!Number.isFinite(distance)) return null;
       let relative = Math.atan2(dx, -dz) - safeHeading;
       relative = ((relative + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       const sector = Math.round(relative / (Math.PI / 4) + 8) % 8;
       return { ...node, distance, direction: DIRECTIONS[sector] };
     })
+    .filter(contact => contact !== null)
     .sort((a, b) => a.distance - b.distance);
 }
 
@@ -68,6 +70,7 @@ export function getNearestGroundSignal(planetId, position, heading = 0, discover
     const dx = node.x - x;
     const dz = node.z - z;
     const distance = Math.hypot(dx, dz);
+    if (!Number.isFinite(distance)) continue;
     if (distance < nearestDistance) {
       nearest = node;
       nearestDistance = distance;
