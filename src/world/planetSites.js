@@ -199,6 +199,8 @@ export function createPlanetSites(scene) {
   return {
     setActive(planetId){for(const [id,group] of Object.entries(groups))group.visible=id===planetId;},
     update(elapsed = 0) {
+      if (!Number.isFinite(elapsed)) return;
+      elapsed = Math.max(0, elapsed);
       for (const item of animatedHardware) {
         const pulse = .72 + (Math.sin(elapsed * 2.1 + item.phase) + 1) * .22;
         item.beaconAssembly.rotation.y = elapsed * .42 + item.phase;
