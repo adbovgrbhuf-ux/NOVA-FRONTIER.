@@ -97,6 +97,12 @@ export function createPlanetFauna(scene){
       for(const item of creatures)item.object.visible=item.definition.planet===planetId;
     },
     update(delta,time,observerPosition){
+      if(!Number.isFinite(delta) || !Number.isFinite(time) ||
+         !observerPosition ||
+         !Number.isFinite(observerPosition.x) ||
+         !Number.isFinite(observerPosition.y) ||
+         !Number.isFinite(observerPosition.z)) return;
+      delta=THREE.MathUtils.clamp(delta,0,0.1);
       for(const {definition,object} of activeCreatures){
         const t=time*definition.speed+definition.phase;
         const radius=definition.kind==='drifter'?4.5:3.2;
@@ -158,13 +164,18 @@ export function createPlanetFauna(scene){
       }
     },
     triggerScan(lifeformId,origin){
+      if(typeof lifeformId!=='string' || !origin ||
+         !Number.isFinite(origin.x) ||
+         !Number.isFinite(origin.y) ||
+         !Number.isFinite(origin.z)) return false;
+      const scanOrigin=new THREE.Vector3(origin.x,origin.y,origin.z);
       // Resolve the closest matching active creature in one pass; scanner
       // activation is occasional but should not build and sort a temp array.
       let target=null;
       let nearestDistanceSquared=Infinity;
       for(const item of activeCreatures){
         if(item.definition.id!==lifeformId||!item.object.visible)continue;
-        const distanceSquared=item.object.position.distanceToSquared(origin);
+        const distanceSquared=item.object.position.distanceToSquared(scanOrigin);
         if(distanceSquared<nearestDistanceSquared){
           target=item;
           nearestDistanceSquared=distanceSquared;
@@ -174,13 +185,16 @@ export function createPlanetFauna(scene){
       const pulse=target.object.userData.scanPulse;
       if(!pulse)return false;
       pulse.remaining=1.15;
-      target.object.userData.scanReaction={remaining:2.1,origin:origin.clone()};
+      target.object.userData.scanReaction={remaining:2.1,origin:scanOrigin};
       pulse.ring.visible=true;
       pulse.ring.scale.setScalar(.35);
       pulse.material.opacity=.82;
       return true;
     },
     getNearby(position,maxDistance=9){
+      if(!position || !Number.isFinite(position.x) ||
+         !Number.isFinite(position.y) || !Number.isFinite(position.z) ||
+         !Number.isFinite(maxDistance) || maxDistance<0) return null;
       // Find the nearest visible lifeform without allocating and sorting
       // temporary arrays each time the scanner requests nearby fauna.
       const maxDistanceSquared=maxDistance*maxDistance;
