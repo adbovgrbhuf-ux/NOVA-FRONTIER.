@@ -36,6 +36,7 @@ export function simulateSuitAndShip(state, deltaSeconds, options = {}) {
     powerLoad = 0.12,
     oxygenUse = 0.08
   } = safeOptions;
+  const safeSealed = typeof sealed === 'boolean' ? sealed : true;
   const dt = finiteClamp(deltaSeconds, 0, 0, 2);
   const safePowerLoad = finiteClamp(powerLoad, 0.12, 0, 10);
   const safeOxygenUse = finiteClamp(oxygenUse, 0.08, 0, 10);
@@ -48,7 +49,7 @@ export function simulateSuitAndShip(state, deltaSeconds, options = {}) {
     hullIntegrity: finiteClamp(sourceState.hullIntegrity, 100, 0, 100),
     temperature: finiteClamp(sourceState.temperature, 21, -100, 100)
   };
-  const exposureMultiplier = sealed ? 1 : 2.5;
+  const exposureMultiplier = safeSealed ? 1 : 2.5;
   const next = {
     ...safeState,
     power: finiteClamp(safeState.power - safePowerLoad * dt, 0, 0, SHIP_LIMITS.power),
