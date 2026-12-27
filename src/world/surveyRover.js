@@ -8,6 +8,16 @@ const TERRAIN_ROUGHNESS = {
   orison: 0.15
 };
 
+
+function finiteNumber(value, fallback = 0) {
+  try {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function sampleTerrain(x, z, roughness) {
   const broad = Math.sin(x * 0.075 + z * 0.035) * Math.cos(z * 0.06);
   const fine = Math.sin(x * 0.21 - z * 0.16) * 0.32;
@@ -48,17 +58,18 @@ export function createRoverExtractionEffect(scene, position, kind = 'alloy') {
   let elapsed = 0;
   return {
     update(delta) {
-      elapsed += delta;
+      const dt = THREE.MathUtils.clamp(finiteNumber(delta), 0, 0.1);
+      elapsed += dt;
       const progress = Math.min(elapsed / 1.65, 1);
       const pulse = 1 + progress * 3.2;
       ring.scale.setScalar(pulse);
       ringMaterial.opacity = 0.85 * (1 - progress);
-      core.rotation.y += delta * 2.8;
+      core.rotation.y += dt * 2.8;
       core.position.y = 0.65 + Math.sin(elapsed * 8) * 0.12;
       coreMaterial.opacity = 0.95 * (1 - progress);
       fragments.forEach(fragment => {
-        fragment.position.addScaledVector(fragment.userData.velocity, delta);
-        fragment.userData.velocity.y -= delta * 1.1;
+        fragment.position.addScaledVector(fragment.userData.velocity, dt);
+        fragment.userData.velocity.y -= dt * 1.1;
         fragment.scale.setScalar(Math.max(0.02, 1 - progress));
       });
       return elapsed < 1.7;
@@ -785,11 +796,12 @@ export function createSurveyRover(scene) {
       return true;
     },
     updateExtractionArm(delta) {
+      const dt = THREE.MathUtils.clamp(finiteNumber(delta), 0, 0.1);
       if (!armState.active) {
-        drillBit.rotation.y += delta * 0.15;
+        drillBit.rotation.y += dt * 0.15;
         return false;
       }
-      armState.elapsed += delta;
+      armState.elapsed += dt;
       const progress = Math.min(armState.elapsed / armState.duration, 1);
       const deploy = progress < 0.28 ? progress / 0.28
         : progress < 0.72 ? 1
@@ -798,7 +810,7 @@ export function createSurveyRover(scene) {
       shoulder.rotation.z = THREE.MathUtils.lerp(stowedShoulder, deployedShoulder, eased);
       elbow.rotation.z = THREE.MathUtils.lerp(stowedElbow, deployedElbow, eased);
       const drilling = progress >= 0.28 && progress <= 0.72;
-      drillBit.rotation.y += delta * (drilling ? 24 : 3);
+      drillBit.rotation.y += dt * (drilling ? 24 : 3);
       armIndicator.intensity = drilling ? 2.8 : 0.8 + eased;
       if (progress >= 1) {
         armState.active = false;
@@ -937,9 +949,9 @@ export function createSurveyRover(scene) {
       });
     },
     updateDust(delta, speed, terrainId, traction = 1, throttle = 0, braking = false) {
-      const dt = Number.isFinite(Number(delta)) ? THREE.MathUtils.clamp(Number(delta), 0, 0.1) : 0;
-      const safeSpeed = Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 0;
-      const safeTraction = Number.isFinite(Number(traction)) ? THREE.MathUtils.clamp(Number(traction), 0, 1) : 1;
+      const dt = THREE.MathUtils.clamp(finiteNumber(delta), 0, 0.1);
+      const safeSpeed = Math.max(0, finiteNumber(speed));
+      const safeTraction = THREE.MathUtils.clamp(finiteNumber(traction, 1), 0, 1);
       const profile = dustProfiles[terrainId] ?? dustProfiles['kepler-outpost'];
       const wheelSlip = THREE.MathUtils.clamp(
         wheelSlipByWheel.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0)
@@ -1013,8 +1025,9 @@ export function createSurveyRover(scene) {
       dustTrail.visible = liveParticles > 0;
     },
     updateSuspension(elapsed, speed, terrainId, delta = 1 / 60, getSurfaceHeight = null) {
-      speed = Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 0;
-      delta = Number.isFinite(Number(delta)) ? THREE.MathUtils.clamp(Number(delta), 0, 0.05) : 0;
+      speed = Math.max(0, finiteNumber(speed));
+      delta = THREE.MathUtils.clamp(finiteNumber(delta), 0, 0.05);
+      elapsed = Math.max(0, finiteNumber(elapsed));
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
       const yaw = rover.rotation.y;
       const cosYaw = Math.cos(yaw);
