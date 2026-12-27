@@ -59,10 +59,25 @@ export function createNacreObservatory(scene) {
   });
   const ambient=new THREE.PointLight(0x277e9d,1.1,48);ambient.position.set(0,8,0);group.add(ambient);
   group.visible=false;scene.add(group);
+  let disposed = false;
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   return {
-    setVisible(value){group.visible=value;},
-    getArchives(){return archiveObjects.map(({id,title,position,text})=>({id,title,position:new THREE.Vector3(...position),text}));},
+    setVisible(value){if(!disposed)group.visible=Boolean(value);},
+    getArchives(){return disposed?[]:archiveObjects.map(({id,title,position,text})=>({id,title,position:new THREE.Vector3(...position),text}));},
+    dispose(){
+      if(disposed)return;
+      disposed=true;
+      group.removeFromParent();
+      const geometries=new Set(),materials=new Set();
+      group.traverse(object=>{
+        if(!object.isMesh)return;
+        if(object.geometry)geometries.add(object.geometry);
+        const assigned=Array.isArray(object.material)?object.material:[object.material];
+        for(const material of assigned)if(material)materials.add(material);
+      });
+      for(const geometry of geometries)geometry.dispose();
+      for(const material of materials)material.dispose();
+    },
     getExitPosition(){return new THREE.Vector3(0,2.5,14);}
   };
 }
