@@ -12,17 +12,24 @@ export function createInventory() {
 export function trade(inventory, goodId, quantity, direction) {
   const good = TRADE_GOODS.find(item => item.id === goodId);
   const count = Math.floor(Number(quantity));
-  if (!good || !Number.isFinite(count) || count < 1 || !['buy', 'sell'].includes(direction)) {
+  if (!good || !Number.isSafeInteger(count) || count < 1 || !['buy', 'sell'].includes(direction)
+    || !inventory || typeof inventory !== 'object' || !inventory.items || typeof inventory.items !== 'object') {
     return { ok: false, reason: 'invalid-order', inventory };
   }
   const unitPrice = good[direction];
   const total = unitPrice * count;
-  const owned = inventory.items[goodId] ?? 0;
-  if (direction === 'buy' && inventory.credits < total) return { ok: false, reason: 'insufficient-credits', inventory };
+  const credits = Number(inventory.credits);
+  const rawOwned = Number(inventory.items[goodId] ?? 0);
+  if (!Number.isSafeInteger(total) || !Number.isFinite(credits) || credits < 0
+    || !Number.isSafeInteger(rawOwned) || rawOwned < 0) {
+    return { ok: false, reason: 'invalid-inventory', inventory };
+  }
+  const owned = rawOwned;
+  if (direction === 'buy' && credits < total) return { ok: false, reason: 'insufficient-credits', inventory };
   if (direction === 'sell' && owned < count) return { ok: false, reason: 'insufficient-stock', inventory };
   const next = {
     ...inventory,
-    credits: inventory.credits + (direction === 'sell' ? total : -total),
+    credits: credits + (direction === 'sell' ? total : -total),
     items: { ...inventory.items, [goodId]: owned + (direction === 'buy' ? count : -count) }
   };
   return { ok: true, inventory: next, total };
