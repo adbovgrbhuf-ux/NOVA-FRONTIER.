@@ -63,7 +63,7 @@ export function createRoverScannerGuide(scene) {
         Number.isFinite(signal.z) &&
         Number.isFinite(signal.distance) &&
         signal.distance >= 0;
-      const safeElapsed = Number.isFinite(elapsed) ? elapsed : previousElapsed;
+      const safeElapsed = Number.isFinite(elapsed) ? Math.max(previousElapsed, 0, elapsed) : previousElapsed;
       const safeRange = Number.isFinite(scanRange) && scanRange >= 0 ? scanRange : 48;
       if (!active || !validPosition || !validSignal || signal.distance > safeRange || !Number.isFinite(elapsed)) {
         group.visible = false;
@@ -73,8 +73,8 @@ export function createRoverScannerGuide(scene) {
       }
       group.visible = true;
       const targetY = terrainHeight(signal.x, signal.z, planetId);
-      const delta = THREE.MathUtils.clamp(elapsed - previousElapsed, 0, 0.1);
-      previousElapsed = elapsed;
+      const delta = THREE.MathUtils.clamp(safeElapsed - previousElapsed, 0, 0.1);
+      previousElapsed = safeElapsed;
       if (!targetInitialized) {
         smoothedTarget.set(signal.x, targetY, signal.z);
         targetInitialized = true;
@@ -95,11 +95,11 @@ export function createRoverScannerGuide(scene) {
       beamPositions[5] = targetZ;
       beamPositionAttribute.needsUpdate = true;
       ring.position.set(targetX, smoothedY + 0.12, targetZ);
-      const pulse = 0.92 + (0.5 + 0.5 * Math.sin(elapsed * 3.2)) * 0.18;
+      const pulse = 0.92 + (0.5 + 0.5 * Math.sin(safeElapsed * 3.2)) * 0.18;
       ring.scale.setScalar(pulse);
       ring.material.opacity = 0.42 + pulse * 0.28;
       beacon.position.set(targetX, smoothedY + 1.25, targetZ);
-      beacon.rotation.y = elapsed * 0.65;
+      beacon.rotation.y = safeElapsed * 0.65;
       beacon.scale.y = 0.88 + pulse * 0.22;
       beam.material.opacity = 0.45 + pulse * 0.25;
     },
