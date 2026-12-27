@@ -583,6 +583,7 @@ export function createSurveyRover(scene) {
   const wheelSuspensionOffsets = new Float32Array(6);
   const wheelSuspensionVelocities = new Float32Array(6);
   const previousWheelTargets = new Float32Array(6);
+  const antiRollForces = new Float32Array(6);
   let wheelTargetsInitialized = false;
   // Dynamic longitudinal load transfer: acceleration loads the rear axle,
   // while service braking shifts load toward the front axle.
@@ -986,7 +987,8 @@ export function createSurveyRover(scene) {
       const targetOffsets = samples.map(height =>
         THREE.MathUtils.clamp((height - average) * (0.8 + roughness * 0.35), -0.34, 0.34)
       );
-      const antiRollForces = new Float32Array(6);
+      // Reuse the six-wheel force buffer to avoid allocating every physics frame.
+      antiRollForces.fill(0);
       // Wheel order is left front/middle/rear followed by right front/middle/rear.
       // Opposing axle forces resist excessive chassis roll without locking wheel travel.
       for (let axle = 0; axle < 3; axle += 1) {
@@ -1018,7 +1020,11 @@ export function createSurveyRover(scene) {
         // Positive wheel velocity compresses the suspension; negative velocity
         // extends it. Use the firmer compression damper on incoming impacts.
         const relativeWheelVelocity = wheelVelocity - terrainTargetVelocity;
-        const damperStrength = relativeWheelVelocity > 0 ? compressionDamping : reboundDamping;
+        const baseDamping = relativeWheelVelocity > 0 ? compressionDamping : reboundDamping;
+        // Hydraulic damping firms up during a fast terrain strike, then returns
+        // smoothly to its normal rate as the tire settles onto the surface.
+        const terrainImpact = THREE.MathUtils.clamp(Math.abs(terrainTargetVelocity) / 4, 0, 1);
+        const damperStrength = baseDamping * (1 + terrainImpact * 0.42);
         const acceleration = displacement * springStrength
           - relativeWheelVelocity * damperStrength
           + antiRollForces[index] - bumpStop;
