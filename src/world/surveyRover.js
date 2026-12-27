@@ -585,6 +585,9 @@ export function createSurveyRover(scene) {
   // Dynamic longitudinal load transfer: acceleration loads the rear axle,
   // while service braking shifts load toward the front axle.
   const wheelDynamicLoadTransfer = new Float32Array(6);
+  // Retain each tire's instantaneous slip so dust and traction effects can
+  // respond to the wheel that is actually spinning, not a rover-wide average.
+  const wheelSlipByWheel = new Float32Array(6);
   let chassisPitch = 0;
   let chassisRoll = 0;
   const dustProfiles = {
@@ -682,6 +685,7 @@ export function createSurveyRover(scene) {
         const wheelSlip = driveTorque * (1 - wheelGrip)
           * (1.35 - suspensionLoad * 0.55)
           * (1.18 - wheelSupport * 0.42) * 1.35;
+        wheelSlipByWheel[index] = wheelSlip;
         // Reduced contact support makes the individual wheel more prone to
         // locking under braking, while grounded, loaded wheels keep rolling.
         const brakeLock = braking
@@ -848,8 +852,8 @@ export function createSurveyRover(scene) {
     updateDust(delta, speed, terrainId, traction = 1, throttle = 0, braking = false) {
       const profile = dustProfiles[terrainId] ?? dustProfiles['kepler-outpost'];
       const wheelSlip = THREE.MathUtils.clamp(
-        (1 - THREE.MathUtils.clamp(traction, 0, 1)) * Math.abs(throttle)
-          + (braking ? (1 - THREE.MathUtils.clamp(traction, 0, 1)) * 0.7 : 0),
+        wheelSlipByWheel.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0)
+          + (braking ? (1 - THREE.MathUtils.clamp(traction, 0, 1)) * 0.35 : 0),
         0, 1
       );
       dustMaterial.color.setHex(profile.color);
@@ -866,12 +870,14 @@ export function createSurveyRover(scene) {
         const cross = ((index * 0.41421356237) % 1) - 0.5;
         // Emit dust at the six tire contact points instead of a single
         // centered plume, leaving separate tracks behind each wheel pair.
-        const emitter = wheelAnchors[index % wheelAnchors.length];
+        const wheelIndex = index % wheelAnchors.length;
+        const emitter = wheelAnchors[wheelIndex];
+        const tireSlip = THREE.MathUtils.clamp(Math.abs(wheelSlipByWheel[wheelIndex]), 0, 1);
         dustPositions[offset] = emitter.x + cross * 0.34;
         dustPositions[offset + 1] = 0.08 + phase * 0.22;
         dustPositions[offset + 2] = emitter.z + 0.34 + (1 - phase) * 0.42;
-        dustLives[index] = profile.lifetime * (0.72 + phase * 0.56) * (1 + wheelSlip * 0.28);
-        const sprayBoost = 1 + wheelSlip * 1.65;
+        dustLives[index] = profile.lifetime * (0.72 + phase * 0.56) * (1 + tireSlip * 0.38);
+        const sprayBoost = 1 + tireSlip * 1.9;
         dustVelocities[index].set(
           cross * profile.drift * sprayBoost,
           profile.lift * (0.55 + phase * 0.7) * sprayBoost,
