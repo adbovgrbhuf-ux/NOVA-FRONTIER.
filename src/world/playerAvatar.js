@@ -191,7 +191,7 @@ export function createPlayerAvatar(scene) {
         arm.shoulder.rotation.x = swing * 0.62 - 0.08 - airborne * 0.62;
         arm.elbow.rotation.x = -0.12 - Math.max(0, swing) * 0.35 - airborne * 0.22;
       }
-      root.position.y = jumpHeight + Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
+      root.position.y = safeJumpHeight + Math.abs(Math.sin(walkTime * 2)) * 0.035 * movement;
       root.rotation.z = Math.sin(walkTime) * 0.025 * movement;
       face.rotation.y = Math.sin(walkTime * 0.35) * 0.012;
       const blinkCycle = (walkTime * 0.12 + 1.7) % 5.2;
