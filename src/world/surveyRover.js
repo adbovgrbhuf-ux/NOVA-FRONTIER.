@@ -1148,11 +1148,18 @@ export function createSurveyRover(scene) {
       const loadSpread = (maxLoad - minLoad) / 100;
       const lateralLoadImbalance = Math.abs(leftLoad - rightLoad) / 100;
       const longitudinalLoadImbalance = Math.abs(frontLoad - rearLoad) / 100;
-      // Stability reflects both axle and side-to-side balance.
+      // Stability reflects load balance and how many tires can support
+      // the chassis. A rover with several drooped wheels must not report the
+      // same traction confidence as one with all six tires planted.
+      const contactDeficit = 1 - contactCoverage;
+      const unsupportedWheelRatio = (wheelContactSupport.length - groundedWheelCount)
+        / wheelContactSupport.length;
       const contactStability = THREE.MathUtils.clamp(
         1 - loadSpread * 0.12
-          - Math.max(lateralLoadImbalance, longitudinalLoadImbalance) * 0.16,
-        0.72, 1
+          - Math.max(lateralLoadImbalance, longitudinalLoadImbalance) * 0.16
+          - contactDeficit * 0.22
+          - unsupportedWheelRatio * 0.08,
+        0.55, 1
       );
       return {
         averageCompression: compressionTotal / wheelSuspensionOffsets.length,
