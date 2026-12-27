@@ -13,6 +13,9 @@ gltfLoader.setDRACOLoader(dracoLoader);
 const modelPromises = new Map();
 
 export async function loadRealModel(url) {
+  if (typeof url !== 'string' || url.trim().length === 0) {
+    throw new TypeError('A valid model URL is required.');
+  }
   if (!modelPromises.has(url)) {
     modelPromises.set(url, gltfLoader.loadAsync(url).then(result => result.scene).catch(error => {
       modelPromises.delete(url);
@@ -20,16 +23,19 @@ export async function loadRealModel(url) {
     }));
   }
   const source = await modelPromises.get(url);
+  if (!source || !source.isObject3D) throw new Error('The loaded asset has no valid 3D scene.');
   return cloneSkeleton(source);
 }
 
 export function fitModelToSize(model, targetSize) {
+  const requestedSize = Number(targetSize);
+  if (!model || !model.isObject3D || !Number.isFinite(requestedSize) || requestedSize <= 0) return model;
   model.updateMatrixWorld(true);
   let bounds = new THREE.Box3().setFromObject(model);
   const size = bounds.getSize(new THREE.Vector3());
   const largest = Math.max(size.x, size.y, size.z);
   if (!Number.isFinite(largest) || largest <= 0) return model;
-  model.scale.multiplyScalar(targetSize / largest);
+  model.scale.multiplyScalar(requestedSize / largest);
   model.updateMatrixWorld(true);
   bounds = new THREE.Box3().setFromObject(model);
   const center = bounds.getCenter(new THREE.Vector3());
