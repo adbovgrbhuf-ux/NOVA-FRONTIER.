@@ -649,7 +649,8 @@ export function createSurveyRover(scene) {
       wheelAnchors.forEach(({ x, z, wheel }, index) => {
         // Braking/drive shifts load between axles; cornering shifts it
         // toward the outside wheels in proportion to speed and steering.
-        const combinedAxleTransfer = driveLoadTransfer + gradeLoadTransfer;\n        const axleLoadTransfer = z < 0 ? combinedAxleTransfer : -combinedAxleTransfer;
+        const combinedAxleTransfer = driveLoadTransfer + gradeLoadTransfer;
+        const axleLoadTransfer = z < 0 ? combinedAxleTransfer : -combinedAxleTransfer;
         const lateralLoadTransfer = Math.sign(x) * corneringLoadTransfer;
         const targetLoadTransfer = axleLoadTransfer + lateralLoadTransfer;
         // Smooth load migration through the suspension instead of applying
