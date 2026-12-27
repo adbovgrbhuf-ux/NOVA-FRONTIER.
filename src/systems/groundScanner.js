@@ -24,7 +24,8 @@ const SCAN_NODES = {
 const DIRECTIONS = ['FRONT', 'FRONT RIGHT', 'RIGHT', 'BACK RIGHT', 'BACK', 'BACK LEFT', 'LEFT', 'FRONT LEFT'];
 
 export function getGroundSignalContacts(planetId, position, heading = 0, discoveredEntries = []) {
-  const discovered = new Set(discoveredEntries);
+  if (!position || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.z))) return [];
+  const discovered = new Set(Array.isArray(discoveredEntries) ? discoveredEntries : []);
   return (SCAN_NODES[planetId] ?? [])
     .filter(node => !discovered.has(node.id))
     .map(node => {
@@ -40,8 +41,9 @@ export function getGroundSignalContacts(planetId, position, heading = 0, discove
 }
 
 export function getNearestGroundSignal(planetId, position, heading = 0, discoveredEntries = []) {
+  if (!position || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.z))) return null;
   const nodes = SCAN_NODES[planetId] ?? [];
-  const discovered = new Set(discoveredEntries);
+  const discovered = new Set(Array.isArray(discoveredEntries) ? discoveredEntries : []);
   let nearest = null;
   let nearestDistance = Infinity;
   for (const node of nodes) {
@@ -63,7 +65,7 @@ export function getNearestGroundSignal(planetId, position, heading = 0, discover
 
 export function getGroundScannerProgress(planetId, discoveredEntries = []) {
   const nodes = SCAN_NODES[planetId] ?? [];
-  const discovered = new Set(discoveredEntries);
+  const discovered = new Set(Array.isArray(discoveredEntries) ? discoveredEntries : []);
   const recovered = nodes.reduce((count, node) => count + Number(discovered.has(node.id)), 0);
   return { recovered, total: nodes.length };
 }
@@ -71,10 +73,14 @@ export function getGroundScannerProgress(planetId, discoveredEntries = []) {
 export const GROUND_SCANNER_RANGE = 48;
 export const GROUND_SCANNER_LOCK_RANGE = 15;
 export function getGroundScannerRange(upgradeLevel = 0) {
-  return GROUND_SCANNER_RANGE + Math.max(0, Math.min(3, Math.floor(upgradeLevel))) * 8;
+  const level = Number(upgradeLevel);
+  const safeLevel = Number.isFinite(level) ? Math.max(0, Math.min(3, Math.floor(level))) : 0;
+  return GROUND_SCANNER_RANGE + safeLevel * 8;
 }
 export function getGroundScannerLockRange(upgradeLevel = 0) {
-  return GROUND_SCANNER_LOCK_RANGE + Math.max(0, Math.min(3, Math.floor(upgradeLevel))) * 2;
+  const level = Number(upgradeLevel);
+  const safeLevel = Number.isFinite(level) ? Math.max(0, Math.min(3, Math.floor(level))) : 0;
+  return GROUND_SCANNER_LOCK_RANGE + safeLevel * 2;
 }
 export function getGroundSignalNodes(planetId) {
   return (SCAN_NODES[planetId] ?? []).map(node => ({ ...node }));
