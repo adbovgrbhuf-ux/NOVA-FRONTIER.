@@ -13,7 +13,10 @@ export function plotRoute(navigation, planetId, fuelAvailable) {
   const target = getPlanet(planetId);
   if (!target) return { ok: false, reason: 'unknown-destination', navigation };
   if (planetId === navigation.currentPlanet) return { ok: false, reason: 'already-here', navigation };
-  if (fuelAvailable < 5) return { ok: false, reason: 'insufficient-fuel', navigation };
+  const availableFuel = Number(fuelAvailable);
+  if (!Number.isFinite(availableFuel) || availableFuel < 5) {
+    return { ok: false, reason: 'insufficient-fuel', navigation };
+  }
   return {
     ok: true,
     fuelCost: 5,
@@ -23,12 +26,15 @@ export function plotRoute(navigation, planetId, fuelAvailable) {
 }
 
 export function arriveAtDestination(navigation) {
-  if (!navigation.destination) return navigation;
+  const destination = navigation?.destination;
+  if (!destination || !getPlanet(destination)) return navigation;
+  const visited = Array.isArray(navigation.visited) ? navigation.visited : [];
   return {
-    currentPlanet: navigation.destination,
+    ...navigation,
+    currentPlanet: destination,
     destination: null,
     routeStatus: 'arrived',
-    visited: [...new Set([...navigation.visited, navigation.destination])]
+    visited: [...new Set([...visited, destination])]
   };
 }
 
