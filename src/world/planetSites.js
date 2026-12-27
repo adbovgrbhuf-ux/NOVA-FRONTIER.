@@ -198,9 +198,12 @@ export function createPlanetSites(scene) {
     targets.push({planetId,id:data.id,label:data.label,discovery:data.discovery,position:group.position,radius:16});
   }
   return {
-    setActive(planetId){for(const [id,group] of Object.entries(groups))group.visible=id===planetId;},
+    setActive(planetId) {
+      if (disposed) return;
+      for (const [id, group] of Object.entries(groups)) group.visible = id === planetId;
+    },
     update(elapsed = 0) {
-      if (!Number.isFinite(elapsed)) return;
+      if (disposed || !Number.isFinite(elapsed)) return;
       elapsed = Math.max(0, elapsed);
       for (const item of animatedHardware) {
         const pulse = .72 + (Math.sin(elapsed * 2.1 + item.phase) + 1) * .22;
@@ -213,19 +216,26 @@ export function createPlanetSites(scene) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      const geometries = new Set();
+      const materials = new Set();
       for (const group of Object.values(groups)) {
         scene.remove(group);
         group.traverse(object => {
           if (!object.isMesh) return;
-          object.geometry?.dispose?.();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          for (const material of materials) material?.dispose?.();
+          if (object.geometry) geometries.add(object.geometry);
+          const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of meshMaterials) if (material) materials.add(material);
         });
       }
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
       for (const key of Object.keys(groups)) delete groups[key];
       targets.length = 0;
       animatedHardware.length = 0;
     },
-    getTargets(){return targets.map(target => ({ ...target, position: target.position.clone() }));}
+    getTargets() {
+      if (disposed) return [];
+      return targets.map(target => ({ ...target, position: target.position.clone() }));
+    }
   };
 }
