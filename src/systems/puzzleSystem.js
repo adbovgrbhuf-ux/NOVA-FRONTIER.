@@ -49,7 +49,7 @@ export function pressGateSymbol(puzzle, symbolIndex) {
     ...state,
     input: solved ? input : [],
     solved,
-    attempts: state.attempts + 1
+    attempts: Math.min(Number.MAX_SAFE_INTEGER, state.attempts + 1)
   };
 }
 
