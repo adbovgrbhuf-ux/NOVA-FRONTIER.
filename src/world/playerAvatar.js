@@ -167,7 +167,9 @@ export function createPlayerAvatar(scene) {
       if (hidden) return;
 
       const movement = THREE.MathUtils.clamp(speed / 5.5, 0, 1);
-      walkTime += delta * (2.8 + movement * 8.5);
+      // Keep procedural animation stable after app suspension or a long frame.
+      const animationDelta = THREE.MathUtils.clamp(delta, 0, 0.05);
+      walkTime += animationDelta * (2.8 + movement * 8.5);
       const breathing = Math.sin(walkTime * 0.42) * 0.012;
       torsoMesh.scale.y = 1 + breathing;
       const stride = Math.sin(walkTime) * 0.62 * movement;
@@ -192,7 +194,7 @@ export function createPlayerAvatar(scene) {
       const beaconPulse = 0.5 + 0.5 * Math.sin(walkTime * 1.8);
       beaconCoreMaterial.emissiveIntensity = 1.1 + beaconPulse * 1.35;
       beaconCore.scale.setScalar(0.92 + beaconPulse * 0.12);
-      beaconRing.rotation.z += delta * 0.18;
+      beaconRing.rotation.z += animationDelta * 0.18;
     }
   };
 }
