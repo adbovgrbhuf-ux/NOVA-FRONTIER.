@@ -864,9 +864,12 @@ export function createSurveyRover(scene) {
         // Stable per-particle variation avoids random-number churn in the mobile render loop.
         const phase = (index * 0.61803398875) % 1;
         const cross = ((index * 0.41421356237) % 1) - 0.5;
-        dustPositions[offset] = cross * 2.6;
-        dustPositions[offset + 1] = 0.16 + phase * 0.34;
-        dustPositions[offset + 2] = 2.25 + (1 - phase) * 1.2;
+        // Emit dust at the six tire contact points instead of a single
+        // centered plume, leaving separate tracks behind each wheel pair.
+        const emitter = wheelAnchors[index % wheelAnchors.length];
+        dustPositions[offset] = emitter.x + cross * 0.34;
+        dustPositions[offset + 1] = 0.08 + phase * 0.22;
+        dustPositions[offset + 2] = emitter.z + 0.34 + (1 - phase) * 0.42;
         dustLives[index] = profile.lifetime * (0.72 + phase * 0.56) * (1 + wheelSlip * 0.28);
         const sprayBoost = 1 + wheelSlip * 1.65;
         dustVelocities[index].set(
