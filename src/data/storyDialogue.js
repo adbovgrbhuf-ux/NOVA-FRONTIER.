@@ -8,8 +8,13 @@ export const OPENING_CINEMATIC = [
   { speaker: 'NOVA AI', en: 'Course confirmed, Commander. Mission Protocol is now active.', ar: 'تم تأكيد المسار أيها القائد. بروتوكول المهمة أصبح فعالًا الآن.', tr: 'Rota onaylandı Komutanım. Görev Protokolü artık etkin.' }
 ];
 
+function normalizeDialogueLanguage(language) {
+  return language === 'ar' || language === 'tr' || language === 'en' ? language : 'en';
+}
+
 export function getDialogue(language = 'en') {
-  return OPENING_CINEMATIC.map(line => ({ speaker: line.speaker, text: line[language] ?? line.en }));
+  const safeLanguage = normalizeDialogueLanguage(language);
+  return OPENING_CINEMATIC.map(line => ({ speaker: line.speaker, text: line[safeLanguage] }));
 }
 
 export const FINAL_EPILOGUE = [
@@ -24,5 +29,6 @@ export const FINAL_EPILOGUE = [
 ];
 
 export function getFinalEpilogue(language = 'en') {
-  return FINAL_EPILOGUE.map(line => ({ speaker: line.speaker, text: line[language] ?? line.en }));
+  const safeLanguage = normalizeDialogueLanguage(language);
+  return FINAL_EPILOGUE.map(line => ({ speaker: line.speaker, text: line[safeLanguage] }));
 }
