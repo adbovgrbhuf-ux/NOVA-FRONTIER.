@@ -78,10 +78,12 @@ export function createVesperSentinel(scene) {
 
   let active = false;
   let disabled = false;
+  let disposed = false;
   let scanProgress = 0;
 
   return {
     setScanProgress(value) {
+      if (disposed) return;
       let numericProgress = 0;
       try {
         numericProgress = Number(value);
@@ -99,11 +101,12 @@ export function createVesperSentinel(scene) {
       light.intensity = 2.8 + ratio * 2.2;
     },
     setActive(value) {
+      if (disposed) return;
       active = Boolean(value) && !disabled;
       group.visible = active;
     },
     update(dt, time) {
-      if (!active || disabled || !Number.isFinite(dt) || !Number.isFinite(time)) return;
+      if (!active || disabled || disposed || !Number.isFinite(dt) || !Number.isFinite(time)) return;
       dt = THREE.MathUtils.clamp(dt, 0, 0.1);
       time = Math.max(0, time);
       core.position.y = 3.1 + Math.sin(time * 1.7) * 0.22;
@@ -116,7 +119,7 @@ export function createVesperSentinel(scene) {
       center.material.emissiveIntensity = 2.2 + scanProgress * 0.8 + Math.sin(time * 2.4) * 0.18;
     },
     getNearby(position, range = 10) {
-      if (!active || disabled || !position ||
+      if (!active || disabled || disposed || !position ||
           !Number.isFinite(position.x) || !Number.isFinite(position.y) ||
           !Number.isFinite(position.z) || !Number.isFinite(range) || range < 0) return null;
       const queryPosition = new THREE.Vector3(position.x, position.y, position.z);
@@ -125,7 +128,7 @@ export function createVesperSentinel(scene) {
       return { distance: Math.sqrt(distanceSquared), position: group.position.clone() };
     },
     deactivate() {
-      if (!active || disabled) return false;
+      if (!active || disabled || disposed) return false;
       disabled = true;
       active = false;
       group.visible = false;
@@ -133,6 +136,24 @@ export function createVesperSentinel(scene) {
     },
     isDisabled() {
       return disabled;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      active = false;
+      disabled = true;
+      group.visible = false;
+      scene.remove(group);
+      const geometries = new Set();
+      const materials = new Set();
+      group.traverse(object => {
+        if (!object.isMesh) return;
+        if (object.geometry) geometries.add(object.geometry);
+        const assigned = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of assigned) if (material) materials.add(material);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
     }
   };
 }
