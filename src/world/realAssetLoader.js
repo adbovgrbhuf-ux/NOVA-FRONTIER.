@@ -47,7 +47,13 @@ export function fitModelToSize(model, targetSize) {
   const size = bounds.getSize(new THREE.Vector3());
   const largest = Math.max(size.x, size.y, size.z);
   if (!Number.isFinite(largest) || largest <= 0) return model;
-  model.scale.multiplyScalar(requestedSize / largest);
+  const scaleFactor = requestedSize / largest;
+  if (!Number.isFinite(scaleFactor) || scaleFactor <= 0) return model;
+  const scaledX = model.scale.x * scaleFactor;
+  const scaledY = model.scale.y * scaleFactor;
+  const scaledZ = model.scale.z * scaleFactor;
+  if (![scaledX, scaledY, scaledZ].every(Number.isFinite)) return model;
+  model.scale.set(scaledX, scaledY, scaledZ);
   model.updateMatrixWorld(true);
   bounds = new THREE.Box3().setFromObject(model);
   const center = bounds.getCenter(new THREE.Vector3());
