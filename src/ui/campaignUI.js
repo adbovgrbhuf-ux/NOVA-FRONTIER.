@@ -5,7 +5,11 @@ import { getGroundSignalNodes } from '../systems/groundScanner.js';
 export function renderCampaignPanel(root, saveState, language = 'en') {
   if (!root || typeof root !== 'object') return;
   const state = saveState && typeof saveState === 'object' && !Array.isArray(saveState) ? saveState : {};
-  const missionValue = Number(state.missionId);
+  const safeNumber = (value, fallback = 0) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
+  const missionValue = safeNumber(state.missionId, 1);
   const missionId = Number.isSafeInteger(missionValue) && missionValue > 0 ? missionValue : 1;
   const completedMissions = Array.isArray(state.completedMissions) ? state.completedMissions : [];
   const discoveredEntries = Array.isArray(state.discoveredEntries) ? state.discoveredEntries : [];
@@ -19,7 +23,7 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   const assignedCrew = Array.isArray(state.crewAssignments) ? state.crewAssignments.filter(item => item && typeof item === 'object' && typeof item.crewId === 'string' && typeof item.taskId === 'string') : [];
   const crewOperationProgress = state.crewOperationProgress && typeof state.crewOperationProgress === 'object' && !Array.isArray(state.crewOperationProgress) ? state.crewOperationProgress : {};
   const crewExperience = state.crewExperience && typeof state.crewExperience === 'object' && !Array.isArray(state.crewExperience) ? state.crewExperience : {};
-  const crewLevel = crewId => Math.min(5, Math.floor(Math.max(0, Number(crewExperience[crewId] ?? 0)) / 3));
+  const crewLevel = crewId => Math.min(5, Math.floor(Math.max(0, safeNumber(crewExperience[crewId])) / 3));
   const crewSpecializations = { adrian: 'survey-landing-zone', elena: 'analyze-planetary-readings', sarah: 'secure-expedition-perimeter', marcus: 'inspect-ship-power-grid', kareem: 'catalog-ancient-artifacts', hassan: 'coordinate-resource-logistics' };
   const crewOperationDurations = { 'survey-landing-zone': 120, 'analyze-planetary-readings': 150, 'secure-expedition-perimeter': 135, 'inspect-ship-power-grid': 120, 'catalog-ancient-artifacts': 180, 'coordinate-resource-logistics': 150 };
   const operationDuration = (taskId, crewId) => Math.max(60, (crewOperationDurations[taskId] ?? 150) * (1 - crewLevel(crewId) * 0.05) * (crewSpecializations[crewId] === taskId ? 0.85 : 1));
@@ -35,7 +39,7 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   const crewTrust = state.crewTrust && typeof state.crewTrust === 'object' && !Array.isArray(state.crewTrust) ? state.crewTrust : {};
   const crewFatigue = state.crewFatigue && typeof state.crewFatigue === 'object' && !Array.isArray(state.crewFatigue) ? state.crewFatigue : {};
   const crewCondition = (crewId) => {
-    const fatigue = Math.max(0, Math.min(100, Number(crewFatigue[crewId] ?? 0)));
+    const fatigue = Math.max(0, Math.min(100, safeNumber(crewFatigue[crewId])));
     return { fatigue, status: fatigue >= 75 ? 'REST REQUIRED' : fatigue >= 45 ? 'RECOVERY ADVISED' : 'READY' };
   };
 
@@ -66,9 +70,12 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   </details>` : '';
 
 
-  const resourceInventory = state.inventory?.items ?? {};
-  const researchData = Number(state.resources?.researchData ?? 0);
-  const credits = Number(state.resources?.credits ?? state.inventory?.credits ?? 0);
+  const resourceInventory = state.inventory?.items && typeof state.inventory.items === 'object' && !Array.isArray(state.inventory.items) ? state.inventory.items : {};
+  const researchData = Math.max(0, safeNumber(state.resources?.researchData));
+  const credits = Math.max(0, safeNumber(state.resources?.credits ?? state.inventory?.credits));
+  const crewExperienceValue = crewId => Math.max(0, Math.min(15, safeNumber(crewExperience[crewId])));
+  const crewTrustValue = crewId => Math.max(0, Math.min(100, safeNumber(crewTrust[crewId], 50)));
+  const crewProgressValue = crewId => Math.max(0, Math.min(100, Math.round(safeNumber(crewOperationProgress[crewId]) / 1)));
 
   const planetDeposits = [
     { id: 'kepler-outpost', name: 'KEPLER OUTPOST' },
@@ -93,10 +100,10 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
       ${liveStageMarkup}
       <div class="campaign-progress"><i style="width:${campaignComplete ? 100 : completed.size * 10}%"></i></div>
       <details class="crew-details"><summary>CREW MANIFEST · 8</summary>
-        <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role} · LVL ${crewLevel(member.id) + 1} · XP ${Math.max(0, Math.min(15, Number(crewExperience[member.id] ?? 0)))}/15 · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[member.id] ?? 50)))}% · FATIGUE ${crewCondition(member.id).fatigue}% · ${crewCondition(member.id).status}</span></li>`).join('')}</ul>
+        <ul>${CREW.map(member => `<li><strong>${member.name}</strong><span>${member.role} · LVL ${crewLevel(member.id) + 1} · XP ${crewExperienceValue(member.id)}/15 · TRUST ${crewTrustValue(member.id)}% · FATIGUE ${crewCondition(member.id).fatigue}% · ${crewCondition(member.id).status}</span></li>`).join('')}</ul>
       </details>
       <details class="crew-details crew-operations"><summary>ACTIVE CREW OPERATIONS · ${assignedCrew.length}/6</summary>
-        ${assignedCrew.length ? `<ul>${assignedCrew.map(item => `<li><strong>${crewNames[item.crewId] ?? 'UNKNOWN CREW'}</strong><span>${crewTaskLabels[item.taskId] ?? 'UNREGISTERED OPERATION'}${crewSpecializations[item.crewId] === item.taskId ? ' · SPECIALIST BONUS · XP +2' : ''} · LVL ${crewLevel(item.crewId) + 1} · PROGRESS ${Math.min(100, Math.round((Number(crewOperationProgress[item.crewId] ?? 0) / operationDuration(item.taskId, item.crewId)) * 100))}% · TRUST ${Math.max(0, Math.min(100, Number(crewTrust[item.crewId] ?? 50)))}% · FATIGUE ${crewCondition(item.crewId).fatigue}% · ${crewCondition(item.crewId).status}</span></li>`).join('')}</ul>` : '<p>NO FIELD OPERATIONS ASSIGNED · Use the command console to assign crew duties.</p>'}
+        ${assignedCrew.length ? `<ul>${assignedCrew.map(item => `<li><strong>${crewNames[item.crewId] ?? 'UNKNOWN CREW'}</strong><span>${crewTaskLabels[item.taskId] ?? 'UNREGISTERED OPERATION'}${crewSpecializations[item.crewId] === item.taskId ? ' · SPECIALIST BONUS · XP +2' : ''} · LVL ${crewLevel(item.crewId) + 1} · PROGRESS ${Math.min(100, Math.round((Math.max(0, safeNumber(crewOperationProgress[item.crewId])) / operationDuration(item.taskId, item.crewId)) * 100))}% · TRUST ${crewTrustValue(item.crewId)}% · FATIGUE ${crewCondition(item.crewId).fatigue}% · ${crewCondition(item.crewId).status}</span></li>`).join('')}</ul>` : '<p>NO FIELD OPERATIONS ASSIGNED · Use the command console to assign crew duties.</p>'}
       </details>
       <details class="mission-list"><summary>MISSION LOG · 10</summary>
         <ol>${CAMPAIGN.flatMap(item => item.missions).map(item => `<li class="${completed.has(item.id) ? 'is-complete' : item.id === mission.id ? 'is-current' : ''}"><span>${String(item.id).padStart(2, '0')}</span> ${item.title}</li>`).join('')}</ol>
@@ -107,10 +114,10 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
       <details class="mission-list deposit-log"><summary>RESOURCE RECOVERY LOG · ${planetDeposits.reduce((sum, planet) => sum + planet.recovered, 0)}/${planetDeposits.reduce((sum, planet) => sum + planet.nodes.length, 0)}</summary>
         ${planetDeposits.map(planet => `<li class="deposit-planet"><strong>${planet.name}</strong><span>${planet.recovered}/${planet.nodes.length} RECOVERED</span></li><ul>${planet.nodes.map(node => `<li class="${discovered.has(node.id) ? 'is-complete' : ''}"><span>${node.label}</span><span>${discovered.has(node.id) ? 'RECOVERED' : 'UNSEARCHED'}</span></li>`).join('')}</ul>`).join('')}
       </details>
-      <details class="mission-list resource-stockpile"><summary>EXPEDITION STOCKPILE · ${Number(resourceInventory.alloy ?? 0) + Number(resourceInventory.crystal ?? 0)} MATERIALS</summary>
+      <details class="mission-list resource-stockpile"><summary>EXPEDITION STOCKPILE · ${Math.max(0, safeNumber(resourceInventory.alloy)) + Math.max(0, safeNumber(resourceInventory.crystal))} MATERIALS</summary>
         <ul>
-          <li><strong>STRUCTURAL ALLOY</strong><span>${Number(resourceInventory.alloy ?? 0)} UNITS</span></li>
-          <li><strong>ENERGY CRYSTAL</strong><span>${Number(resourceInventory.crystal ?? 0)} UNITS</span></li>
+          <li><strong>STRUCTURAL ALLOY</strong><span>${Math.max(0, safeNumber(resourceInventory.alloy))} UNITS</span></li>
+          <li><strong>ENERGY CRYSTAL</strong><span>${Math.max(0, safeNumber(resourceInventory.crystal))} UNITS</span></li>
           <li><strong>RESEARCH DATA</strong><span>${researchData} UNITS</span></li>
           <li><strong>MISSION CREDITS</strong><span>${credits}</span></li>
         </ul>
