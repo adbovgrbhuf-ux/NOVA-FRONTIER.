@@ -813,7 +813,10 @@ export function createSurveyRover(scene) {
         const contactSupport = THREE.MathUtils.clamp(
           (wheelSuspensionOffsets[index] + 0.24) / 0.48, 0.05, 1
         );
-        const impactTransfer = 0.35 + contactSupport * 0.65;
+        const dynamicLoadFactor = THREE.MathUtils.clamp(
+          0.85 + wheelDynamicLoadTransfer[index] * 1.8, 0.7, 1.15
+        );
+        const impactTransfer = (0.35 + contactSupport * 0.65) * dynamicLoadFactor;
         wheelSuspensionVelocities[index] += strength * sideWeight * impactTransfer * 1.8;
       });
       chassisPitch = THREE.MathUtils.clamp(chassisPitch + localZ * strength * 0.035, -0.2, 0.2);
