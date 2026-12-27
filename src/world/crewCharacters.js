@@ -269,8 +269,8 @@ export function createCrewCharacters() {
           d.taskFill.material.emissiveIntensity = 0.9 + Math.sin(safeElapsed * 3.2 + d.gesturePhase) * 0.22;
         }
         d.walkClock+=safeDelta;
-        const phase=elapsed*0.72+d.walkClock;
-        const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.014;
+        const phase=safeElapsed*0.72+d.walkClock;
+        const breathe=Math.sin(safeElapsed*1.35+d.walkClock*0.08)*0.014;
         root.position.y=breathe;
         d.torsoMesh.scale.y = 1 + breathe * 0.42;
         root.rotation.z=Math.sin(phase*0.55)*0.008;
