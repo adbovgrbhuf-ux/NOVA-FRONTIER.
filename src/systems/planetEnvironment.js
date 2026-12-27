@@ -28,7 +28,12 @@ export function advanceWeather(profile, elapsedSeconds, target = {}) {
     ? profile
     : ENVIRONMENT_PROFILES['kepler-outpost'];
   const output = target && typeof target === 'object' && !Array.isArray(target) ? target : {};
-  const elapsed = Number(elapsedSeconds);
+  let elapsed;
+  try {
+    elapsed = Number(elapsedSeconds);
+  } catch {
+    elapsed = Number.NaN;
+  }
   const phase = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
   const baseWind = clamp(source.baseWindStrength ?? source.windStrength, 0, 1, 0);
   const baseVisibility = clamp(source.baseVisibility ?? source.visibility, 0.12, 1, 1);
