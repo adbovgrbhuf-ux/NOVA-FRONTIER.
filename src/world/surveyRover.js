@@ -1013,7 +1013,18 @@ export function createSurveyRover(scene) {
         const rightIndex = axle + 3;
         const axleDifference = wheelSuspensionOffsets[leftIndex] - wheelSuspensionOffsets[rightIndex];
         const targetDifference = wheelTargetOffsets[leftIndex] - wheelTargetOffsets[rightIndex];
-        const antiRollForce = (targetDifference - axleDifference) * antiRollStrength;
+        // An anti-roll bar can only transfer meaningful force while both tires
+        // have terrain support. Let a drooped wheel articulate independently
+        // instead of pulling its grounded partner away from the surface.
+        const leftSupport = THREE.MathUtils.clamp(
+          (wheelSuspensionOffsets[leftIndex] + 0.24) / 0.48, 0.05, 1
+        );
+        const rightSupport = THREE.MathUtils.clamp(
+          (wheelSuspensionOffsets[rightIndex] + 0.24) / 0.48, 0.05, 1
+        );
+        const axleContactCoupling = Math.min(leftSupport, rightSupport);
+        const antiRollForce = (targetDifference - axleDifference)
+          * antiRollStrength * axleContactCoupling;
         antiRollForces[leftIndex] -= antiRollForce;
         antiRollForces[rightIndex] += antiRollForce;
       }
