@@ -864,15 +864,17 @@ export function createPlanetWorlds(scene) {
       }
     },
     update(delta, elapsed) {
+      const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.1) : 0;
+      const safeElapsed = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
       for (const group of activeGroups) {
         for (const effect of group.userData.environmentEffects ?? []) {
           if (effect.kind === 'dust-vortex') {
-            const driftX = Math.sin(elapsed * 0.075 + effect.phase) * 13;
-            const driftZ = Math.cos(elapsed * 0.061 + effect.phase) * 8;
+            const driftX = Math.sin(safeElapsed * 0.075 + effect.phase) * 13;
+            const driftZ = Math.cos(safeElapsed * 0.061 + effect.phase) * 8;
             for (let particle = 0; particle < effect.count; particle += 1) {
               const offset = particle * 3;
               const seed = effect.seeds[particle];
-              const age = (elapsed * (0.11 + seed * 0.045) + seed * 5.7 + effect.phase) % 1;
+              const age = (safeElapsed * (0.11 + seed * 0.045) + seed * 5.7 + effect.phase) % 1;
               const angle = age * Math.PI * 2 * 4.2 + seed * Math.PI * 2;
               const radius = 0.65 + age * (2.8 + seed * 2.2);
               effect.positions[offset] = effect.originX + driftX + Math.cos(angle) * radius;
@@ -880,48 +882,48 @@ export function createPlanetWorlds(scene) {
               effect.positions[offset + 2] = effect.originZ + driftZ + Math.sin(angle) * radius;
             }
             effect.geometry.attributes.position.needsUpdate = true;
-            const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.7 + effect.phase);
+            const pulse = 0.5 + 0.5 * Math.sin(safeElapsed * 0.7 + effect.phase);
             effect.material.opacity = 0.2 + pulse * 0.19;
             effect.core.position.x = effect.originX + driftX;
             effect.core.position.z = effect.originZ + driftZ;
-            effect.core.rotation.y += delta * 0.16;
+            effect.core.rotation.y += safeDelta * 0.16;
             effect.coreMaterial.opacity = 0.025 + pulse * 0.045;
           } else if (effect.kind === 'thermal-vent') {
-            const flicker = 0.82 + Math.sin(elapsed * 4.1 + effect.phase) * 0.12 + Math.sin(elapsed * 11.7 + effect.phase * 1.8) * 0.06;
+            const flicker = 0.82 + Math.sin(safeElapsed * 4.1 + effect.phase) * 0.12 + Math.sin(safeElapsed * 11.7 + effect.phase * 1.8) * 0.06;
             effect.light.intensity = effect.baseIntensity * flicker;
             effect.lavaMaterial.opacity = 0.68 + flicker * 0.2;
             effect.plumeMaterial && (effect.plumeMaterial.opacity = 0.42 + flicker * 0.38);
             for (let particle = 0; particle < effect.plumeCount; particle += 1) {
               const offset = particle * 3;
               const seed = effect.plumeSeeds[particle];
-              const age = (elapsed * (0.42 + seed * 0.34) + seed * 7.3 + effect.phase) % 1;
-              const drift = Math.sin(elapsed * 1.4 + seed * 13 + effect.phase) * (0.25 + age * 1.1);
+              const age = (safeElapsed * (0.42 + seed * 0.34) + seed * 7.3 + effect.phase) % 1;
+              const drift = Math.sin(safeElapsed * 1.4 + seed * 13 + effect.phase) * (0.25 + age * 1.1);
               effect.plumePositions[offset] = effect.originX + Math.cos(seed * 19) * (0.3 + age * 1.5) + drift;
               effect.plumePositions[offset + 1] = 1.8 + age * (5.2 + seed * 2.1);
-              effect.plumePositions[offset + 2] = effect.originZ + Math.sin(seed * 19) * (0.3 + age * 1.5) + Math.cos(elapsed * 1.1 + seed * 9) * age * 0.8;
+              effect.plumePositions[offset + 2] = effect.originZ + Math.sin(seed * 19) * (0.3 + age * 1.5) + Math.cos(safeElapsed * 1.1 + seed * 9) * age * 0.8;
             }
             effect.plumeGeometry.attributes.position.needsUpdate = true;
             effect.plumeMaterial.opacity = 0.38 + flicker * 0.42;
-            const hazePulse = 0.5 + 0.5 * Math.sin(elapsed * 1.9 + effect.phase);
+            const hazePulse = 0.5 + 0.5 * Math.sin(safeElapsed * 1.9 + effect.phase);
             const hazeScale = 0.78 + hazePulse * 0.52;
             effect.plumeHaze.scale.set(hazeScale, hazeScale, hazeScale);
-            effect.plumeHaze.rotation.z += delta * 0.18;
+            effect.plumeHaze.rotation.z += safeDelta * 0.18;
             effect.plumeHazeMaterial.opacity = 0.055 + hazePulse * 0.11;
             effect.upperHaze.scale.set(0.72 + hazePulse * 0.72, 0.72 + hazePulse * 0.72, 0.72 + hazePulse * 0.72);
-            effect.upperHaze.rotation.z -= delta * 0.14;
+            effect.upperHaze.rotation.z -= safeDelta * 0.14;
             effect.upperHazeMaterial.opacity = 0.025 + hazePulse * 0.075;
           } else if (effect.kind === 'ocean-surface') {
-            effect.waterMaterial.opacity = 0.45 + Math.sin(elapsed * 0.48) * 0.025;
-            effect.water.position.y = 0.08 + Math.sin(elapsed * 0.72) * 0.018;
+            effect.waterMaterial.opacity = 0.45 + Math.sin(safeElapsed * 0.48) * 0.025;
+            effect.water.position.y = 0.08 + Math.sin(safeElapsed * 0.72) * 0.018;
             for (const school of effect.fishSchools ?? []) {
-              const swimPhase = elapsed * school.speed + school.phase;
+              const swimPhase = safeElapsed * school.speed + school.phase;
               const angle = swimPhase;
               school.school.position.x = school.centerX + Math.cos(angle) * school.radius;
               school.school.position.z = school.centerZ + Math.sin(angle * 0.72) * school.radius * 0.72;
-              school.school.position.y += Math.sin(elapsed * 0.36 + school.phase) * delta * 0.16;
+              school.school.position.y += Math.sin(safeElapsed * 0.36 + school.phase) * safeDelta * 0.16;
               school.school.rotation.y = -Math.atan2(Math.cos(angle * 0.72) * 0.72, -Math.sin(angle));
               for (const fish of school.fish) {
-                const finBeat = elapsed * 5.2 + fish.phase;
+                const finBeat = safeElapsed * 5.2 + fish.phase;
                 fish.tail.rotation.y = Math.sin(finBeat) * 0.48;
                 fish.swimmer.position.x = fish.baseX + Math.sin(finBeat * 0.32) * 0.16;
                 fish.swimmer.position.y = fish.baseY + Math.sin(finBeat * 0.58) * 0.12;
@@ -929,7 +931,7 @@ export function createPlanetWorlds(scene) {
               }
             }
             for (const patch of effect.kelpPatches ?? []) {
-              const current = elapsed * 0.42 + patch.phase;
+              const current = safeElapsed * 0.42 + patch.phase;
               patch.patch.rotation.z = Math.sin(current) * 0.075;
               patch.patch.rotation.x = Math.cos(current * 0.78) * 0.045;
               for (const frond of patch.fronds) {
@@ -943,8 +945,8 @@ export function createPlanetWorlds(scene) {
                 const offset = bubbleIndex * 3;
                 const seed = effect.bubbleSeeds[bubbleIndex];
                 const rise = 0.42 + seed * 0.58;
-                effect.bubblePositions[offset + 1] += delta * rise;
-                const phase = elapsed * (0.7 + seed * 0.9) + seed * Math.PI * 2;
+                effect.bubblePositions[offset + 1] += safeDelta * rise;
+                const phase = safeElapsed * (0.7 + seed * 0.9) + seed * Math.PI * 2;
                 effect.bubblePositions[offset] = effect.bubbleOrigins[bubbleIndex * 2] + Math.sin(phase) * (0.18 + seed * 0.22);
                 effect.bubblePositions[offset + 2] = effect.bubbleOrigins[bubbleIndex * 2 + 1] + Math.cos(phase * 0.83) * (0.16 + seed * 0.2);
                 if (effect.bubblePositions[offset + 1] > -0.24) {
@@ -952,42 +954,42 @@ export function createPlanetWorlds(scene) {
                 }
               }
               effect.bubbleGeometry.attributes.position.needsUpdate = true;
-              effect.bubbleMaterial && (effect.bubbleMaterial.opacity = 0.38 + (0.5 + 0.5 * Math.sin(elapsed * 0.76)) * 0.26);
+              effect.bubbleMaterial && (effect.bubbleMaterial.opacity = 0.38 + (0.5 + 0.5 * Math.sin(safeElapsed * 0.76)) * 0.26);
             }
             if (effect.planktonPositions) {
               for (let particle = 0; particle < effect.planktonCount; particle += 1) {
                 const offset = particle * 3;
                 const seed = effect.planktonSeeds[particle];
-                const phase = elapsed * (0.24 + seed * 0.42) + seed * Math.PI * 2;
+                const phase = safeElapsed * (0.24 + seed * 0.42) + seed * Math.PI * 2;
                 effect.planktonPositions[offset] = effect.planktonBase[offset] + Math.sin(phase * 0.72) * (0.45 + seed * 0.7);
                 effect.planktonPositions[offset + 1] = effect.planktonBase[offset + 1] + Math.sin(phase * 0.48) * 0.42;
                 effect.planktonPositions[offset + 2] = effect.planktonBase[offset + 2] + Math.cos(phase * 0.61) * (0.38 + seed * 0.6);
               }
               effect.planktonGeometry.attributes.position.needsUpdate = true;
-              effect.planktonMaterial && (effect.planktonMaterial.opacity = 0.42 + (0.5 + 0.5 * Math.sin(elapsed * 0.62)) * 0.28);
+              effect.planktonMaterial && (effect.planktonMaterial.opacity = 0.42 + (0.5 + 0.5 * Math.sin(safeElapsed * 0.62)) * 0.28);
             }
             for (const field of effect.causticFields ?? []) {
-              const drift = elapsed * 0.11 + field.phase;
+              const drift = safeElapsed * 0.11 + field.phase;
               field.field.position.x = field.baseX + Math.sin(drift) * 1.8;
               field.field.position.z = field.baseZ + Math.cos(drift * 0.73) * 1.25;
               for (const loop of field.loops) {
-                const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 1.15 + field.phase + loop.phase);
+                const shimmer = 0.5 + 0.5 * Math.sin(safeElapsed * 1.15 + field.phase + loop.phase);
                 const scale = 0.82 + shimmer * 0.42;
                 loop.mesh.scale.set(1.5 * scale, (0.72 + loop.phase * 0.12) * scale, 1);
-                loop.mesh.rotation.z += delta * (0.035 + loop.phase * 0.012);
+                loop.mesh.rotation.z += safeDelta * (0.035 + loop.phase * 0.012);
                 loop.material.opacity = 0.035 + shimmer * 0.105;
               }
             }
             for (const ripple of effect.rippleEffects ?? []) {
-              const wave = 0.5 + 0.5 * Math.sin(elapsed * 0.82 + ripple.phase);
+              const wave = 0.5 + 0.5 * Math.sin(safeElapsed * 0.82 + ripple.phase);
               const scale = 0.88 + wave * 0.34;
               ripple.mesh.scale.set(scale, scale, scale);
               ripple.material.opacity = 0.08 + wave * 0.2;
             }
           } else if (effect.kind === 'polar-glow') {
-            effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(elapsed * 0.34) * 0.12);
+            effect.light.intensity = effect.baseIntensity * (0.88 + Math.sin(safeElapsed * 0.34) * 0.12);
             for (const drift of effect.snowDrifts ?? []) {
-              const windPhase = elapsed * drift.speed + drift.phase;
+              const windPhase = safeElapsed * drift.speed + drift.phase;
               drift.drift.position.x = drift.baseX + Math.sin(windPhase * 0.34) * 4.2 + Math.cos(windPhase * 0.13) * 2.1;
               drift.drift.position.z = drift.baseZ + ((windPhase * 2.8) % drift.span) - drift.span * 0.5;
               drift.drift.rotation.y = Math.sin(windPhase * 0.21) * 0.12;
@@ -998,33 +1000,33 @@ export function createPlanetWorlds(scene) {
               }
             }
             for (const fracture of effect.iceFractures ?? []) {
-              const pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.56 + fracture.phase);
+              const pulse = 0.5 + 0.5 * Math.sin(safeElapsed * 0.56 + fracture.phase);
               fracture.material.opacity = 0.09 + pulse * 0.25;
               fracture.mesh.scale.y = 0.82 + pulse * 0.36;
             }
             for (const cluster of effect.glacialClusters ?? []) {
-              const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 0.82 + cluster.phase);
-              cluster.cluster.position.x = cluster.baseX + Math.sin(elapsed * 0.09 + cluster.phase) * 0.55;
-              cluster.cluster.position.z = cluster.baseZ + Math.cos(elapsed * 0.075 + cluster.phase) * 0.42;
+              const shimmer = 0.5 + 0.5 * Math.sin(safeElapsed * 0.82 + cluster.phase);
+              cluster.cluster.position.x = cluster.baseX + Math.sin(safeElapsed * 0.09 + cluster.phase) * 0.55;
+              cluster.cluster.position.z = cluster.baseZ + Math.cos(safeElapsed * 0.075 + cluster.phase) * 0.42;
               cluster.glint.intensity = 0.28 + shimmer * 0.72;
               for (const crystal of cluster.crystals) {
-                crystal.mesh.rotation.y += delta * (0.035 + crystal.phase * 0.009);
-                crystal.mesh.position.y = crystal.baseY + Math.sin(elapsed * 0.48 + crystal.phase + cluster.phase) * 0.045;
+                crystal.mesh.rotation.y += safeDelta * (0.035 + crystal.phase * 0.009);
+                crystal.mesh.position.y = crystal.baseY + Math.sin(safeElapsed * 0.48 + crystal.phase + cluster.phase) * 0.045;
                 crystal.material.emissiveIntensity = 0.12 + shimmer * 0.42;
                 crystal.material.opacity = 0.72 + shimmer * 0.2;
               }
             }
             for (const band of effect.auroraBands ?? []) {
-              const wave = 0.5 + 0.5 * Math.sin(elapsed * 0.22 + band.phase);
+              const wave = 0.5 + 0.5 * Math.sin(safeElapsed * 0.22 + band.phase);
               band.material.opacity = 0.07 + wave * 0.13;
-              band.mesh.rotation.y = band.baseRotationY + Math.sin(elapsed * 0.12 + band.phase) * 0.055;
-              band.mesh.position.y = band.baseY + Math.sin(elapsed * 0.18 + band.phase) * 1.15;
+              band.mesh.rotation.y = band.baseRotationY + Math.sin(safeElapsed * 0.12 + band.phase) * 0.055;
+              band.mesh.position.y = band.baseY + Math.sin(safeElapsed * 0.18 + band.phase) * 1.15;
             }
           }
         }
         const weather = group.userData.weatherField;
         if (weather) {
-          const conditions = advanceWeather(group.userData.environmentProfile, elapsed, group.userData.weatherState);
+          const conditions = advanceWeather(group.userData.environmentProfile, safeElapsed, group.userData.weatherState);
           const windX = Math.cos(conditions.windDirection) * conditions.gustStrength;
           const windZ = Math.sin(conditions.windDirection) * conditions.gustStrength;
           const stormFactor = 0.55 + conditions.stormIntensity * 0.9;
@@ -1034,9 +1036,9 @@ export function createPlanetWorlds(scene) {
               const windHeading = conditions.windDirection;
               const gustStrength = Math.min(1, conditions.gustStrength / 8);
               for (const drift of effect.snowDrifts ?? []) {
-                drift.drift.rotation.y = windHeading + Math.sin(elapsed * 0.21 + drift.phase) * 0.08;
+                drift.drift.rotation.y = windHeading + Math.sin(safeElapsed * 0.21 + drift.phase) * 0.08;
                 for (const layer of drift.layers) {
-                  const gustPulse = 0.5 + 0.5 * Math.sin(elapsed * 0.9 + drift.phase + layer.phase);
+                  const gustPulse = 0.5 + 0.5 * Math.sin(safeElapsed * 0.9 + drift.phase + layer.phase);
                   const baseOpacity = layer.phase < 1 ? 0.045 : 0.022;
                   layer.material.opacity = baseOpacity + gustStrength * (0.045 + gustPulse * 0.055) * (0.65 + conditions.stormIntensity * 0.35);
                   layer.mesh.scale.x = 0.9 + gustStrength * (0.22 + gustPulse * 0.32);
@@ -1049,16 +1051,16 @@ export function createPlanetWorlds(scene) {
           for (let index = 0; index < weather.count; index += 1) {
             const offset = index * 3;
             const particlePhase = index * 0.173;
-            const gust = Math.sin(elapsed * (weather.snow ? 0.72 : weather.mist ? 0.24 : 0.46) + particlePhase);
-            const crossWind = Math.cos(elapsed * 0.31 + particlePhase * 0.63);
+            const gust = Math.sin(safeElapsed * (weather.snow ? 0.72 : weather.mist ? 0.24 : 0.46) + particlePhase);
+            const crossWind = Math.cos(safeElapsed * 0.31 + particlePhase * 0.63);
             const particleWind = weather.snow ? 1.25 : weather.mist ? 0.42 : 1.8;
-            weather.positions[offset] += (weather.velocities[offset] + windX * particleWind + gust * conditions.gustStrength * 0.35) * delta;
-            weather.positions[offset + 1] += weather.velocities[offset + 1] * (0.72 + conditions.precipitation * 0.56) * delta;
-            weather.positions[offset + 2] += (weather.velocities[offset + 2] + windZ * particleWind * (weather.snow ? 0.42 : 0.18) + crossWind * conditions.gustStrength * 0.12) * delta;
+            weather.positions[offset] += (weather.velocities[offset] + windX * particleWind + gust * conditions.gustStrength * 0.35) * safeDelta;
+            weather.positions[offset + 1] += weather.velocities[offset + 1] * (0.72 + conditions.precipitation * 0.56) * safeDelta;
+            weather.positions[offset + 2] += (weather.velocities[offset + 2] + windZ * particleWind * (weather.snow ? 0.42 : 0.18) + crossWind * conditions.gustStrength * 0.12) * safeDelta;
             if (weather.positions[offset + 1] < -1) {
-              weather.positions[offset] = seeded(index + Math.floor(elapsed * 3) + 7800, 220) - 110;
+              weather.positions[offset] = seeded(index + Math.floor(safeElapsed * 3) + 7800, 220) - 110;
               weather.positions[offset + 1] = 34 + seeded(index + 7900, 12);
-              weather.positions[offset + 2] = seeded(index + Math.floor(elapsed * 2) + 8000, 220) - 150;
+              weather.positions[offset + 2] = seeded(index + Math.floor(safeElapsed * 2) + 8000, 220) - 150;
             } else if (weather.positions[offset + 1] > 48) {
               weather.positions[offset + 1] = 1;
             }
@@ -1070,21 +1072,21 @@ export function createPlanetWorlds(scene) {
           weather.geometry.attributes.position.needsUpdate = true;
         }
         for (const entry of group.userData.resourceMarkers ?? []) {
-          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.1 + entry.phase);
+          const pulse = 0.5 + 0.5 * Math.sin(safeElapsed * 2.1 + entry.phase);
           for (const part of entry.parts) {
             if (part.type === 'ring') {
-              part.object.rotation.z += delta * 0.22;
+              part.object.rotation.z += safeDelta * 0.22;
               const scale = 0.94 + pulse * 0.13;
               part.object.scale.setScalar(scale);
               part.material.opacity = 0.42 + pulse * 0.42;
             } else if (part.type === 'relic') {
-              part.object.rotation.y += delta * 0.42;
+              part.object.rotation.y += safeDelta * 0.42;
               part.object.position.y = 1.02 + pulse * 0.12;
             } else if (part.type === 'prongs') {
-              part.object.rotation.y -= delta * 0.28;
+              part.object.rotation.y -= safeDelta * 0.28;
             } else if (part.type === 'shard') {
-              part.object.rotation.y += delta * 0.12;
-              part.object.position.y = part.baseY + Math.sin(elapsed * 1.4 + part.phase + entry.phase) * 0.035;
+              part.object.rotation.y += safeDelta * 0.12;
+              part.object.position.y = part.baseY + Math.sin(safeElapsed * 1.4 + part.phase + entry.phase) * 0.035;
             }
           }
         }
