@@ -992,7 +992,9 @@ export function createSurveyRover(scene) {
         const bumpStop = Math.sign(wheelSuspensionOffsets[index]) *
           Math.pow(Math.max(0, travelRatio - 0.72), 2) * 34;
         const wheelVelocity = wheelSuspensionVelocities[index];
-        const damperStrength = wheelVelocity < 0 ? compressionDamping : reboundDamping;
+        // Positive wheel velocity compresses the suspension; negative velocity
+        // extends it. Use the firmer compression damper on incoming impacts.
+        const damperStrength = wheelVelocity > 0 ? compressionDamping : reboundDamping;
         const acceleration = displacement * springStrength
           - wheelVelocity * damperStrength
           + antiRollForces[index] - bumpStop;
