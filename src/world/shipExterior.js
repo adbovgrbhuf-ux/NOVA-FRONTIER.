@@ -128,6 +128,15 @@ export function createShipExterior(scene) {
     const blink = 0.35 + Math.max(0, Math.sin(safeElapsed * 2.8)) * 0.65;
     navLights.forEach(light => { light.intensity = 2.2 + blink * 3.0; });
   };
+  ship.userData.dispose = () => {
+    ship.removeFromParent();
+    ship.traverse(object => {
+      if (!object.isMesh) return;
+      object.geometry?.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) material?.dispose?.();
+    });
+  };
   scene.add(ship);
   return ship;
 }
