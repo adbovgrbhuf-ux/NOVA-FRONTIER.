@@ -706,8 +706,16 @@ export function createSurveyRover(scene) {
         // Track braking skid per tire as well as powered wheelspin so dust
         // responds to the wheel that is actually losing traction.
         const brakingSlip = brakeLock * THREE.MathUtils.clamp(roverSpeed / 8, 0, 1) * 0.22;
+        // Tight turns create lateral tire scrub, especially at speed and when
+        // a wheel has limited support. Feed this into the same tire-slip
+        // signal so dust follows actual cornering load as well as wheelspin.
+        const corneringSlip = THREE.MathUtils.clamp(
+          Math.abs(curvature) * roverSpeed * 0.035
+            * (1.15 - wheelSupport * 0.35),
+          0, 0.28
+        );
         const targetWheelSlip = THREE.MathUtils.clamp(
-          Math.abs(driveSlip) + brakingSlip, 0, 1
+          Math.abs(driveSlip) + brakingSlip + corneringSlip, 0, 1
         );
         // Let visible tire slip settle over a short interval instead of
         // snapping the dust response off the instant throttle/braking changes.
