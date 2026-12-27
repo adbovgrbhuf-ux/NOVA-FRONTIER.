@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 export function createOrisonCave(scene) {
   const group = new THREE.Group();
+  let disposed = false;
   group.name = 'ORISON SUBSURFACE ICE CAVE';
   const rock = new THREE.MeshStandardMaterial({color:0x526d7a,roughness:.92});
   const ice = new THREE.MeshStandardMaterial({color:0x9bd9ec,roughness:.24,metalness:.08,emissive:0x16465c,emissiveIntensity:.35});
@@ -74,31 +75,52 @@ export function createOrisonCave(scene) {
   group.visible=false;scene.add(group);
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   return {
-    setVisible(value){group.visible=value;},
+    setVisible(value){if (!disposed) group.visible=Boolean(value);},
     setPuzzleProgress(count, solved = false){
+      if (disposed) return;
+      const progress = Number.isFinite(count) ? Math.max(0, Math.min(glyphFeedback.length, Math.floor(count))) : 0;
+      const isSolved = solved === true;
       glyphFeedback.forEach((material,index) => {
-        const active = index < count;
-        material.emissive.set(solved ? 0x55ffbd : active ? 0x39c9ff : 0x16465c);
-        material.emissiveIntensity = solved ? 2.8 : active ? 1.9 : .35;
-        material.color.set(solved ? 0xc4ffe8 : active ? 0x8cecff : 0x9bd9ec);
+        const active = index < progress;
+        material.emissive.set(isSolved ? 0x55ffbd : active ? 0x39c9ff : 0x16465c);
+        material.emissiveIntensity = isSolved ? 2.8 : active ? 1.9 : .35;
+        material.color.set(isSolved ? 0xc4ffe8 : active ? 0x8cecff : 0x9bd9ec);
       });
     },
     update(delta,time){
-      coreCrystal.rotation.y += delta*.42;
-      coreCrystal.rotation.x += delta*.19;
-      coreWire.rotation.y -= delta*.28;
-      coreWire.rotation.z += delta*.16;
-      orbitalRings.forEach((ring,index)=>{ring.rotation.x += delta*(.12+index*.045);ring.rotation.y += delta*(index%2?-.18:.2);});
+      if (disposed || !Number.isFinite(delta) || !Number.isFinite(time)) return;
+      const safeDelta = THREE.MathUtils.clamp(delta, 0, 0.1);
+      const safeTime = Math.max(0, time);
+      coreCrystal.rotation.y += safeDelta*.42;
+      coreCrystal.rotation.x += safeDelta*.19;
+      coreWire.rotation.y -= safeDelta*.28;
+      coreWire.rotation.z += safeDelta*.16;
+      orbitalRings.forEach((ring,index)=>{ring.rotation.x += safeDelta*(.12+index*.045);ring.rotation.y += safeDelta*(index%2?-.18:.2);});
       orbitNodes.forEach((node,index)=>{
-        const angle=time*(.34+index*.018)+index*Math.PI/3;
+        const angle=safeTime*(.34+index*.018)+index*Math.PI/3;
         const radius=2.2+(index%2)*.48;
         node.position.set(Math.cos(angle)*radius,Math.sin(angle*1.4)*.62,Math.sin(angle)*radius);
       });
-      const pulse=.82+Math.sin(time*2.4)*.18;
+      const pulse=.82+Math.sin(safeTime*2.4)*.18;
       coreLight.intensity=2.6+pulse*1.15;
       coreBeam.material.opacity=.09+pulse*.07;
     },
     getPuzzlePosition(){return new THREE.Vector3(0,2,-9);},
+    dispose(){
+      if (disposed) return;
+      disposed = true;
+      group.removeFromParent();
+      const geometries = new Set();
+      const materials = new Set();
+      group.traverse(object => {
+        if (!object.isMesh) return;
+        if (object.geometry) geometries.add(object.geometry);
+        const assigned = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of assigned) if (material) materials.add(material);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+    },
     getExitPosition(){return new THREE.Vector3(0,2,15);}
   };
 }
