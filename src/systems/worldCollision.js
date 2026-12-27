@@ -40,8 +40,6 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
       }
       if (!hitObstacle) break;
 
-      const segmentX = sweepEndX - sweepStartX;
-      const segmentZ = sweepEndZ - sweepStartZ;
       const contactX = sweepStartX + segmentX * earliestHit;
       const contactZ = sweepStartZ + segmentZ * earliestHit;
       let normalX = contactX - hitObstacle.x;
