@@ -670,7 +670,7 @@ export function createSurveyRover(scene) {
         // less braking force than a wheel firmly planted on the terrain.
         const wheelSupport = THREE.MathUtils.clamp(
           (wheelSuspensionOffsets[index] + 0.24) / 0.48,
-          0.25, 1
+          0.05, 1
         );
         const wheelGrip = THREE.MathUtils.clamp(
           surfaceTraction * (0.62 + wheelSupport * 0.38) * (0.72 + suspensionLoad * 0.28),
@@ -1022,7 +1022,7 @@ export function createSurveyRover(scene) {
       );
       // A wheel near full droop contributes less reliable ground support.
       const wheelContactSupport = Array.from(wheelSuspensionOffsets, value =>
-        THREE.MathUtils.clamp((value + 0.24) / 0.48, 0.25, 1)
+        THREE.MathUtils.clamp((value + 0.24) / 0.48, 0.05, 1)
       );
       const contactCoverage = wheelContactSupport.reduce((sum, value) => sum + value, 0) / wheelContactSupport.length;
       const groundedWheelCount = wheelContactSupport.filter(value => value >= 0.55).length;
