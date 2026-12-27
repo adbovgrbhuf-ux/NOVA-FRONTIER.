@@ -15,7 +15,7 @@ export function applyGravity(acceleration, planetId) {
   return Math.max(0, Number.isFinite(value) ? value : 0) * profile.gravity;
 }
 
-export function advanceWeather(profile, elapsedSeconds) {
+export function advanceWeather(profile, elapsedSeconds, target = {}) {
   const elapsed = Number(elapsedSeconds);
   const phase = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
   // Always derive from the planet's original profile, never from the previous
@@ -33,17 +33,16 @@ export function advanceWeather(profile, elapsedSeconds) {
     stormIntensity * 0.52 + Math.max(0, gustCycle) * 0.18,
     0, 1, 0
   );
-  return {
-    ...profile,
-    baseWindStrength: baseWind,
-    baseVisibility,
-    windStrength: gustStrength,
-    gustStrength,
-    stormIntensity,
-    precipitation,
-    visibility,
-    windDirection: (phase * 0.012 + planetPhase(profile.weather) * 0.35) % (Math.PI * 2)
-  };
+  Object.assign(target, profile);
+  target.baseWindStrength = baseWind;
+  target.baseVisibility = baseVisibility;
+  target.windStrength = gustStrength;
+  target.gustStrength = gustStrength;
+  target.stormIntensity = stormIntensity;
+  target.precipitation = precipitation;
+  target.visibility = visibility;
+  target.windDirection = (phase * 0.012 + planetPhase(profile.weather) * 0.35) % (Math.PI * 2);
+  return target;
 }
 
 function planetPhase(weatherType) {
