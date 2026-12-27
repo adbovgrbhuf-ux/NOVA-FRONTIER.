@@ -706,7 +706,10 @@ export function createSurveyRover(scene) {
         wheelSlipByWheel[index] = THREE.MathUtils.clamp(
           Math.abs(driveSlip) + brakingSlip, 0, 1
         );
-        const sidePathFactor = THREE.MathUtils.clamp(1 - x * curvature, 0.62, 1.38);
+        // The outer tire follows the longer arc: with positive steering,
+        // the rover turns toward local -X and the +X tires travel farther.
+        // Multiplying x by signed curvature keeps this correct in both directions.
+        const sidePathFactor = THREE.MathUtils.clamp(1 + x * curvature, 0.62, 1.38);
         const axleScrub = Math.abs(z) > 1 ? Math.abs(curvature) * 0.035 : 0;
         const angularTravel = -travelDistance * (sidePathFactor - axleScrub) * (1 - brakeLock) / 0.72;
         wheel.rotation.x += angularTravel + driveSlip;
