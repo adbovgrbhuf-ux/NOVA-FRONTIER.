@@ -571,12 +571,12 @@ function enterShipRoom(roomId) {
     const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
       .filter(id => entries.includes(id)).length;
     const missionEightBriefing = saveState.missionId === 8 && !saveState.completedMissions.includes(8);
-    const missionSixSurvey = saveState.missionId === 6 && !saveState.completedMissions.includes(6);
+    const missionSixSentinel = saveState.missionId === 6 && !saveState.completedMissions.includes(6);
     const actions = {
       bridge: finalProtocol
         ? entries.includes('final-protocol-core-stabilized') ? 'CONFIRM RETURN VECTOR' : entries.includes('final-protocol-authorized') ? 'FINAL PROTOCOL · ENGINEERING PENDING' : 'AUTHORIZE FINAL PROTOCOL'
         : missionEightBriefing ? `REVIEW VESPER ARCHIVE · ${archiveCount}/3`
-          : missionSixSurvey ? entries.includes('vesper-spore') ? 'UPLOAD VESPER-9 SURVEY' : 'AWAITING VESPER-9 SURVEY'
+          : missionSixSentinel ? entries.includes('vesper-sentinel-disabled') ? 'SENTINEL CORE SECURED' : `TRACK VESPER SENTINEL · SCAN ${sentinelScanProgress()}/3`
             : 'RUN BRIDGE DIAGNOSTICS',
       engine: finalProtocol && entries.includes('final-protocol-authorized') && !entries.includes('final-protocol-core-stabilized')
         ? 'STABILIZE NETWORK CORE'
@@ -601,7 +601,7 @@ function enterShipRoom(roomId) {
       : roomId === 'bridge' && saveState.missionId === 8
         ? `COMMAND BRIEFING · VESPER RECORDS ${archiveCount}/3`
         : roomId === 'bridge' && saveState.missionId === 6 && !saveState.completedMissions.includes(6)
-          ? entries.includes('vesper-spore') ? 'VESPER-9 SURVEY DATA READY FOR TRANSMISSION' : 'VESPER-9 LIFEFORM SCAN REQUIRED'
+          ? entries.includes('vesper-sentinel-disabled') ? 'VESPER SENTINEL DISABLED · CORE DATA SECURED' : `VESPER SENTINEL CORE SCAN · ${sentinelScanProgress()}/3`
           : 'SYSTEMS READY · LOCAL SAVE ENABLED';
   }
   interiorButtons.forEach(button => button.classList.toggle('is-active', button.dataset.shipRoom === roomId));
@@ -687,13 +687,12 @@ roomActionButton?.addEventListener('click', () => {
     showToast(`HANGAR: Survey rover ${roverDeployed ? 'deployed' : 'recalled'}.`);
   } else {
     if (activeShipRoom === 'bridge' && saveState.missionId === 6 && !saveState.completedMissions.includes(6)) {
-      const hasVesperSurvey = saveState.discoveredEntries.some(id => id === 'vesper-spore');
-      if (!hasVesperSurvey) {
-        showToast('NOVA AI: Vesper-9 survey data missing. Return to the planet and scan a local lifeform first.');
+      const sentinelSecured = (saveState.discoveredEntries ?? []).includes('vesper-sentinel-disabled');
+      if (!sentinelSecured) {
+        showToast(`NOVA AI: Vesper-9 sentinel core scan is incomplete · ${sentinelScanProgress()}/3. Return to the sentinel and complete all three scan stages.`);
         return;
       }
-      showToast('ELENA: Vesper-9 survey uploaded. NOVA AI: Environmental signature matched to the beacon network.');
-      finishMission(6, 'MISSION 06 COMPLETE · Vesper-9 survey transmitted to NOVA-01.');
+      finishMission(6, 'MISSION 06 COMPLETE · Vesper-9 sentinel core secured and research data recovered.');
     } else if (activeShipRoom === 'bridge' && saveState.missionId === 8 && !saveState.completedMissions.includes(8)) {
       const evidenceCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
         .filter(id => saveState.discoveredEntries.includes(id)).length;
