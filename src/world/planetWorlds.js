@@ -813,6 +813,7 @@ export function createPlanetWorlds(scene) {
     group.userData.collisionCircles = collisionCircles;
     group.userData.weatherField = weatherField;
     group.userData.environmentProfile = getEnvironment(id);
+    group.userData.weatherState = {};
     group.userData.resourceMarkers = resourceMarkers;
     group.userData.environmentEffects = environmentEffects;
     group.visible=false;
@@ -1007,7 +1008,7 @@ export function createPlanetWorlds(scene) {
         }
         const weather = group.userData.weatherField;
         if (weather) {
-          const conditions = advanceWeather(group.userData.environmentProfile, elapsed);
+          const conditions = advanceWeather(group.userData.environmentProfile, elapsed, group.userData.weatherState);
           const windX = Math.cos(conditions.windDirection) * conditions.gustStrength;
           const windZ = Math.sin(conditions.windDirection) * conditions.gustStrength;
           const stormFactor = 0.55 + conditions.stormIntensity * 0.9;
