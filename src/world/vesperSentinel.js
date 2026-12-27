@@ -82,7 +82,15 @@ export function createVesperSentinel(scene) {
 
   return {
     setScanProgress(value) {
-      scanProgress = Math.max(0, Math.min(3, Math.floor(Number(value) || 0)));
+      let numericProgress = 0;
+      try {
+        numericProgress = Number(value);
+      } catch {
+        numericProgress = 0;
+      }
+      scanProgress = Number.isFinite(numericProgress)
+        ? Math.max(0, Math.min(3, Math.floor(numericProgress)))
+        : 0;
       const ratio = scanProgress / 3;
       center.material.emissiveIntensity = 2.2 + ratio * 2.4;
       halo.material.opacity = 0.5 + ratio * 0.45;
@@ -111,8 +119,9 @@ export function createVesperSentinel(scene) {
       if (!active || disabled || !position ||
           !Number.isFinite(position.x) || !Number.isFinite(position.y) ||
           !Number.isFinite(position.z) || !Number.isFinite(range) || range < 0) return null;
-      const distanceSquared = position.distanceToSquared(group.position);
-      if (distanceSquared > range * range) return null;
+      const queryPosition = new THREE.Vector3(position.x, position.y, position.z);
+      const distanceSquared = queryPosition.distanceToSquared(group.position);
+      if (!Number.isFinite(distanceSquared) || distanceSquared > range * range) return null;
       return { distance: Math.sqrt(distanceSquared), position: group.position.clone() };
     },
     deactivate() {
