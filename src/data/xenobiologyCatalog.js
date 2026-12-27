@@ -6,12 +6,18 @@ export const LIFEFORM_CATALOG = [
 ];
 
 export function scanLifeform(catalog, lifeformId) {
-  const target = catalog.find(item => item.id === lifeformId);
+  if (!Array.isArray(catalog) || typeof lifeformId !== 'string' || !lifeformId) {
+    return { ok: false, reason: 'unknown-target', catalog: Array.isArray(catalog) ? catalog : [] };
+  }
+  const target = catalog.find(item => item && item.id === lifeformId);
   if (!target) return { ok: false, reason: 'unknown-target', catalog };
-  const updated = catalog.map(item => item.id === lifeformId ? { ...item, scanStatus: 'scanned' } : item);
+  const updated = catalog.map(item => item && item.id === lifeformId
+    ? { ...item, scanStatus: 'scanned' }
+    : item);
   return { ok: true, entry: { ...target, scanStatus: 'scanned' }, catalog: updated };
 }
 
 export function getScannedLifeforms(catalog) {
-  return catalog.filter(item => item.scanStatus === 'scanned');
+  if (!Array.isArray(catalog)) return [];
+  return catalog.filter(item => item && item.scanStatus === 'scanned');
 }
