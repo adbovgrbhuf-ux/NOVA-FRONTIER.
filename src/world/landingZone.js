@@ -67,6 +67,23 @@ export function createLandingZone(scene) {
   group.add(arch);
 
   group.userData.collisionCircles = collisionCircles;
+  // Keep the generated landing zone removable without leaking GPU resources.
+  group.userData.dispose = () => {
+    group.removeFromParent();
+    const geometries = new Set();
+    const materials = new Set();
+    group.traverse(object => {
+      if (!object.isMesh) return;
+      if (object.geometry) geometries.add(object.geometry);
+      const assignedMaterials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of assignedMaterials) {
+        if (material) materials.add(material);
+      }
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+    collisionCircles.length = 0;
+  };
   scene.add(group);
   return group;
 }
