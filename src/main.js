@@ -571,10 +571,13 @@ function enterShipRoom(roomId) {
     const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
       .filter(id => entries.includes(id)).length;
     const missionEightBriefing = saveState.missionId === 8 && !saveState.completedMissions.includes(8);
+    const missionSixSurvey = saveState.missionId === 6 && !saveState.completedMissions.includes(6);
     const actions = {
       bridge: finalProtocol
         ? entries.includes('final-protocol-core-stabilized') ? 'CONFIRM RETURN VECTOR' : entries.includes('final-protocol-authorized') ? 'FINAL PROTOCOL · ENGINEERING PENDING' : 'AUTHORIZE FINAL PROTOCOL'
-        : missionEightBriefing ? `REVIEW VESPER ARCHIVE · ${archiveCount}/3` : 'RUN BRIDGE DIAGNOSTICS',
+        : missionEightBriefing ? `REVIEW VESPER ARCHIVE · ${archiveCount}/3`
+          : missionSixSurvey ? entries.includes('vesper-spore') ? 'UPLOAD VESPER-9 SURVEY' : 'AWAITING VESPER-9 SURVEY'
+            : 'RUN BRIDGE DIAGNOSTICS',
       engine: finalProtocol && entries.includes('final-protocol-authorized') && !entries.includes('final-protocol-core-stabilized')
         ? 'STABILIZE NETWORK CORE'
         : 'CHARGE SHIP POWER · 1 ALLOY',
@@ -597,7 +600,9 @@ function enterShipRoom(roomId) {
       ? `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`
       : roomId === 'bridge' && saveState.missionId === 8
         ? `COMMAND BRIEFING · VESPER RECORDS ${archiveCount}/3`
-        : 'SYSTEMS READY · LOCAL SAVE ENABLED';
+        : roomId === 'bridge' && saveState.missionId === 6 && !saveState.completedMissions.includes(6)
+          ? entries.includes('vesper-spore') ? 'VESPER-9 SURVEY DATA READY FOR TRANSMISSION' : 'VESPER-9 LIFEFORM SCAN REQUIRED'
+          : 'SYSTEMS READY · LOCAL SAVE ENABLED';
   }
   interiorButtons.forEach(button => button.classList.toggle('is-active', button.dataset.shipRoom === roomId));
   showToast(`NOVA AI: ${room.label} access granted.`);
