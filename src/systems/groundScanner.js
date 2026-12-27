@@ -23,12 +23,21 @@ const SCAN_NODES = {
 
 const DIRECTIONS = ['FRONT', 'FRONT RIGHT', 'RIGHT', 'BACK RIGHT', 'BACK', 'BACK LEFT', 'LEFT', 'FRONT LEFT'];
 
+function safeNumber(value, fallback = NaN) {
+  try {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function getGroundSignalContacts(planetId, position, heading = 0, discoveredEntries = []) {
   if (!position) return [];
-  const x = Number(position.x);
-  const z = Number(position.z);
+  const x = safeNumber(position.x);
+  const z = safeNumber(position.z);
   if (!Number.isFinite(x) || !Number.isFinite(z)) return [];
-  const safeHeading = Number.isFinite(Number(heading)) ? Number(heading) : 0;
+  const safeHeading = safeNumber(heading, 0);
   const discovered = new Set(Array.isArray(discoveredEntries) ? discoveredEntries : []);
   return (SCAN_NODES[planetId] ?? [])
     .filter(node => !discovered.has(node.id))
@@ -81,8 +90,8 @@ export function getGroundScannerProgress(planetId, discoveredEntries = []) {
 export const GROUND_SCANNER_RANGE = 48;
 export const GROUND_SCANNER_LOCK_RANGE = 15;
 export function getGroundScannerRange(upgradeLevel = 0) {
-  const level = Number(upgradeLevel);
-  const safeLevel = Number.isFinite(level) ? Math.max(0, Math.min(3, Math.floor(level))) : 0;
+  const level = safeNumber(upgradeLevel, 0);
+  const safeLevel = Math.max(0, Math.min(3, Math.floor(level)));
   return GROUND_SCANNER_RANGE + safeLevel * 8;
 }
 export function getGroundScannerLockRange(upgradeLevel = 0) {
