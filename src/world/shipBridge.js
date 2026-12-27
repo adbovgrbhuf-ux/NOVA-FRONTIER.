@@ -65,6 +65,8 @@ export function createShipBridge(scene) {
   const monitorIndicators = [];
   const monitorScanLines = [];
   const monitorWaveforms = [];
+  const monitorWaveSamples = [];
+  const waveformMaterial = new THREE.MeshStandardMaterial({ color: 0x56d9f2, emissive: 0x087b9d, emissiveIntensity: 1.25 });
   for (let i = 0; i < 5; i++) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.1, 0.45), hull);
     panel.position.set(-9 + i * 4.5, 2.3, -10.8);
@@ -100,11 +102,12 @@ export function createShipBridge(scene) {
     for (let point = 0; point < 18; point++) {
       const sample = new THREE.Mesh(
         new THREE.BoxGeometry(0.045, 0.035, 0.035),
-        new THREE.MeshStandardMaterial({ color: 0x56d9f2, emissive: 0x087b9d, emissiveIntensity: 1.25 })
+        waveformMaterial
       );
       sample.position.set(-0.72 + point * 0.085, 0, 0);
       sample.userData.point = point;
       sample.userData.phase = i * 0.65;
+      monitorWaveSamples.push(sample);
       waveform.add(sample);
     }
     waveform.position.set(panel.position.x, 2.08, -10.2);
@@ -208,16 +211,14 @@ export function createShipBridge(scene) {
       line.position.y = 2.12 + phase * 0.88;
       line.material.opacity = 0.48 + Math.sin(phase * Math.PI) * 0.42;
     });
-    monitorWaveforms.forEach((waveform) => {
-      waveform.children.forEach((sample) => {
-        const point = sample.userData.point;
-        const phase = sample.userData.phase;
-        const signal = Math.sin(elapsed * 2.8 - point * 0.42 + phase) * 0.22
-          + Math.sin(elapsed * 1.15 + point * 0.19 + phase) * 0.09;
-        sample.position.y = signal;
-        sample.scale.y = 0.65 + Math.abs(signal) * 2.4;
-      });
-    });
+    for (const sample of monitorWaveSamples) {
+      const point = sample.userData.point;
+      const phase = sample.userData.phase;
+      const signal = Math.sin(elapsed * 2.8 - point * 0.42 + phase) * 0.22
+        + Math.sin(elapsed * 1.15 + point * 0.19 + phase) * 0.09;
+      sample.position.y = signal;
+      sample.scale.y = 0.65 + Math.abs(signal) * 2.4;
+    }
     holoOrbits.forEach((orbit, index) => {
       orbit.rotation.y += delta * (0.08 + index * 0.012);
     });
