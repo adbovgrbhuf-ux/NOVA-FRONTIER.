@@ -703,8 +703,14 @@ export function createSurveyRover(scene) {
         // Track braking skid per tire as well as powered wheelspin so dust
         // responds to the wheel that is actually losing traction.
         const brakingSlip = brakeLock * THREE.MathUtils.clamp(roverSpeed / 8, 0, 1) * 0.22;
-        wheelSlipByWheel[index] = THREE.MathUtils.clamp(
+        const targetWheelSlip = THREE.MathUtils.clamp(
           Math.abs(driveSlip) + brakingSlip, 0, 1
+        );
+        // Let visible tire slip settle over a short interval instead of
+        // snapping the dust response off the instant throttle/braking changes.
+        const slipResponse = 1 - Math.exp(-Math.max(0, delta) * 9);
+        wheelSlipByWheel[index] = THREE.MathUtils.lerp(
+          wheelSlipByWheel[index], targetWheelSlip, slipResponse
         );
         // The outer tire follows the longer arc: with positive steering,
         // the rover turns toward local -X and the +X tires travel farther.
