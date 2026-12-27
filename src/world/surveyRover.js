@@ -1002,8 +1002,29 @@ export function createSurveyRover(scene) {
       );
       const contactLoad = wheelLoads.reduce((sum, value) => sum + value, 0) / (wheelLoads.length * 100);
       const loadSpread = (Math.max(...wheelLoads) - Math.min(...wheelLoads)) / 100;
-      // A large left/right or axle load imbalance reduces the rover's stable grip.
-      const contactStability = THREE.MathUtils.clamp(1 - loadSpread * 0.22, 0.78, 1);
+      const averageLoad = predicate => {
+        let total = 0;
+        let count = 0;
+        wheelAnchors.forEach((anchor, index) => {
+          if (!predicate(anchor)) return;
+          total += wheelLoads[index];
+          count += 1;
+        });
+        return count ? total / count : 0;
+      };
+      const leftLoad = averageLoad(anchor => anchor.x < 0);
+      const rightLoad = averageLoad(anchor => anchor.x > 0);
+      const frontLoad = averageLoad(anchor => anchor.z < 0);
+      const rearLoad = averageLoad(anchor => anchor.z > 0);
+      const lateralLoadImbalance = Math.abs(leftLoad - rightLoad) / 100;
+      const longitudinalLoadImbalance = Math.abs(frontLoad - rearLoad) / 100;
+      // Stability now reflects both axle and side-to-side balance, not only
+      // the single most-loaded and least-loaded wheel.
+      const contactStability = THREE.MathUtils.clamp(
+        1 - loadSpread * 0.12
+          - Math.max(lateralLoadImbalance, longitudinalLoadImbalance) * 0.16,
+        0.72, 1
+      );
       return {
         averageCompression,
         peakCompression,
@@ -1011,6 +1032,12 @@ export function createSurveyRover(scene) {
         roll: chassisRoll,
         contactLoad,
         loadSpread,
+        leftLoad,
+        rightLoad,
+        frontLoad,
+        rearLoad,
+        lateralLoadImbalance,
+        longitudinalLoadImbalance,
         contactStability,
         wheelLoads
       };
