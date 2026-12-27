@@ -118,13 +118,14 @@ export function createShipExterior(scene) {
     beacon.position.set(Math.cos(a)*17.1,0.48,1+Math.sin(a)*17.1); ship.add(beacon);
   }
   ship.userData.update = (delta, elapsed) => {
-    const pulse = 0.82 + Math.sin(elapsed * 4.2) * 0.12 + Math.sin(elapsed * 9.1) * 0.045;
+    const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
+    const pulse = 0.82 + Math.sin(safeElapsed * 4.2) * 0.12 + Math.sin(safeElapsed * 9.1) * 0.045;
     enginePlumes.forEach(({ mesh, material, light }) => {
       mesh.scale.set(0.82 + pulse * 0.18, pulse, 0.82 + pulse * 0.18);
       material.opacity = 0.24 + pulse * 0.12;
       light.intensity = 3.2 + pulse * 1.4;
     });
-    const blink = 0.35 + Math.max(0, Math.sin(elapsed * 2.8)) * 0.65;
+    const blink = 0.35 + Math.max(0, Math.sin(safeElapsed * 2.8)) * 0.65;
     navLights.forEach(light => { light.intensity = 2.2 + blink * 3.0; });
   };
   scene.add(ship);
