@@ -193,33 +193,35 @@ export function createShipBridge(scene) {
   light.position.set(0, 7, 0);
   bridge.add(light);
   bridge.userData.update = (delta, elapsed) => {
-    crewCharacters.update(delta, elapsed);
-    holoRing.rotation.z += delta * 0.18;
-    holoPlanet.rotation.y += delta * 0.32;
+    const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.1) : 0;
+    const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
+    crewCharacters.update(safeDelta, safeElapsed);
+    holoRing.rotation.z += safeDelta * 0.18;
+    holoPlanet.rotation.y += safeDelta * 0.32;
     telemetryBars.forEach((bar) => {
-      const pulse = 0.72 + (Math.sin(elapsed * 1.8 + bar.userData.phase) + 1) * 0.14;
+      const pulse = 0.72 + (Math.sin(safeElapsed * 1.8 + bar.userData.phase) + 1) * 0.14;
       bar.scale.x = pulse;
     });
     monitorIndicators.forEach((indicator) => {
-      const pulse = 0.55 + (Math.sin(elapsed * 2.4 + indicator.userData.phase) + 1) * 0.42;
+      const pulse = 0.55 + (Math.sin(safeElapsed * 2.4 + indicator.userData.phase) + 1) * 0.42;
       indicator.material.emissiveIntensity = pulse;
       indicator.scale.setScalar(0.82 + pulse * 0.18);
     });
     monitorScanLines.forEach((line) => {
-      const phase = (elapsed * 0.42 + line.userData.phase) % 1;
+      const phase = (safeElapsed * 0.42 + line.userData.phase) % 1;
       line.position.y = 2.12 + phase * 0.88;
       line.material.opacity = 0.48 + Math.sin(phase * Math.PI) * 0.42;
     });
     for (const sample of monitorWaveSamples) {
       const point = sample.userData.point;
       const phase = sample.userData.phase;
-      const signal = Math.sin(elapsed * 2.8 - point * 0.42 + phase) * 0.22
-        + Math.sin(elapsed * 1.15 + point * 0.19 + phase) * 0.09;
+      const signal = Math.sin(safeElapsed * 2.8 - point * 0.42 + phase) * 0.22
+        + Math.sin(safeElapsed * 1.15 + point * 0.19 + phase) * 0.09;
       sample.position.y = signal;
       sample.scale.y = 0.65 + Math.abs(signal) * 2.4;
     }
     holoOrbits.forEach((orbit, index) => {
-      orbit.rotation.y += delta * (0.08 + index * 0.012);
+      orbit.rotation.y += safeDelta * (0.08 + index * 0.012);
     });
   };
   bridge.visible = false;
