@@ -73,9 +73,21 @@ let shipState = createShipState(saveState.resources);
 let saveAccumulator = 0;
 let crewReadoutAccumulator = 0;
 let crewOperationUiAccumulator = 0;
-let crewOperationProgress = { ...(saveState.crewOperationProgress ?? {}) };
-let crewExperience = { ...(saveState.crewExperience ?? {}) };
-const crewLevel = crewId => Math.min(5, Math.floor(Math.max(0, Number(crewExperience[crewId] ?? 0)) / 3));
+const safeCrewMetric = (value, fallback, min, max) => {
+  let numeric;
+  try {
+    numeric = Number(value);
+  } catch {
+    return fallback;
+  }
+  return Number.isFinite(numeric) ? Math.min(max, Math.max(min, numeric)) : fallback;
+};
+const savedCrewMap = value => value && typeof value === 'object' && !Array.isArray(value)
+  ? value
+  : {};
+let crewOperationProgress = { ...savedCrewMap(saveState.crewOperationProgress) };
+let crewExperience = { ...savedCrewMap(saveState.crewExperience) };
+const crewLevel = crewId => Math.min(5, Math.floor(safeCrewMetric(crewExperience[crewId], 0, 0, 15) / 3));
 const crewSpecializations = {
   adrian: 'survey-landing-zone',
   elena: 'analyze-planetary-readings',
@@ -107,9 +119,9 @@ let worldElapsed = 0;
 let currentWeather;
 let crewState = createCrewState().map(member => ({
   ...member,
-  trust: Math.max(0, Math.min(100, Number(saveState.crewTrust?.[member.id] ?? member.trust))),
-  fatigue: Math.max(0, Math.min(100, Number(saveState.crewFatigue?.[member.id] ?? member.fatigue))),
-  experience: Math.max(0, Math.min(15, Number(saveState.crewExperience?.[member.id] ?? 0)))
+  trust: safeCrewMetric(savedCrewMap(saveState.crewTrust)[member.id], member.trust, 0, 100),
+  fatigue: safeCrewMetric(savedCrewMap(saveState.crewFatigue)[member.id], member.fatigue, 0, 100),
+  experience: safeCrewMetric(savedCrewMap(saveState.crewExperience)[member.id], 0, 0, 15)
 }));
 if (Array.isArray(saveState.crewAssignments)) {
   for (const assignment of saveState.crewAssignments) {
@@ -140,7 +152,7 @@ function updateCrewConditionReadout() {
   const operationProgress = activeOperations.length
     ? Math.round(activeOperations.reduce((sum, member) => {
       const duration = getCrewOperationDuration(member.assignedTask, member.id);
-      const elapsed = Math.max(0, Number(crewOperationProgress[member.id] ?? 0));
+      const elapsed = safeCrewMetric(crewOperationProgress[member.id], 0, 0, duration);
       return sum + THREE.MathUtils.clamp(elapsed / duration, 0, 1) * 100;
     }, 0) / activeOperations.length)
     : 0;
@@ -240,7 +252,7 @@ const shipBridge = createShipBridge(scene);
 for (const member of crewState) {
   if (member.assignedTask) {
     const duration = getCrewOperationDuration(member.assignedTask, member.id);
-    const progress = Number(crewOperationProgress[member.id] ?? 0) / duration;
+    const progress = safeCrewMetric(crewOperationProgress[member.id], 0, 0, duration) / duration;
     shipBridge.userData.setCrewActivity?.(member.id, member.assignedTask, progress);
   }
 }
