@@ -2286,6 +2286,7 @@ export function createShipInterior(scene) {
     getRoomInfo(id){ return ROOM_INFO[id] ?? ROOM_INFO.bridge; },
     setVehicleDeployed(deployed){ if (surveyRover) surveyRover.visible = !deployed; },
     update(delta, elapsed) {
+      if (rooms.get('engine')?.visible) {
       for (const part of animatedEngineParts) {
         if (part.mesh) {
           part.mesh.rotation.y += delta * part.speed;
@@ -2426,6 +2427,8 @@ export function createShipInterior(scene) {
           part.bead.scale.setScalar(pulse);
         }
       }
+      }
+      if (rooms.get('quarters')?.visible) {
       for (const part of animatedQuarterParts) {
         const pulse = 0.72 + (Math.sin(elapsed * 1.65 + part.phase) + 1) * 0.32;
         if (part.berthLight) part.berthLight.material.emissiveIntensity = pulse;
@@ -2577,6 +2580,8 @@ export function createShipInterior(scene) {
           part.briefingLight.intensity = 1.35 + pulse * 1.0;
         }
       }
+      }
+      if (rooms.get('hangar')?.visible) {
       for (const part of animatedHangarParts) {
         if (part.trolley) {
           part.trolley.position.x = Math.sin(elapsed * 0.24 + part.phase) * 2.4;
@@ -2680,6 +2685,7 @@ export function createShipInterior(scene) {
             }
           }
         }
+      }
       }
     }
   };
