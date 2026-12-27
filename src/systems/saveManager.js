@@ -126,10 +126,16 @@ export function resetSave() {
 }
 
 export function exportSave(state) {
-  return JSON.stringify({ ...state, updatedAt: new Date().toISOString() }, null, 2);
+  const source = state && typeof state === 'object' && !Array.isArray(state) ? state : {};
+  const snapshot = normalizeSave({ ...source, version: 1 });
+  snapshot.updatedAt = new Date().toISOString();
+  return JSON.stringify(snapshot, null, 2);
 }
 
 export function importSave(jsonText) {
+  if (typeof jsonText !== 'string' || jsonText.length === 0 || jsonText.length > 2_000_000) {
+    throw new TypeError('Save data must be a non-empty text file under 2 MB.');
+  }
   const parsed = JSON.parse(jsonText);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
     || parsed.version !== 1 || !Number.isInteger(parsed.missionId) || parsed.missionId < 1 || parsed.missionId > 11) {
