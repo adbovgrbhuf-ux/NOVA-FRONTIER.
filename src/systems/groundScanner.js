@@ -40,7 +40,25 @@ export function getGroundSignalContacts(planetId, position, heading = 0, discove
 }
 
 export function getNearestGroundSignal(planetId, position, heading = 0, discoveredEntries = []) {
-  return getGroundSignalContacts(planetId, position, heading, discoveredEntries)[0] ?? null;
+  const nodes = SCAN_NODES[planetId] ?? [];
+  const discovered = new Set(discoveredEntries);
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const node of nodes) {
+    if (discovered.has(node.id)) continue;
+    const dx = node.x - position.x;
+    const dz = node.z - position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance < nearestDistance) {
+      nearest = node;
+      nearestDistance = distance;
+    }
+  }
+  if (!nearest) return null;
+  let relative = Math.atan2(nearest.x - position.x, -(nearest.z - position.z)) - heading;
+  relative = ((relative + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  const sector = Math.round(relative / (Math.PI / 4) + 8) % 8;
+  return { ...nearest, distance: nearestDistance, direction: DIRECTIONS[sector] };
 }
 
 export function getGroundScannerProgress(planetId, discoveredEntries = []) {
