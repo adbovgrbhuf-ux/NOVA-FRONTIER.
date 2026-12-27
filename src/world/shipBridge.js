@@ -64,8 +64,8 @@ export function createShipBridge(scene) {
   const telemetryBars = [];
   const monitorIndicators = [];
   const monitorScanLines = [];
-  const monitorWaveforms = [];
   const monitorWaveSamples = [];
+  const scanLineMaterial = new THREE.MeshStandardMaterial({ color: 0x9af4ff, emissive: 0x27b9e2, emissiveIntensity: 1.6, transparent: true, opacity: 0.82 });
   const waveformMaterial = new THREE.MeshStandardMaterial({ color: 0x56d9f2, emissive: 0x087b9d, emissiveIntensity: 1.25 });
   for (let i = 0; i < 5; i++) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.1, 0.45), hull);
@@ -90,7 +90,7 @@ export function createShipBridge(scene) {
     // A moving scan line gives each instrument a readable active display surface.
     const scanLine = new THREE.Mesh(
       new THREE.BoxGeometry(1.58, 0.025, 0.025),
-      new THREE.MeshStandardMaterial({ color: 0x9af4ff, emissive: 0x27b9e2, emissiveIntensity: 1.6, transparent: true, opacity: 0.82 })
+      scanLineMaterial
     );
     scanLine.position.set(panel.position.x, 2.98, -10.22);
     scanLine.userData.phase = i * 0.83;
@@ -111,7 +111,6 @@ export function createShipBridge(scene) {
       waveform.add(sample);
     }
     waveform.position.set(panel.position.x, 2.08, -10.2);
-    monitorWaveforms.push(waveform);
     bridge.add(waveform);
 
     for (let dot = 0; dot < 3; dot++) {
