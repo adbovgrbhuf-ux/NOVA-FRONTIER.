@@ -82,15 +82,22 @@ export function createPlanetFauna(scene){
     scene.add(object);
     return {definition,object};
   });
+  const creaturesByPlanet = new Map();
+  for (const item of creatures) {
+    const planetCreatures = creaturesByPlanet.get(item.definition.planet) ?? [];
+    planetCreatures.push(item);
+    creaturesByPlanet.set(item.definition.planet, planetCreatures);
+  }
   let activePlanet='kepler-outpost';
+  let activeCreatures=creaturesByPlanet.get(activePlanet) ?? [];
   return {
     setActive(planetId){
       activePlanet=planetId;
+      activeCreatures=creaturesByPlanet.get(planetId) ?? [];
       for(const item of creatures)item.object.visible=item.definition.planet===planetId;
     },
     update(delta,time,observerPosition){
-      for(const {definition,object} of creatures){
-        if(!object.visible)continue;
+      for(const {definition,object} of activeCreatures){
         const t=time*definition.speed+definition.phase;
         const radius=definition.kind==='drifter'?4.5:3.2;
         const homeX=definition.center[0]+Math.cos(t)*radius;
