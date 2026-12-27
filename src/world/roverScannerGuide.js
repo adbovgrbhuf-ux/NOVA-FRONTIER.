@@ -55,6 +55,7 @@ export function createRoverScannerGuide(scene) {
 
   return {
     update(roverPosition, signal, planetId, active, elapsed, scanRange = 48) {
+      if (disposed) return;
       const validPosition = roverPosition &&
         Number.isFinite(roverPosition.x) &&
         Number.isFinite(roverPosition.y) &&
@@ -107,6 +108,7 @@ export function createRoverScannerGuide(scene) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      group.visible = false;
       scene.remove(group);
       beam.geometry.dispose();
       beam.material.dispose();
