@@ -88,6 +88,7 @@ export function createPlanetFauna(scene){
     planetCreatures.push(item);
     creaturesByPlanet.set(item.definition.planet, planetCreatures);
   }
+  let disposed = false;
   let activePlanet='kepler-outpost';
   let activeCreatures=creaturesByPlanet.get(activePlanet) ?? [];
   return {
@@ -215,6 +216,8 @@ export function createPlanetFauna(scene){
     },
     getAll(){return [...new Map(FAUNA.map(({id,planet,name})=>[id,{id,planet,name}])).values()];},
     dispose() {
+      if (disposed) return;
+      disposed = true;
       for (const { object } of creatures) {
         scene.remove(object);
         const geometries = new Set();
