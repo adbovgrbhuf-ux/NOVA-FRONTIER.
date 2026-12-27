@@ -1312,6 +1312,21 @@ export function createShipInterior(scene) {
       // Load the bundled NASA Opportunity rover in the hangar; retain the
       // lightweight placeholder if the offline asset cannot be decoded.
       loadRealModel('/assets/models/mars-rover-opportunity.glb').then(model => {
+        // The room may be disposed while the bundled model is still loading.
+        // Release the late asset instead of attaching it to a removed hangar.
+        if (disposed) {
+          const geometries = new Set();
+          const materials = new Set();
+          model.traverse(object => {
+            if (!object.isMesh) return;
+            if (object.geometry) geometries.add(object.geometry);
+            const assigned = Array.isArray(object.material) ? object.material : [object.material];
+            for (const material of assigned) if (material) materials.add(material);
+          });
+          for (const geometry of geometries) geometry.dispose();
+          for (const material of materials) material.dispose();
+          return;
+        }
         fitModelToSize(model, 5.4);
         model.name = 'NASA Mars Exploration Rover Opportunity - Hangar Display';
         model.traverse(object => {
