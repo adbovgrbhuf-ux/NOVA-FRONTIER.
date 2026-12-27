@@ -2286,65 +2286,67 @@ export function createShipInterior(scene) {
     getRoomInfo(id){ return ROOM_INFO[id] ?? ROOM_INFO.bridge; },
     setVehicleDeployed(deployed){ if (surveyRover) surveyRover.visible = !deployed; },
     update(delta, elapsed) {
+      const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.1) : 0;
+      const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
       if (rooms.get('engine')?.visible) {
       for (const part of animatedEngineParts) {
         if (part.mesh) {
-          part.mesh.rotation.y += delta * part.speed;
-          part.mesh.rotation.z += delta * part.speed * 0.62;
+          part.mesh.rotation.y += safeDelta * part.speed;
+          part.mesh.rotation.z += safeDelta * part.speed * 0.62;
         }
-        if (part.light) part.light.intensity = 14 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 5;
+        if (part.light) part.light.intensity = 14 + (Math.sin(safeElapsed * 2.2 + part.phase) + 1) * 5;
         if (part.rotor) {
-          part.rotor.rotation.x += delta * part.speed;
-          part.rotor.rotation.z += delta * part.speed * 0.18;
+          part.rotor.rotation.x += safeDelta * part.speed;
+          part.rotor.rotation.z += safeDelta * part.speed * 0.18;
         }
         if (part.needle) {
-          part.needle.rotation.z = -0.72 + Math.sin(elapsed * 0.82 + part.phase) * 0.52;
+          part.needle.rotation.z = -0.72 + Math.sin(safeElapsed * 0.82 + part.phase) * 0.52;
         }
         if (part.statusLamp) {
-          part.statusLamp.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 3.4 + part.phase) + 1) * 1.15;
+          part.statusLamp.material.emissiveIntensity = 1.0 + (Math.sin(safeElapsed * 3.4 + part.phase) + 1) * 1.15;
         }
         if (part.moduleLight) {
-          part.moduleLight.material.emissiveIntensity = 0.75 + (Math.sin(elapsed * 3.1 + part.phase) + 1) * 0.85;
+          part.moduleLight.material.emissiveIntensity = 0.75 + (Math.sin(safeElapsed * 3.1 + part.phase) + 1) * 0.85;
         }
         if (part.energyColumn) {
-          const chargeWave = 0.72 + (Math.sin(elapsed * 1.8 + part.phase) + 1) * 0.22;
+          const chargeWave = 0.72 + (Math.sin(safeElapsed * 1.8 + part.phase) + 1) * 0.22;
           part.energyColumn.scale.y = chargeWave;
           part.energyColumn.position.y = 0.72 + chargeWave * 1.72;
           part.energyColumn.material.emissiveIntensity = 1.25 + chargeWave * 1.1;
         }
-        if (part.upperRing) part.upperRing.rotation.y += delta * (0.55 + part.phase * 0.04);
-        if (part.lowerRing) part.lowerRing.rotation.y -= delta * (0.38 + part.phase * 0.03);
+        if (part.upperRing) part.upperRing.rotation.y += safeDelta * (0.55 + part.phase * 0.04);
+        if (part.lowerRing) part.lowerRing.rotation.y -= safeDelta * (0.38 + part.phase * 0.03);
         if (part.chargeIndicator) {
-          part.chargeIndicator.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 3.2 + part.phase) + 1) * 0.9;
+          part.chargeIndicator.material.emissiveIntensity = 0.9 + (Math.sin(safeElapsed * 3.2 + part.phase) + 1) * 0.9;
         }
-        if (part.chargeLight) part.chargeLight.intensity = 1.2 + (Math.sin(elapsed * 2.1 + part.phase) + 1) * 1.0;
+        if (part.chargeLight) part.chargeLight.intensity = 1.2 + (Math.sin(safeElapsed * 2.1 + part.phase) + 1) * 1.0;
         if (part.powerPulse) {
-          const travel = (elapsed * 0.28 + part.phase) % 1;
-          part.powerPulse.position.set(part.side * (9.1 + 0.72), 1.05 + travel * 4.45, -1.5 + Math.sin(elapsed * 1.4 + part.phase) * 0.12);
+          const travel = (safeElapsed * 0.28 + part.phase) % 1;
+          part.powerPulse.position.set(part.side * (9.1 + 0.72), 1.05 + travel * 4.45, -1.5 + Math.sin(safeElapsed * 1.4 + part.phase) * 0.12);
         }
         if (part.powerCablePulse && part.curve) {
-          const travel = (elapsed * 0.32 + part.phase) % 1;
+          const travel = (safeElapsed * 0.32 + part.phase) % 1;
           part.powerCablePulse.position.copy(part.curve.getPoint(travel));
-          part.powerCablePulse.scale.setScalar(0.82 + Math.sin(elapsed * 5 + part.phase * 4) * 0.16);
+          part.powerCablePulse.scale.setScalar(0.82 + Math.sin(safeElapsed * 5 + part.phase * 4) * 0.16);
         }
         if (part.thermalPowerFeed) {
           part.thermalFeedPulses.forEach(({ mesh, phase }) => {
-            const travel = (elapsed * 0.22 + phase) % 1;
+            const travel = (safeElapsed * 0.22 + phase) % 1;
             mesh.position.copy(part.thermalFeedCurve.getPoint(travel));
-            mesh.scale.setScalar(0.86 + Math.sin(elapsed * 5.2 + phase * 8) * 0.14);
+            mesh.scale.setScalar(0.86 + Math.sin(safeElapsed * 5.2 + phase * 8) * 0.14);
           });
-          const loadWave = 0.7 + (Math.sin(elapsed * 1.65 + part.phase) + 1) * 0.28;
+          const loadWave = 0.7 + (Math.sin(safeElapsed * 1.65 + part.phase) + 1) * 0.28;
           part.thermalFeedCoreMaterial.emissiveIntensity = 1.0 + loadWave * 1.5;
           part.feedStatusLamp.material.emissiveIntensity = 1.1 + loadWave * 1.8;
         }
         if (part.toolStatusLights) {
           part.toolStatusLights.forEach((light, index) => {
-            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.1 + index * 0.72 + part.phase) + 1) * 0.72;
+            light.material.emissiveIntensity = 0.65 + (Math.sin(safeElapsed * 2.1 + index * 0.72 + part.phase) + 1) * 0.72;
           });
           if (part.cableReels) {
             part.cableReels.forEach((reel, index) => {
-              reel.rotation.x = Math.sin(elapsed * 0.32 + index * Math.PI) * 0.08;
-              reel.children[0].rotation.x += delta * (0.18 + index * 0.04);
+              reel.rotation.x = Math.sin(safeElapsed * 0.32 + index * Math.PI) * 0.08;
+              reel.children[0].rotation.x += safeDelta * (0.18 + index * 0.04);
             });
           }
         }
@@ -2352,230 +2354,230 @@ export function createShipInterior(scene) {
           part.diagnosticBars.forEach((bar, index) => {
             const row = Math.floor(index / 13);
             const column = index % 13;
-            const level = 0.45 + (Math.sin(elapsed * (1.35 + row * 0.22) + column * 0.57 + part.phase) + 1) * 0.46;
+            const level = 0.45 + (Math.sin(safeElapsed * (1.35 + row * 0.22) + column * 0.57 + part.phase) + 1) * 0.46;
             bar.scale.y = level;
             bar.material.emissiveIntensity = 0.75 + level * 0.95;
           });
           if (part.diagnosticCursor) {
-            part.diagnosticCursor.position.z = -1.88 + ((elapsed * 0.58 + part.phase) % 1) * 3.76;
+            part.diagnosticCursor.position.z = -1.88 + ((safeElapsed * 0.58 + part.phase) % 1) * 3.76;
           }
           if (part.diagnosticLamp) {
-            part.diagnosticLamp.intensity = 1.8 + (Math.sin(elapsed * 2.4 + part.phase) + 1) * 0.9;
+            part.diagnosticLamp.intensity = 1.8 + (Math.sin(safeElapsed * 2.4 + part.phase) + 1) * 0.9;
           }
           if (part.probeCarriage) {
-            part.probeCarriage.position.z = Math.sin(elapsed * 0.42 + part.phase) * 1.35;
-            part.probeShoulder.rotation.z = -0.28 + Math.sin(elapsed * 0.68 + part.phase) * 0.24;
-            part.probeElbow.rotation.z = 0.38 + Math.sin(elapsed * 0.82 + part.phase + 1.1) * 0.3;
-            part.probeTip.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.1 + part.phase) + 1) * 0.8;
-            part.probeLight.intensity = 1.1 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 0.9;
+            part.probeCarriage.position.z = Math.sin(safeElapsed * 0.42 + part.phase) * 1.35;
+            part.probeShoulder.rotation.z = -0.28 + Math.sin(safeElapsed * 0.68 + part.phase) * 0.24;
+            part.probeElbow.rotation.z = 0.38 + Math.sin(safeElapsed * 0.82 + part.phase + 1.1) * 0.3;
+            part.probeTip.material.emissiveIntensity = 1.2 + (Math.sin(safeElapsed * 3.1 + part.phase) + 1) * 0.8;
+            part.probeLight.intensity = 1.1 + (Math.sin(safeElapsed * 2.2 + part.phase) + 1) * 0.9;
           }
         }
         if (part.serviceArm) {
           const arm = part.serviceArm;
-          const sweep = Math.sin(elapsed * 0.48 + arm.phase);
+          const sweep = Math.sin(safeElapsed * 0.48 + arm.phase);
           arm.carriage.position.x = (arm.phase < 1 ? -3.8 : 3.8) + sweep * 2.1;
-          arm.carriage.position.z = Math.sin(elapsed * 0.31 + arm.phase) * 0.42;
-          arm.shoulder.rotation.z = Math.sin(elapsed * 0.72 + arm.phase) * 0.22;
-          arm.shoulder.rotation.x = Math.cos(elapsed * 0.54 + arm.phase) * 0.16;
-          arm.elbow.rotation.z = -0.38 + Math.sin(elapsed * 0.88 + arm.phase + 0.8) * 0.28;
-          arm.wrist.rotation.y = Math.sin(elapsed * 0.95 + arm.phase) * 0.42;
-          arm.wrist.rotation.z = Math.sin(elapsed * 0.65 + arm.phase) * 0.16;
-          arm.inspectionLens.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.2 + arm.phase) + 1) * 0.75;
-          arm.inspectionLight.intensity = 11 + (Math.sin(elapsed * 1.8 + arm.phase) + 1) * 5;
+          arm.carriage.position.z = Math.sin(safeElapsed * 0.31 + arm.phase) * 0.42;
+          arm.shoulder.rotation.z = Math.sin(safeElapsed * 0.72 + arm.phase) * 0.22;
+          arm.shoulder.rotation.x = Math.cos(safeElapsed * 0.54 + arm.phase) * 0.16;
+          arm.elbow.rotation.z = -0.38 + Math.sin(safeElapsed * 0.88 + arm.phase + 0.8) * 0.28;
+          arm.wrist.rotation.y = Math.sin(safeElapsed * 0.95 + arm.phase) * 0.42;
+          arm.wrist.rotation.z = Math.sin(safeElapsed * 0.65 + arm.phase) * 0.16;
+          arm.inspectionLens.material.emissiveIntensity = 1.2 + (Math.sin(safeElapsed * 3.2 + arm.phase) + 1) * 0.75;
+          arm.inspectionLight.intensity = 11 + (Math.sin(safeElapsed * 1.8 + arm.phase) + 1) * 5;
         }
         if (part.thermalLens) {
-          const heatPulse = 0.7 + (Math.sin(elapsed * 2.6 + part.phase) + 1) * 0.85;
+          const heatPulse = 0.7 + (Math.sin(safeElapsed * 2.6 + part.phase) + 1) * 0.85;
           part.thermalLens.material.emissiveIntensity = heatPulse;
           if (part.thermalLight) part.thermalLight.intensity = 0.45 + heatPulse * 0.9;
         }
         if (part.thermalBars) {
           part.thermalBars.forEach((bar, index) => {
-            const level = 0.55 + (Math.sin(elapsed * 1.4 + index * 0.46) + 1) * 0.42;
+            const level = 0.55 + (Math.sin(safeElapsed * 1.4 + index * 0.46) + 1) * 0.42;
             bar.scale.y = level;
             bar.material.emissiveIntensity = 0.7 + level * 0.9;
           });
-          if (part.scanLine) part.scanLine.position.x = -3.15 + ((elapsed * 0.72) % 1) * 6.3;
+          if (part.scanLine) part.scanLine.position.x = -3.15 + ((safeElapsed * 0.72) % 1) * 6.3;
         }
-        if (part.fanRotor) part.fanRotor.rotation.y += delta * (1.45 + Math.sin(elapsed * 0.32 + part.phase) * 0.12);
-        if (part.airflow) part.airflow.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.5 + part.phase) + 1) * 0.6;
+        if (part.fanRotor) part.fanRotor.rotation.y += safeDelta * (1.45 + Math.sin(safeElapsed * 0.32 + part.phase) * 0.12);
+        if (part.airflow) part.airflow.material.emissiveIntensity = 0.65 + (Math.sin(safeElapsed * 2.5 + part.phase) + 1) * 0.6;
         if (part.warningBeacon) {
-          part.warningBeacon.rotation.y = elapsed * 2.2 + part.phase;
-          const warningPulse = 0.45 + (Math.sin(elapsed * 5.2 + part.phase) + 1) * 0.78;
+          part.warningBeacon.rotation.y = safeElapsed * 2.2 + part.phase;
+          const warningPulse = 0.45 + (Math.sin(safeElapsed * 5.2 + part.phase) + 1) * 0.78;
           if (part.beaconLens) part.beaconLens.material.emissiveIntensity = warningPulse;
           if (part.beaconLight) part.beaconLight.intensity = 0.6 + warningPulse * 1.7;
         }
         if (part.bulkheadPanels) {
-          const cycle = (Math.sin(elapsed * 0.22) + 1) * 0.5;
+          const cycle = (Math.sin(safeElapsed * 0.22) + 1) * 0.5;
           for (const entry of part.bulkheadPanels) {
             entry.panel.position.x = entry.side * (1.22 + cycle * 0.28);
           }
-          if (part.bulkheadWarning) part.bulkheadWarning.emissiveIntensity = 0.7 + (Math.sin(elapsed * 3.4) + 1) * 0.65;
+          if (part.bulkheadWarning) part.bulkheadWarning.emissiveIntensity = 0.7 + (Math.sin(safeElapsed * 3.4) + 1) * 0.65;
         }
         if (part.powerBusRuns) {
           for (const run of part.powerBusRuns) {
-            const travel = (elapsed * 0.19 + run.phase) % 1;
+            const travel = (safeElapsed * 0.19 + run.phase) % 1;
             run.pulse.position.copy(run.curve.getPoint(travel));
-            const pulseScale = 0.82 + (Math.sin(elapsed * 6.2 + run.phase * 7) + 1) * 0.12;
+            const pulseScale = 0.82 + (Math.sin(safeElapsed * 6.2 + run.phase * 7) + 1) * 0.12;
             run.pulse.scale.setScalar(pulseScale);
-            run.pulse.children[0].intensity = 1.1 + (Math.sin(elapsed * 3.4 + run.phase) + 1) * 0.8;
+            run.pulse.children[0].intensity = 1.1 + (Math.sin(safeElapsed * 3.4 + run.phase) + 1) * 0.8;
           }
         }
         if (part.bead && part.curve) {
-          const flow = (elapsed * 0.22 + part.phase) % 1;
+          const flow = (safeElapsed * 0.22 + part.phase) % 1;
           part.bead.position.copy(part.curve.getPoint(flow));
-          const pulse = 0.82 + Math.sin(elapsed * 5 + part.phase * 8) * 0.18;
+          const pulse = 0.82 + Math.sin(safeElapsed * 5 + part.phase * 8) * 0.18;
           part.bead.scale.setScalar(pulse);
         }
       }
       }
       if (rooms.get('quarters')?.visible) {
       for (const part of animatedQuarterParts) {
-        const pulse = 0.72 + (Math.sin(elapsed * 1.65 + part.phase) + 1) * 0.32;
+        const pulse = 0.72 + (Math.sin(safeElapsed * 1.65 + part.phase) + 1) * 0.32;
         if (part.berthLight) part.berthLight.material.emissiveIntensity = pulse;
         if (part.statusPanel) part.statusPanel.material.emissiveIntensity = 0.55 + pulse * 0.42;
         if (part.statusBars) {
           part.statusBars.forEach((bar, index) => {
-            bar.scale.x = 0.62 + (Math.sin(elapsed * 1.9 + part.phase + index * 0.8) + 1) * 0.19;
+            bar.scale.x = 0.62 + (Math.sin(safeElapsed * 1.9 + part.phase + index * 0.8) + 1) * 0.19;
           });
         }
         if (part.readingLamp) part.readingLamp.intensity = 0.8 + pulse * 0.55;
         if (part.identity) part.identity.material.emissiveIntensity = 0.55 + pulse * 0.8;
         if (part.laundryDrums) {
           part.laundryDrums.forEach((drum, index) => {
-            drum.rotation.z = elapsed * (index === 0 ? 1.15 : -0.82) + part.phase;
-            drum.children[0].material.emissiveIntensity = 0.75 + (Math.sin(elapsed * 2.0 + index + part.phase) + 1) * 0.55;
+            drum.rotation.z = safeElapsed * (index === 0 ? 1.15 : -0.82) + part.phase;
+            drum.children[0].material.emissiveIntensity = 0.75 + (Math.sin(safeElapsed * 2.0 + index + part.phase) + 1) * 0.55;
           });
           part.laundryStatus.forEach(({ status, topDisplay }, index) => {
-            status.material.emissiveIntensity = 0.75 + (Math.sin(elapsed * (2.4 + index * 0.5) + part.phase) + 1) * 0.8;
-            topDisplay.material.emissiveIntensity = 0.8 + (Math.sin(elapsed * 1.5 + index + part.phase) + 1) * 0.45;
+            status.material.emissiveIntensity = 0.75 + (Math.sin(safeElapsed * (2.4 + index * 0.5) + part.phase) + 1) * 0.8;
+            topDisplay.material.emissiveIntensity = 0.8 + (Math.sin(safeElapsed * 1.5 + index + part.phase) + 1) * 0.45;
           });
-          part.laundryHeaderLight.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 1.2 + part.phase) + 1) * 0.4;
+          part.laundryHeaderLight.material.emissiveIntensity = 0.9 + (Math.sin(safeElapsed * 1.2 + part.phase) + 1) * 0.4;
           part.suitHangers.forEach((hanger, index) => {
-            hanger.rotation.y = Math.sin(elapsed * 0.5 + index + part.phase) * 0.08;
+            hanger.rotation.y = Math.sin(safeElapsed * 0.5 + index + part.phase) * 0.08;
           });
-          part.laundryLamp.intensity = 0.7 + (Math.sin(elapsed * 0.9 + part.phase) + 1) * 0.4;
+          part.laundryLamp.intensity = 0.7 + (Math.sin(safeElapsed * 0.9 + part.phase) + 1) * 0.4;
         }
         if (part.showerDroplets) {
           part.showerDroplets.forEach(({ mesh, phase }) => {
-            const fall = (elapsed * 1.25 + phase) % 1.65;
+            const fall = (safeElapsed * 1.25 + phase) % 1.65;
             mesh.position.y = 2.22 - fall;
-            mesh.position.x = Math.sin(elapsed * 2.3 + phase) * 0.22;
+            mesh.position.x = Math.sin(safeElapsed * 2.3 + phase) * 0.22;
             mesh.material.opacity = 0.28 + Math.max(0, Math.sin(fall * Math.PI / 1.65)) * 0.55;
           });
           part.showerNozzles.forEach((nozzle, index) => {
-            nozzle.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 2.8 + index * 0.7 + part.phase) + 1) * 0.55;
+            nozzle.material.emissiveIntensity = 0.65 + (Math.sin(safeElapsed * 2.8 + index * 0.7 + part.phase) + 1) * 0.55;
           });
-          part.drainGlow.rotation.z = elapsed * 0.7;
-          part.hygieneScreen.material.emissiveIntensity = 0.8 + (Math.sin(elapsed * 1.4 + part.phase) + 1) * 0.4;
+          part.drainGlow.rotation.z = safeElapsed * 0.7;
+          part.hygieneScreen.material.emissiveIntensity = 0.8 + (Math.sin(safeElapsed * 1.4 + part.phase) + 1) * 0.4;
           part.hygieneBars.forEach((bar, index) => {
-            bar.scale.x = 0.55 + (Math.sin(elapsed * 1.1 + index * 0.8 + part.phase) + 1) * 0.42;
+            bar.scale.x = 0.55 + (Math.sin(safeElapsed * 1.1 + index * 0.8 + part.phase) + 1) * 0.42;
           });
-          part.waterLoopPipe.rotation.x = Math.sin(elapsed * 0.42 + part.phase) * 0.08;
-          part.podLamp.intensity = 0.9 + (Math.sin(elapsed * 0.9 + part.phase) + 1) * 0.42;
+          part.waterLoopPipe.rotation.x = Math.sin(safeElapsed * 0.42 + part.phase) * 0.08;
+          part.podLamp.intensity = 0.9 + (Math.sin(safeElapsed * 0.9 + part.phase) + 1) * 0.42;
         }
         if (part.cabinetDoors) {
           part.cabinetGaugeRims.forEach((rim, index) => {
-            rim.material.emissiveIntensity = 0.55 + (Math.sin(elapsed * 1.7 + index + part.phase) + 1) * 0.45;
+            rim.material.emissiveIntensity = 0.55 + (Math.sin(safeElapsed * 1.7 + index + part.phase) + 1) * 0.45;
           });
           part.cabinetNeedles.forEach((needle, index) => {
-            needle.rotation.z = Math.sin(elapsed * (0.38 + index * 0.08) + part.phase) * 0.58;
+            needle.rotation.z = Math.sin(safeElapsed * (0.38 + index * 0.08) + part.phase) * 0.58;
           });
           part.readinessLights.forEach((light, index) => {
-            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * (2.1 + index * 0.3) + part.phase) + 1) * 0.9;
+            light.material.emissiveIntensity = 0.65 + (Math.sin(safeElapsed * (2.1 + index * 0.3) + part.phase) + 1) * 0.9;
           });
           part.sealedKits.forEach((kit, index) => {
-            kit.rotation.y = Math.sin(elapsed * 0.3 + index + part.phase) * 0.018;
+            kit.rotation.y = Math.sin(safeElapsed * 0.3 + index + part.phase) * 0.018;
           });
-          part.cabinetLabel.material.emissiveIntensity = 0.6 + (Math.sin(elapsed * 1.1 + part.phase) + 1) * 0.3;
-          part.cabinetLamp.intensity = 0.7 + (Math.sin(elapsed * 0.85 + part.phase) + 1) * 0.42;
+          part.cabinetLabel.material.emissiveIntensity = 0.6 + (Math.sin(safeElapsed * 1.1 + part.phase) + 1) * 0.3;
+          part.cabinetLamp.intensity = 0.7 + (Math.sin(safeElapsed * 0.85 + part.phase) + 1) * 0.42;
         }
         if (part.flywheel) {
-          part.flywheel.rotation.z = elapsed * 1.15 + part.phase;
-          part.crank.rotation.z = elapsed * 2.2 + part.phase;
+          part.flywheel.rotation.z = safeElapsed * 1.15 + part.phase;
+          part.crank.rotation.z = safeElapsed * 2.2 + part.phase;
           part.pedals.forEach((pedal, index) => {
-            pedal.material.emissiveIntensity = 0.25 + (Math.sin(elapsed * 2.2 + index * Math.PI + part.phase) + 1) * 0.28;
+            pedal.material.emissiveIntensity = 0.25 + (Math.sin(safeElapsed * 2.2 + index * Math.PI + part.phase) + 1) * 0.28;
           });
-          part.cycleScreen.material.emissiveIntensity = 0.85 + (Math.sin(elapsed * 1.8 + part.phase) + 1) * 0.45;
-          part.cyclePulse.position.x = 1.05 + Math.sin(elapsed * 2.4 + part.phase) * 0.12;
-          part.cyclePulse.scale.x = 0.7 + (Math.sin(elapsed * 2.0 + part.phase) + 1) * 0.22;
-          part.cycleLamp.intensity = 0.65 + (Math.sin(elapsed * 1.1 + part.phase) + 1) * 0.32;
+          part.cycleScreen.material.emissiveIntensity = 0.85 + (Math.sin(safeElapsed * 1.8 + part.phase) + 1) * 0.45;
+          part.cyclePulse.position.x = 1.05 + Math.sin(safeElapsed * 2.4 + part.phase) * 0.12;
+          part.cyclePulse.scale.x = 0.7 + (Math.sin(safeElapsed * 2.0 + part.phase) + 1) * 0.22;
+          part.cycleLamp.intensity = 0.65 + (Math.sin(safeElapsed * 1.1 + part.phase) + 1) * 0.32;
         }
         if (part.scanArch) {
-          part.scanArch.position.y = 1.43 + Math.sin(elapsed * 0.48 + part.phase) * 0.035;
-          part.scanBand.rotation.z = Math.PI + Math.sin(elapsed * 0.72 + part.phase) * 0.12;
+          part.scanArch.position.y = 1.43 + Math.sin(safeElapsed * 0.48 + part.phase) * 0.035;
+          part.scanBand.rotation.z = Math.PI + Math.sin(safeElapsed * 0.72 + part.phase) * 0.12;
           part.scanEmitters.forEach((emitter, index) => {
-            emitter.material.emissiveIntensity = 0.7 + (Math.sin(elapsed * 2.6 + index * 0.52 + part.phase) + 1) * 0.9;
+            emitter.material.emissiveIntensity = 0.7 + (Math.sin(safeElapsed * 2.6 + index * 0.52 + part.phase) + 1) * 0.9;
           });
-          part.medDisplay.material.emissiveIntensity = 0.75 + (Math.sin(elapsed * 1.4 + part.phase) + 1) * 0.42;
-          part.pulseTrace.position.x = 1.65 + Math.sin(elapsed * 1.9 + part.phase) * 0.12;
-          part.pulseTrace.scale.x = 0.72 + (Math.sin(elapsed * 2.2 + part.phase) + 1) * 0.18;
+          part.medDisplay.material.emissiveIntensity = 0.75 + (Math.sin(safeElapsed * 1.4 + part.phase) + 1) * 0.42;
+          part.pulseTrace.position.x = 1.65 + Math.sin(safeElapsed * 1.9 + part.phase) * 0.12;
+          part.pulseTrace.scale.x = 0.72 + (Math.sin(safeElapsed * 2.2 + part.phase) + 1) * 0.18;
           part.medDrawers.forEach((drawer, index) => {
-            drawer.position.x = -1.25 + index * 0.05 + Math.sin(elapsed * 0.35 + index) * 0.008;
+            drawer.position.x = -1.25 + index * 0.05 + Math.sin(safeElapsed * 0.35 + index) * 0.008;
           });
-          part.medLamp.intensity = 1.0 + (Math.sin(elapsed * 1.1 + part.phase) + 1) * 0.5;
-          part.medStatus.material.emissiveIntensity = 0.8 + (Math.sin(elapsed * 3.0 + part.phase) + 1) * 1.0;
+          part.medLamp.intensity = 1.0 + (Math.sin(safeElapsed * 1.1 + part.phase) + 1) * 0.5;
+          part.medStatus.material.emissiveIntensity = 0.8 + (Math.sin(safeElapsed * 3.0 + part.phase) + 1) * 1.0;
         }
         if (part.gaugeNeedles) {
           part.gaugeNeedles.forEach((needle, index) => {
-            needle.rotation.z = Math.sin(elapsed * (0.42 + index * 0.09) + part.phase + index * 1.8) * 0.62;
+            needle.rotation.z = Math.sin(safeElapsed * (0.42 + index * 0.09) + part.phase + index * 1.8) * 0.62;
           });
           part.gaugeRims.forEach((rim, index) => {
-            rim.material.emissiveIntensity = 0.55 + (Math.sin(elapsed * 1.6 + part.phase + index) + 1) * 0.42;
+            rim.material.emissiveIntensity = 0.55 + (Math.sin(safeElapsed * 1.6 + part.phase + index) + 1) * 0.42;
           });
           part.screenGrid.forEach((trace, index) => {
-            trace.position.x = Math.sin(elapsed * 0.7 + index * 0.8) * 0.1;
-            trace.material.opacity = 0.55 + (Math.sin(elapsed * 2.1 + index + part.phase) + 1) * 0.2;
+            trace.position.x = Math.sin(safeElapsed * 0.7 + index * 0.8) * 0.1;
+            trace.material.opacity = 0.55 + (Math.sin(safeElapsed * 2.1 + index + part.phase) + 1) * 0.2;
           });
           part.ventSlats.forEach((slat, index) => {
-            slat.rotation.z = -0.22 + Math.sin(elapsed * 0.55 + index * 0.16) * 0.035;
+            slat.rotation.z = -0.22 + Math.sin(safeElapsed * 0.55 + index * 0.16) * 0.035;
           });
           part.lifeStatusLights.forEach((light, index) => {
-            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * (2.0 + index * 0.32) + part.phase) + 1) * 0.85;
+            light.material.emissiveIntensity = 0.65 + (Math.sin(safeElapsed * (2.0 + index * 0.32) + part.phase) + 1) * 0.85;
           });
-          part.lifeScreen.material.emissiveIntensity = 0.72 + (Math.sin(elapsed * 1.25 + part.phase) + 1) * 0.28;
-          part.lifeConsoleLamp.intensity = 0.95 + (Math.sin(elapsed * 0.95 + part.phase) + 1) * 0.42;
+          part.lifeScreen.material.emissiveIntensity = 0.72 + (Math.sin(safeElapsed * 1.25 + part.phase) + 1) * 0.28;
+          part.lifeConsoleLamp.intensity = 0.95 + (Math.sin(safeElapsed * 0.95 + part.phase) + 1) * 0.42;
         }
         if (part.leaves) {
           part.leaves.forEach(({ mesh, phase }) => {
-            mesh.rotation.z += Math.sin(elapsed * 0.72 + phase) * 0.0009;
-            mesh.rotation.x = Math.sin(elapsed * 0.58 + phase) * 0.035;
+            mesh.rotation.z += Math.sin(safeElapsed * 0.72 + phase) * 0.0009;
+            mesh.rotation.x = Math.sin(safeElapsed * 0.58 + phase) * 0.035;
           });
-          const growPulse = 1.15 + (Math.sin(elapsed * 1.45 + part.phase) + 1) * 0.48;
+          const growPulse = 1.15 + (Math.sin(safeElapsed * 1.45 + part.phase) + 1) * 0.48;
           part.growLights.forEach((lamp, index) => {
-            lamp.material.emissiveIntensity = growPulse + Math.sin(elapsed * 0.6 + index) * 0.12;
+            lamp.material.emissiveIntensity = growPulse + Math.sin(safeElapsed * 0.6 + index) * 0.12;
           });
           part.nutrientPipes.forEach((pipe, index) => {
-            pipe.material.emissiveIntensity = 0.4 + (Math.sin(elapsed * 1.8 + index + part.phase) + 1) * 0.28;
+            pipe.material.emissiveIntensity = 0.4 + (Math.sin(safeElapsed * 1.8 + index + part.phase) + 1) * 0.28;
           });
-          part.reservoirGauge.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 2.6 + part.phase) + 1) * 0.75;
-          part.growLamp.intensity = 0.85 + (Math.sin(elapsed * 0.9 + part.phase) + 1) * 0.35;
+          part.reservoirGauge.material.emissiveIntensity = 1.0 + (Math.sin(safeElapsed * 2.6 + part.phase) + 1) * 0.75;
+          part.growLamp.intensity = 0.85 + (Math.sin(safeElapsed * 0.9 + part.phase) + 1) * 0.35;
         }
         if (part.stars) {
           part.stars.forEach(({ mesh, phase }) => {
-            const twinkle = 0.55 + (Math.sin(elapsed * 2.2 + phase) + 1) * 0.48;
+            const twinkle = 0.55 + (Math.sin(safeElapsed * 2.2 + phase) + 1) * 0.48;
             mesh.scale.setScalar(twinkle);
           });
-          part.distantPlanet.rotation.y = elapsed * 0.035;
-          part.planetAtmosphere.rotation.z = elapsed * 0.12;
-          part.planetRing.rotation.z = -0.08 + Math.sin(elapsed * 0.18 + part.phase) * 0.035;
-          part.viewportGlow.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 1.25 + part.phase) + 1) * 0.55;
-          part.viewportLamp.intensity = 0.7 + (Math.sin(elapsed * 0.8 + part.phase) + 1) * 0.35;
+          part.distantPlanet.rotation.y = safeElapsed * 0.035;
+          part.planetAtmosphere.rotation.z = safeElapsed * 0.12;
+          part.planetRing.rotation.z = -0.08 + Math.sin(safeElapsed * 0.18 + part.phase) * 0.035;
+          part.viewportGlow.material.emissiveIntensity = 0.9 + (Math.sin(safeElapsed * 1.25 + part.phase) + 1) * 0.55;
+          part.viewportLamp.intensity = 0.7 + (Math.sin(safeElapsed * 0.8 + part.phase) + 1) * 0.35;
         }
         if (part.statusLights) {
           part.statusLights.forEach((light, index) => {
-            light.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * (2.4 + index * 0.18) + part.phase + index) + 1) * 0.85;
+            light.material.emissiveIntensity = 0.65 + (Math.sin(safeElapsed * (2.4 + index * 0.18) + part.phase + index) + 1) * 0.85;
           });
-          part.tapGlow.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.1 + part.phase) + 1) * 1.1;
-          part.galleyLight.intensity = 1.0 + (Math.sin(elapsed * 1.7 + part.phase) + 1) * 0.7;
+          part.tapGlow.material.emissiveIntensity = 1.2 + (Math.sin(safeElapsed * 3.1 + part.phase) + 1) * 1.1;
+          part.galleyLight.intensity = 1.0 + (Math.sin(safeElapsed * 1.7 + part.phase) + 1) * 0.7;
         }
         if (part.holoGroup) {
-          part.holoGroup.rotation.y = elapsed * 0.24;
-          part.holoGroup.rotation.x = Math.sin(elapsed * 0.42 + part.phase) * 0.12;
+          part.holoGroup.rotation.y = safeElapsed * 0.24;
+          part.holoGroup.rotation.x = Math.sin(safeElapsed * 0.42 + part.phase) * 0.12;
           part.holoOrbit.rotation.z += 0.006;
-          part.holoScanRing.rotation.z = elapsed * 0.42;
-          part.holoScanRing.scale.setScalar(0.94 + (Math.sin(elapsed * 1.8 + part.phase) + 1) * 0.055);
-          part.holoMarker.material.emissiveIntensity = 1.8 + (Math.sin(elapsed * 4.2 + part.phase) + 1) * 1.25;
-          part.holoMaterial.opacity = 0.56 + (Math.sin(elapsed * 1.35 + part.phase) + 1) * 0.1;
+          part.holoScanRing.rotation.z = safeElapsed * 0.42;
+          part.holoScanRing.scale.setScalar(0.94 + (Math.sin(safeElapsed * 1.8 + part.phase) + 1) * 0.055);
+          part.holoMarker.material.emissiveIntensity = 1.8 + (Math.sin(safeElapsed * 4.2 + part.phase) + 1) * 1.25;
+          part.holoMaterial.opacity = 0.56 + (Math.sin(safeElapsed * 1.35 + part.phase) + 1) * 0.1;
           part.briefingRim.material.emissiveIntensity = 0.9 + pulse * 0.85;
           part.briefingLight.intensity = 1.35 + pulse * 1.0;
         }
@@ -2584,104 +2586,104 @@ export function createShipInterior(scene) {
       if (rooms.get('hangar')?.visible) {
       for (const part of animatedHangarParts) {
         if (part.trolley) {
-          part.trolley.position.x = Math.sin(elapsed * 0.24 + part.phase) * 2.4;
-          part.trolley.rotation.z = Math.sin(elapsed * 0.24 + part.phase) * 0.025;
+          part.trolley.position.x = Math.sin(safeElapsed * 0.24 + part.phase) * 2.4;
+          part.trolley.rotation.z = Math.sin(safeElapsed * 0.24 + part.phase) * 0.025;
         }
         // A restrained pendulum motion gives the suspended service hook
         // a believable sense of weight without clipping into the rover.
         if (part.hoistCable) {
-          part.hoistCable.rotation.z = Math.sin(elapsed * 1.15 + part.phase) * 0.035;
+          part.hoistCable.rotation.z = Math.sin(safeElapsed * 1.15 + part.phase) * 0.035;
         }
         if (part.hoistHook) {
-          part.hoistHook.rotation.x = Math.sin(elapsed * 1.15 + part.phase + 0.4) * 0.09;
-          part.hoistHook.rotation.y = Math.sin(elapsed * 0.72 + part.phase) * 0.08;
+          part.hoistHook.rotation.x = Math.sin(safeElapsed * 1.15 + part.phase + 0.4) * 0.09;
+          part.hoistHook.rotation.y = Math.sin(safeElapsed * 0.72 + part.phase) * 0.08;
         }
         if (part.emitterPods) {
           part.emitterPods.forEach((pod, index) => {
-            const pulse = (Math.sin(elapsed * 3.1 + pod.phase) + 1) * 0.5;
+            const pulse = (Math.sin(safeElapsed * 3.1 + pod.phase) + 1) * 0.5;
             pod.emitter.material.emissiveIntensity = 1.2 + pulse * 2.1;
-            pod.halo.rotation.z += delta * (index % 2 ? 0.9 : -0.9);
+            pod.halo.rotation.z += safeDelta * (index % 2 ? 0.9 : -0.9);
             pod.halo.material.emissiveIntensity = 0.65 + pulse * 1.25;
           });
-          part.headerLight.material.emissiveIntensity = 1.35 + (Math.sin(elapsed * 2.0) + 1) * 0.7;
+          part.headerLight.material.emissiveIntensity = 1.35 + (Math.sin(safeElapsed * 2.0) + 1) * 0.7;
           part.portalFeet.forEach((strip, index) => {
-            strip.material.emissiveIntensity = 0.85 + (Math.sin(elapsed * 2.4 + index * 0.8) + 1) * 0.65;
+            strip.material.emissiveIntensity = 0.85 + (Math.sin(safeElapsed * 2.4 + index * 0.8) + 1) * 0.65;
           });
-          part.portalLight.intensity = 1.6 + (Math.sin(elapsed * 2.6) + 1) * 1.0;
+          part.portalLight.intensity = 1.6 + (Math.sin(safeElapsed * 2.6) + 1) * 1.0;
         }
         if (part.wheelTestRollers) {
           part.wheelTestRollers.forEach((roller, index) => {
-            roller.drum.rotation.x += delta * (1.1 + Math.sin(elapsed * 0.7 + roller.phase) * 0.18);
-            roller.sensor.material.emissiveIntensity = 1.1 + (Math.sin(elapsed * 3.4 + roller.phase + index * 0.2) + 1) * 1.05;
+            roller.drum.rotation.x += safeDelta * (1.1 + Math.sin(safeElapsed * 0.7 + roller.phase) * 0.18);
+            roller.sensor.material.emissiveIntensity = 1.1 + (Math.sin(safeElapsed * 3.4 + roller.phase + index * 0.2) + 1) * 1.05;
           });
-          part.consoleLamp.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 2.6) + 1) * 1.1;
-          part.testConsole.rotation.y = Math.sin(elapsed * 0.22) * 0.025;
+          part.consoleLamp.material.emissiveIntensity = 1.0 + (Math.sin(safeElapsed * 2.6) + 1) * 1.1;
+          part.testConsole.rotation.y = Math.sin(safeElapsed * 0.22) * 0.025;
         }
         if (part.alignmentGates) {
           part.alignmentGates.forEach((gate, index) => {
-            const scan = Math.sin(elapsed * 0.58 + gate.phase);
+            const scan = Math.sin(safeElapsed * 0.58 + gate.phase);
             gate.scannerPivot.rotation.y = scan * 0.42;
-            gate.scannerPivot.rotation.x = Math.cos(elapsed * 0.43 + gate.phase) * 0.12;
-            gate.lens.material.emissiveIntensity = 1.4 + (Math.sin(elapsed * 3.8 + gate.phase) + 1) * 1.25;
-            gate.beam.material.opacity = 0.08 + (Math.sin(elapsed * 2.1 + index * 0.9) + 1) * 0.11;
-            gate.statusBar.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 2.7 + gate.phase) + 1) * 0.85;
-            gate.scanLight.intensity = 0.8 + (Math.sin(elapsed * 3.2 + gate.phase) + 1) * 0.85;
+            gate.scannerPivot.rotation.x = Math.cos(safeElapsed * 0.43 + gate.phase) * 0.12;
+            gate.lens.material.emissiveIntensity = 1.4 + (Math.sin(safeElapsed * 3.8 + gate.phase) + 1) * 1.25;
+            gate.beam.material.opacity = 0.08 + (Math.sin(safeElapsed * 2.1 + index * 0.9) + 1) * 0.11;
+            gate.statusBar.material.emissiveIntensity = 0.9 + (Math.sin(safeElapsed * 2.7 + gate.phase) + 1) * 0.85;
+            gate.scanLight.intensity = 0.8 + (Math.sin(safeElapsed * 3.2 + gate.phase) + 1) * 0.85;
           });
         }
         if (part.inspectionArms) {
           part.inspectionArms.forEach((arm, index) => {
-            const sweep = Math.sin(elapsed * 0.38 + arm.phase);
+            const sweep = Math.sin(safeElapsed * 0.38 + arm.phase);
             arm.shoulder.rotation.y = arm.side * (0.12 + sweep * 0.16);
-            arm.shoulder.rotation.z = Math.sin(elapsed * 0.31 + arm.phase) * 0.08;
-            arm.elbow.rotation.y = arm.side * (0.18 + Math.sin(elapsed * 0.52 + arm.phase + 0.8) * 0.2);
-            arm.wrist.rotation.z = Math.sin(elapsed * 0.7 + arm.phase) * 0.16;
-            arm.lens.material.emissiveIntensity = 1.5 + (Math.sin(elapsed * 4.2 + arm.phase) + 1) * 1.15;
-            arm.scanBeam.material.opacity = 0.1 + (Math.sin(elapsed * 2.4 + index) + 1) * 0.09;
-            arm.workLight.intensity = 1.2 + (Math.sin(elapsed * 2.8 + arm.phase) + 1) * 0.9;
+            arm.shoulder.rotation.z = Math.sin(safeElapsed * 0.31 + arm.phase) * 0.08;
+            arm.elbow.rotation.y = arm.side * (0.18 + Math.sin(safeElapsed * 0.52 + arm.phase + 0.8) * 0.2);
+            arm.wrist.rotation.z = Math.sin(safeElapsed * 0.7 + arm.phase) * 0.16;
+            arm.lens.material.emissiveIntensity = 1.5 + (Math.sin(safeElapsed * 4.2 + arm.phase) + 1) * 1.15;
+            arm.scanBeam.material.opacity = 0.1 + (Math.sin(safeElapsed * 2.4 + index) + 1) * 0.09;
+            arm.workLight.intensity = 1.2 + (Math.sin(safeElapsed * 2.8 + arm.phase) + 1) * 0.9;
           });
         }
         if (part.powerUmbilicals) {
           part.powerUmbilicals.forEach(line => {
-            const progress = (elapsed * 0.22 + line.phase) % 1;
+            const progress = (safeElapsed * 0.22 + line.phase) % 1;
             line.pulse.position.copy(line.cableCurve.getPoint(progress));
-            line.pulse.material.emissiveIntensity = 1.7 + (Math.sin(elapsed * 5.2 + line.phase) + 1) * 0.9;
-            line.cableTrace.material.emissiveIntensity = 1.0 + (Math.sin(elapsed * 2.1 + line.phase) + 1) * 0.55;
-            line.status.material.emissiveIntensity = 1.2 + (Math.sin(elapsed * 3.0 + line.phase) + 1) * 0.7;
+            line.pulse.material.emissiveIntensity = 1.7 + (Math.sin(safeElapsed * 5.2 + line.phase) + 1) * 0.9;
+            line.cableTrace.material.emissiveIntensity = 1.0 + (Math.sin(safeElapsed * 2.1 + line.phase) + 1) * 0.55;
+            line.status.material.emissiveIntensity = 1.2 + (Math.sin(safeElapsed * 3.0 + line.phase) + 1) * 0.7;
           });
         }
         if (part.hydraulicLifts) {
           part.hydraulicLifts.forEach((lift, index) => {
-            const stroke = 0.5 + (Math.sin(elapsed * 0.42 + lift.phase) + 1) * 0.16;
+            const stroke = 0.5 + (Math.sin(safeElapsed * 0.42 + lift.phase) + 1) * 0.16;
             lift.piston.position.y = 2.02 + stroke;
             lift.saddle.position.y = 2.62 + stroke;
             lift.collar.position.y = 1.82 + stroke * 0.48;
-            lift.collar.rotation.y = elapsed * (index % 2 === 0 ? 0.42 : -0.42);
-            lift.collar.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 2.2 + lift.phase) + 1) * 0.75;
-            lift.status.material.emissiveIntensity = 0.65 + (Math.sin(elapsed * 1.8 + lift.phase) + 1) * 0.8;
+            lift.collar.rotation.y = safeElapsed * (index % 2 === 0 ? 0.42 : -0.42);
+            lift.collar.material.emissiveIntensity = 0.9 + (Math.sin(safeElapsed * 2.2 + lift.phase) + 1) * 0.75;
+            lift.status.material.emissiveIntensity = 0.65 + (Math.sin(safeElapsed * 1.8 + lift.phase) + 1) * 0.8;
           });
         }
         if (part.beacon) {
-          part.beacon.rotation.y = elapsed * 1.8;
+          part.beacon.rotation.y = safeElapsed * 1.8;
           if (part.beaconLight) {
-            part.beaconLight.intensity = 1.3 + (Math.sin(elapsed * 5.5 + part.phase) + 1) * 0.75;
+            part.beaconLight.intensity = 1.3 + (Math.sin(safeElapsed * 5.5 + part.phase) + 1) * 0.75;
           }
           if (part.workLamp) {
-            part.workLamp.intensity = 27 + (Math.sin(elapsed * 1.6 + part.phase) + 1) * 4;
+            part.workLamp.intensity = 27 + (Math.sin(safeElapsed * 1.6 + part.phase) + 1) * 4;
           }
           if (part.guideStrips) {
-            const pulse = 1.1 + (Math.sin(elapsed * 3.2 + part.phase) + 1) * 0.65;
+            const pulse = 1.1 + (Math.sin(safeElapsed * 3.2 + part.phase) + 1) * 0.65;
             for (const strip of part.guideStrips) strip.material.emissiveIntensity = pulse;
           }
           if (part.dockIndicators) {
-            const dockPulse = 0.65 + (Math.sin(elapsed * 2.4 + part.phase) + 1) * 0.55;
+            const dockPulse = 0.65 + (Math.sin(safeElapsed * 2.4 + part.phase) + 1) * 0.55;
             for (const indicator of part.dockIndicators) indicator.material.emissiveIntensity = dockPulse;
           }
           if (part.bayRing) {
-            part.bayRing.material.emissiveIntensity = 0.9 + (Math.sin(elapsed * 1.7 + part.phase) + 1) * 0.45;
+            part.bayRing.material.emissiveIntensity = 0.9 + (Math.sin(safeElapsed * 1.7 + part.phase) + 1) * 0.45;
           }
           if (part.bayMarkers) {
             for (let i = 0; i < part.bayMarkers.length; i++) {
-              part.bayMarkers[i].material.emissiveIntensity = 0.55 + (Math.sin(elapsed * 2.1 + i * 0.48) + 1) * 0.65;
+              part.bayMarkers[i].material.emissiveIntensity = 0.55 + (Math.sin(safeElapsed * 2.1 + i * 0.48) + 1) * 0.65;
             }
           }
         }
