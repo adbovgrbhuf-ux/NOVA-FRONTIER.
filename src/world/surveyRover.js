@@ -937,15 +937,18 @@ export function createSurveyRover(scene) {
       });
     },
     updateDust(delta, speed, terrainId, traction = 1, throttle = 0, braking = false) {
+      const dt = Number.isFinite(Number(delta)) ? THREE.MathUtils.clamp(Number(delta), 0, 0.1) : 0;
+      const safeSpeed = Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 0;
+      const safeTraction = Number.isFinite(Number(traction)) ? THREE.MathUtils.clamp(Number(traction), 0, 1) : 1;
       const profile = dustProfiles[terrainId] ?? dustProfiles['kepler-outpost'];
       const wheelSlip = THREE.MathUtils.clamp(
         wheelSlipByWheel.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0)
-          + (braking ? (1 - THREE.MathUtils.clamp(traction, 0, 1)) * 0.35 : 0),
+          + (braking ? (1 - safeTraction) * 0.35 : 0),
         0, 1
       );
       dustMaterial.color.setHex(profile.color);
       dustMaterial.size = profile.size * (1 + wheelSlip * 0.38);
-      const moving = speed > profile.threshold || wheelSlip > 0.18;
+      const moving = safeSpeed > profile.threshold || wheelSlip > 0.18;
       dustTrail.visible = moving || dustLives.some(life => life > 0);
       let wheelEmissionTotal = 0;
       for (let wheelIndex = 0; wheelIndex < wheelAnchors.length; wheelIndex += 1) {
@@ -954,7 +957,7 @@ export function createSurveyRover(scene) {
         dustWheelEmissionWeights[wheelIndex] = weight;
         wheelEmissionTotal += weight;
       }
-      if (moving) dustSpawnAccumulator += delta * Math.min(speed * profile.rate + wheelSlip * 7.5, 24);
+      if (moving) dustSpawnAccumulator += dt * Math.min(safeSpeed * profile.rate + wheelSlip * 7.5, 24);
       while (dustSpawnAccumulator >= 1) {
         dustSpawnAccumulator -= 1;
         const index = dustCursor++ % dustCount;
@@ -986,7 +989,7 @@ export function createSurveyRover(scene) {
       let liveParticles = 0;
       for (let index = 0; index < dustCount; index += 1) {
         if (dustLives[index] <= 0) continue;
-        dustLives[index] = Math.max(0, dustLives[index] - delta);
+        dustLives[index] = Math.max(0, dustLives[index] - dt);
         const offset = index * 3;
         if (dustLives[index] <= 0) {
           dustPositions[offset + 1] = -100;
@@ -996,20 +999,22 @@ export function createSurveyRover(scene) {
         const particleVelocity = dustVelocities[index];
         // Planet-specific settling and exponential drag keep dust, ash,
         // suspended sea particles and ice powder from sharing one motion.
-        particleVelocity.y -= profile.settle * delta;
-        const drag = Math.exp(-delta * (0.85 + profile.drift * 0.28));
+        particleVelocity.y -= profile.settle * dt;
+        const drag = Math.exp(-dt * (0.85 + profile.drift * 0.28));
         particleVelocity.x *= drag;
         particleVelocity.z *= drag;
-        particleVelocity.y *= Math.exp(-delta * 0.24);
-        dustPositions[offset] += particleVelocity.x * delta;
-        dustPositions[offset + 1] += particleVelocity.y * delta;
-        dustPositions[offset + 2] += particleVelocity.z * delta;
+        particleVelocity.y *= Math.exp(-dt * 0.24);
+        dustPositions[offset] += particleVelocity.x * dt;
+        dustPositions[offset + 1] += particleVelocity.y * dt;
+        dustPositions[offset + 2] += particleVelocity.z * dt;
       }
       dustGeometry.attributes.position.needsUpdate = true;
       dustMaterial.opacity = liveParticles > 0 ? profile.opacity : 0;
       dustTrail.visible = liveParticles > 0;
     },
     updateSuspension(elapsed, speed, terrainId, delta = 1 / 60, getSurfaceHeight = null) {
+      speed = Number.isFinite(Number(speed)) ? Math.max(0, Number(speed)) : 0;
+      delta = Number.isFinite(Number(delta)) ? THREE.MathUtils.clamp(Number(delta), 0, 0.05) : 0;
       const roughness = TERRAIN_ROUGHNESS[terrainId] ?? 0.08;
       const yaw = rover.rotation.y;
       const cosYaw = Math.cos(yaw);
@@ -1029,9 +1034,10 @@ export function createSurveyRover(scene) {
         const worldX = rover.position.x + anchor.x * cosYaw + anchor.z * sinYaw;
         const worldZ = rover.position.z - anchor.x * sinYaw + anchor.z * cosYaw;
         // Sample the active planet heightfield, retaining the standalone preview fallback.
-        const height = typeof getSurfaceHeight === 'function'
+        const sampledHeight = typeof getSurfaceHeight === 'function'
           ? getSurfaceHeight(worldX, worldZ)
           : sampleTerrain(worldX, worldZ, roughness) + (terrainId === 'kepler-outpost' ? 0 : -0.12);
+        const height = Number.isFinite(sampledHeight) ? sampledHeight : 0;
         terrainHeightSamples[index] = height;
         heightTotal += height;
         if (anchor.x < 0) { leftTotal += height; leftCount += 1; }
