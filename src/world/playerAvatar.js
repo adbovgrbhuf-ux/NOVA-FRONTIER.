@@ -155,9 +155,11 @@ export function createPlayerAvatar(scene) {
   root.userData.characterIdentity = 'Abdullah - commander face reference traits';
 
   let walkTime = 0;
+  let disposed = false;
   return {
     group: root,
     update(cameraAnchor, yaw, delta, speed, hidden = false, jumpHeight = 0) {
+      if (disposed) return;
       const anchor = cameraAnchor && typeof cameraAnchor === 'object' ? cameraAnchor : root.position;
       const anchorX = Number.isFinite(anchor.x) ? anchor.x : 0;
       const anchorZ = Number.isFinite(anchor.z) ? anchor.z : 0;
@@ -203,6 +205,9 @@ export function createPlayerAvatar(scene) {
       beaconRing.rotation.z += animationDelta * 0.18;
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
+      root.visible = false;
       const geometries = new Set();
       const materials = new Set();
       root.traverse(object => {
