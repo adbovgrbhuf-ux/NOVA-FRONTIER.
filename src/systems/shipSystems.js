@@ -1,7 +1,12 @@
 export const SHIP_LIMITS = Object.freeze({ fuel: 100, power: 100, oxygen: 100 });
 
 const finiteClamp = (value, fallback, min, max) => {
-  const numeric = Number(value);
+  let numeric;
+  try {
+    numeric = Number(value);
+  } catch {
+    return fallback;
+  }
   return Number.isFinite(numeric) ? Math.min(max, Math.max(min, numeric)) : fallback;
 };
 
@@ -22,11 +27,15 @@ export function createShipState(savedResources = {}) {
   };
 }
 
-export function simulateSuitAndShip(state, deltaSeconds, {
-  sealed = true,
-  powerLoad = 0.12,
-  oxygenUse = 0.08
-} = {}) {
+export function simulateSuitAndShip(state, deltaSeconds, options = {}) {
+  const safeOptions = options && typeof options === 'object' && !Array.isArray(options)
+    ? options
+    : {};
+  const {
+    sealed = true,
+    powerLoad = 0.12,
+    oxygenUse = 0.08
+  } = safeOptions;
   const dt = finiteClamp(deltaSeconds, 0, 0, 2);
   const safePowerLoad = finiteClamp(powerLoad, 0.12, 0, 10);
   const safeOxygenUse = finiteClamp(oxygenUse, 0.08, 0, 10);
