@@ -3,9 +3,34 @@
  * Circular rock footprints are resolved radially, allowing the rover to slide
  * around curved obstacle edges instead of snapping along world X/Z axes.
  */
+function safeCollisionNumber(value, fallback = NaN) {
+  try {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function resolveCircleCollisions(previous, desired, colliders = [], bodyRadius = 0.85) {
+  if (!previous || !desired || typeof desired.clone !== 'function') return desired ?? null;
   const result = desired.clone();
-  if (!colliders.length) return result;
+  if (!previous || !Number.isFinite(safeCollisionNumber(previous.x)) ||
+      !Number.isFinite(safeCollisionNumber(previous.z)) ||
+      !Number.isFinite(safeCollisionNumber(desired.x)) ||
+      !Number.isFinite(safeCollisionNumber(desired.z))) return result;
+  const safeBodyRadius = Math.max(0, safeCollisionNumber(bodyRadius, 0.85));
+  const safeColliders = Array.isArray(colliders)
+    ? colliders.filter(obstacle =>
+        obstacle &&
+        Number.isFinite(safeCollisionNumber(obstacle.x)) &&
+        Number.isFinite(safeCollisionNumber(obstacle.z)) &&
+        Number.isFinite(safeCollisionNumber(obstacle.radius)) &&
+        safeCollisionNumber(obstacle.radius) >= 0)
+    : [];
+  if (!safeColliders.length) return result;
+  colliders = safeColliders;
+  bodyRadius = safeBodyRadius;
 
   // Continuous swept-circle test prevents fast vehicles crossing thin obstacle footprints
   // between frames. At first contact, remove only the inward part of the remaining motion.
