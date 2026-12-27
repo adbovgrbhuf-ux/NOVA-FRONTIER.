@@ -103,9 +103,13 @@ export function writeSave(state) {
 }
 
 export function completeMission(state, missionId) {
-  if (!Number.isInteger(missionId) || missionId < 1 || missionId > 10) return state;
-  const completedMissions = [...new Set([...state.completedMissions, missionId])].sort((a, b) => a - b);
-  return { ...state, completedMissions, missionId: Math.min(11, Math.max(state.missionId, missionId + 1)) };
+  if (!state || typeof state !== 'object' || !Number.isInteger(missionId) || missionId < 1 || missionId > 10) return state;
+  const existing = Array.isArray(state.completedMissions)
+    ? state.completedMissions.filter(id => Number.isInteger(id) && id >= 1 && id <= 10)
+    : [];
+  const completedMissions = [...new Set([...existing, missionId])].sort((a, b) => a - b);
+  const currentMission = Number.isInteger(state.missionId) ? state.missionId : 1;
+  return { ...state, completedMissions, missionId: Math.min(11, Math.max(1, currentMission, missionId + 1)) };
 }
 
 export function resetSave() {
@@ -119,7 +123,8 @@ export function exportSave(state) {
 
 export function importSave(jsonText) {
   const parsed = JSON.parse(jsonText);
-  if (parsed?.version !== 1 || !Number.isInteger(parsed.missionId) || parsed.missionId < 1 || parsed.missionId > 11) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+    || parsed.version !== 1 || !Number.isInteger(parsed.missionId) || parsed.missionId < 1 || parsed.missionId > 11) {
     throw new Error('Invalid NOVA FRONTIER save file.');
   }
   return normalizeSave(parsed);
