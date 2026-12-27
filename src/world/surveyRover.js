@@ -630,7 +630,7 @@ export function createSurveyRover(scene) {
       rover.position.copy(position);
       rover.rotation.y = yaw;
     },
-    roll(travelDistance, throttle = 0, surfaceTraction = 1, delta = 1 / 60, steeringAngle = 0, braking = false) {
+    roll(travelDistance, throttle = 0, surfaceTraction = 1, delta = 1 / 60, steeringAngle = 0, braking = false, forwardGrade = 0) {
       // Wheel radius is 0.72m; convert signed ground travel into wheel rotation.
       const curvature = Math.tan(THREE.MathUtils.clamp(steeringAngle, -0.6, 0.6)) / 3.7;
       // Outer wheels travel farther than inner wheels during a turn.
@@ -638,6 +638,10 @@ export function createSurveyRover(scene) {
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
       const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
       const driveLoadTransfer = braking ? 0.075 : THREE.MathUtils.clamp(throttle, -1, 1) * 0.045;
+      // Uphill gravity shifts static support toward the rear axle; downhill
+      // grades shift it forward. Feed that load into each wheel's suspension
+      // so contact support and per-wheel grip respond to the actual slope.
+      const gradeLoadTransfer = -THREE.MathUtils.clamp(forwardGrade, -0.65, 0.65) * 0.09;
       const roverSpeed = Math.abs(travelDistance) / Math.max(delta, 0.001);
       const corneringLoadTransfer = -Math.sign(steeringInput)
         * THREE.MathUtils.clamp(roverSpeed / 8, 0, 1)
@@ -645,7 +649,7 @@ export function createSurveyRover(scene) {
       wheelAnchors.forEach(({ x, z, wheel }, index) => {
         // Braking/drive shifts load between axles; cornering shifts it
         // toward the outside wheels in proportion to speed and steering.
-        const axleLoadTransfer = z < 0 ? driveLoadTransfer : -driveLoadTransfer;
+        const combinedAxleTransfer = driveLoadTransfer + gradeLoadTransfer;\n        const axleLoadTransfer = z < 0 ? combinedAxleTransfer : -combinedAxleTransfer;
         const lateralLoadTransfer = Math.sign(x) * corneringLoadTransfer;
         const targetLoadTransfer = axleLoadTransfer + lateralLoadTransfer;
         // Smooth load migration through the suspension instead of applying
