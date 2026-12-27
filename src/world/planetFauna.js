@@ -197,12 +197,13 @@ export function createPlanetFauna(scene){
          !Number.isFinite(maxDistance) || maxDistance<0) return null;
       // Find the nearest visible lifeform without allocating and sorting
       // temporary arrays each time the scanner requests nearby fauna.
+      const queryPosition = new THREE.Vector3(position.x, position.y, position.z);
       const maxDistanceSquared=maxDistance*maxDistance;
       let nearest=null;
       let nearestDistanceSquared=maxDistanceSquared;
       for(const item of activeCreatures){
         if(!item.object.visible)continue;
-        const distanceSquared=position.distanceToSquared(item.object.position);
+        const distanceSquared=queryPosition.distanceToSquared(item.object.position);
         if(distanceSquared<nearestDistanceSquared){
           nearest=item;
           nearestDistanceSquared=distanceSquared;
