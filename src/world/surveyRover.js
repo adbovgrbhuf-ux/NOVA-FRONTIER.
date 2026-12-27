@@ -687,20 +687,25 @@ export function createSurveyRover(scene) {
         );
         // A lightly loaded wheel with weak contact spins up more readily than
         // a planted wheel, even when both share the same planetary surface.
-        const wheelSlip = driveTorque * (1 - wheelGrip)
+        const driveSlip = driveTorque * (1 - wheelGrip)
           * (1.35 - suspensionLoad * 0.55)
           * (1.18 - wheelSupport * 0.42) * 1.35;
-        wheelSlipByWheel[index] = wheelSlip;
         // Reduced contact support makes the individual wheel more prone to
         // locking under braking, while grounded, loaded wheels keep rolling.
         const brakeLock = braking
           ? THREE.MathUtils.clamp(((1 - wheelGrip) * 0.58 + 0.08)
             * (1.2 - suspensionLoad * 0.35) * (1.15 - wheelSupport * 0.3), 0.06, 0.78)
           : 0;
+        // Track braking skid per tire as well as powered wheelspin so dust
+        // responds to the wheel that is actually losing traction.
+        const brakingSlip = brakeLock * THREE.MathUtils.clamp(roverSpeed / 8, 0, 1) * 0.22;
+        wheelSlipByWheel[index] = THREE.MathUtils.clamp(
+          Math.abs(driveSlip) + brakingSlip, 0, 1
+        );
         const sidePathFactor = THREE.MathUtils.clamp(1 - x * curvature, 0.62, 1.38);
         const axleScrub = Math.abs(z) > 1 ? Math.abs(curvature) * 0.035 : 0;
         const angularTravel = -travelDistance * (sidePathFactor - axleScrub) * (1 - brakeLock) / 0.72;
-        wheel.rotation.x += angularTravel + wheelSlip;
+        wheel.rotation.x += angularTravel + driveSlip;
       });
     },
     setSteering(angle) {
