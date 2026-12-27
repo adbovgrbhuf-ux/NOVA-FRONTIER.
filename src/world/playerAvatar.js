@@ -5,6 +5,7 @@ import * as THREE from 'three';
  * All geometry is generated locally: no external assets or network requests.
  */
 export function createPlayerAvatar(scene) {
+  if (!scene || typeof scene.add !== 'function') throw new TypeError('A valid THREE scene is required.');
   const root = new THREE.Group();
   root.name = 'NOVA FRONTIER - articulated explorer';
 
@@ -157,22 +158,29 @@ export function createPlayerAvatar(scene) {
   return {
     group: root,
     update(cameraAnchor, yaw, delta, speed, hidden = false, jumpHeight = 0) {
-      const forwardX = -Math.sin(yaw);
-      const forwardZ = -Math.cos(yaw);
-      root.position.set(cameraAnchor.x + forwardX * 3.25, 0, cameraAnchor.z + forwardZ * 3.25);
-      root.rotation.y = yaw;
+      const anchor = cameraAnchor && typeof cameraAnchor === 'object' ? cameraAnchor : root.position;
+      const anchorX = Number.isFinite(anchor.x) ? anchor.x : 0;
+      const anchorZ = Number.isFinite(anchor.z) ? anchor.z : 0;
+      const safeYaw = Number.isFinite(yaw) ? yaw : 0;
+      const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.05) : 0;
+      const safeSpeed = Number.isFinite(speed) ? Math.max(0, speed) : 0;
+      const safeJumpHeight = Number.isFinite(jumpHeight) ? Math.max(0, jumpHeight) : 0;
+      const forwardX = -Math.sin(safeYaw);
+      const forwardZ = -Math.cos(safeYaw);
+      root.position.set(anchorX + forwardX * 3.25, 0, anchorZ + forwardZ * 3.25);
+      root.rotation.y = safeYaw;
       root.visible = !hidden;
       if (hidden) return;
 
-      const movement = THREE.MathUtils.clamp(speed / 5.5, 0, 1);
+      const movement = THREE.MathUtils.clamp(safeSpeed / 5.5, 0, 1);
       // Keep procedural animation stable after app suspension or a long frame.
-      const animationDelta = THREE.MathUtils.clamp(delta, 0, 0.05);
+      const animationDelta = safeDelta;
       walkTime += animationDelta * (2.8 + movement * 8.5);
       const breathing = Math.sin(walkTime * 0.42) * 0.012;
       torsoMesh.scale.y = 1 + breathing;
       const stride = Math.sin(walkTime) * 0.62 * movement;
       const counterStride = Math.sin(walkTime + Math.PI) * 0.62 * movement;
-      const airborne = THREE.MathUtils.clamp(jumpHeight / 1.35, 0, 1);
+      const airborne = THREE.MathUtils.clamp(safeJumpHeight / 1.35, 0, 1);
       for (const leg of legPivots) {
         const swing = leg.side < 0 ? stride : counterStride;
         leg.hip.rotation.x = swing + airborne * 0.42;
