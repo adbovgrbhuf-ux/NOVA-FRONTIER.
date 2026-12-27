@@ -1,40 +1,52 @@
 import { PLANETS, getPlanet } from '../data/planetCatalog.js';
 
+const DEFAULT_PLANET = 'kepler-outpost';
+const ROUTE_STATUSES = new Set(['idle', 'plotted', 'arrived']);
+
 export function createNavigationState(saved = {}) {
-  return {
-    currentPlanet: saved.currentPlanet ?? 'kepler-outpost',
-    destination: saved.destination ?? null,
-    routeStatus: saved.routeStatus ?? 'idle',
-    visited: Array.isArray(saved.visited) ? [...saved.visited] : ['kepler-outpost']
-  };
+  const source = saved && typeof saved === 'object' ? saved : {};
+  const currentPlanet = getPlanet(source.currentPlanet) ? source.currentPlanet : DEFAULT_PLANET;
+  const candidateDestination = typeof source.destination === 'string' && getPlanet(source.destination)
+    ? source.destination
+    : null;
+  const destination = candidateDestination === currentPlanet ? null : candidateDestination;
+  const visited = Array.isArray(source.visited)
+    ? [...new Set(source.visited.filter(id => typeof id === 'string' && getPlanet(id)))]
+    : [];
+  if (!visited.includes(currentPlanet)) visited.push(currentPlanet);
+  const routeStatus = ROUTE_STATUSES.has(source.routeStatus)
+    ? source.routeStatus
+    : destination ? 'plotted' : 'idle';
+  return { currentPlanet, destination, routeStatus, visited };
 }
 
 export function plotRoute(navigation, planetId, fuelAvailable) {
+  const current = createNavigationState(navigation);
   const target = getPlanet(planetId);
-  if (!target) return { ok: false, reason: 'unknown-destination', navigation };
-  if (planetId === navigation.currentPlanet) return { ok: false, reason: 'already-here', navigation };
+  if (!target) return { ok: false, reason: 'unknown-destination', navigation: current };
+  if (planetId === current.currentPlanet) return { ok: false, reason: 'already-here', navigation: current };
   const availableFuel = Number(fuelAvailable);
   if (!Number.isFinite(availableFuel) || availableFuel < 5) {
-    return { ok: false, reason: 'insufficient-fuel', navigation };
+    return { ok: false, reason: 'insufficient-fuel', navigation: current };
   }
   return {
     ok: true,
     fuelCost: 5,
-    navigation: { ...navigation, destination: planetId, routeStatus: 'plotted' },
+    navigation: { ...current, destination: planetId, routeStatus: 'plotted' },
     target
   };
 }
 
 export function arriveAtDestination(navigation) {
-  const destination = navigation?.destination;
-  if (!destination || !getPlanet(destination)) return navigation;
-  const visited = Array.isArray(navigation.visited) ? navigation.visited : [];
+  const current = createNavigationState(navigation);
+  const destination = current.destination;
+  if (!destination) return current;
   return {
-    ...navigation,
+    ...current,
     currentPlanet: destination,
     destination: null,
     routeStatus: 'arrived',
-    visited: [...new Set([...visited, destination])]
+    visited: [...new Set([...current.visited, destination])]
   };
 }
 
