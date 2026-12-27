@@ -55,10 +55,10 @@ export function getGroundSignalContacts(planetId, position, heading = 0, discove
 
 export function getNearestGroundSignal(planetId, position, heading = 0, discoveredEntries = []) {
   if (!position) return null;
-  const x = Number(position.x);
-  const z = Number(position.z);
+  const x = safeNumber(position.x);
+  const z = safeNumber(position.z);
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
-  const safeHeading = Number.isFinite(Number(heading)) ? Number(heading) : 0;
+  const safeHeading = safeNumber(heading, 0);
   const nodes = SCAN_NODES[planetId] ?? [];
   const discovered = new Set(Array.isArray(discoveredEntries) ? discoveredEntries : []);
   let nearest = null;
@@ -95,8 +95,8 @@ export function getGroundScannerRange(upgradeLevel = 0) {
   return GROUND_SCANNER_RANGE + safeLevel * 8;
 }
 export function getGroundScannerLockRange(upgradeLevel = 0) {
-  const level = Number(upgradeLevel);
-  const safeLevel = Number.isFinite(level) ? Math.max(0, Math.min(3, Math.floor(level))) : 0;
+  const level = safeNumber(upgradeLevel, 0);
+  const safeLevel = Math.max(0, Math.min(3, Math.floor(level)));
   return GROUND_SCANNER_LOCK_RANGE + safeLevel * 2;
 }
 export function getGroundSignalNodes(planetId) {
