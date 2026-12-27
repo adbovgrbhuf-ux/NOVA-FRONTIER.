@@ -582,6 +582,8 @@ export function createSurveyRover(scene) {
   let suspensionInitialized = false;
   const wheelSuspensionOffsets = new Float32Array(6);
   const wheelSuspensionVelocities = new Float32Array(6);
+  const terrainHeightSamples = new Float32Array(6);
+  const wheelTargetOffsets = new Float32Array(6);
   const previousWheelTargets = new Float32Array(6);
   const antiRollForces = new Float32Array(6);
   let wheelTargetsInitialized = false;
@@ -910,33 +912,38 @@ export function createSurveyRover(scene) {
       const yaw = rover.rotation.y;
       const cosYaw = Math.cos(yaw);
       const sinYaw = Math.sin(yaw);
-      const samples = wheelAnchors.map(({ x, z }) => {
-        const worldX = rover.position.x + x * cosYaw + z * sinYaw;
-        const worldZ = rover.position.z - x * sinYaw + z * cosYaw;
-        // Sample the exact active planet heightfield when supplied by the world system.
-        // Keep the local procedural profile as a safe fallback for standalone previews.
-        return typeof getSurfaceHeight === 'function'
+      // Reuse fixed-size buffers to avoid temporary arrays during every physics frame.
+      let heightTotal = 0;
+      let leftTotal = 0;
+      let rightTotal = 0;
+      let frontTotal = 0;
+      let rearTotal = 0;
+      let leftCount = 0;
+      let rightCount = 0;
+      let frontCount = 0;
+      let rearCount = 0;
+      for (let index = 0; index < wheelAnchors.length; index += 1) {
+        const anchor = wheelAnchors[index];
+        const worldX = rover.position.x + anchor.x * cosYaw + anchor.z * sinYaw;
+        const worldZ = rover.position.z - anchor.x * sinYaw + anchor.z * cosYaw;
+        // Sample the active planet heightfield, retaining the standalone preview fallback.
+        const height = typeof getSurfaceHeight === 'function'
           ? getSurfaceHeight(worldX, worldZ)
           : sampleTerrain(worldX, worldZ, roughness) + (terrainId === 'kepler-outpost' ? 0 : -0.12);
-      });
+        terrainHeightSamples[index] = height;
+        heightTotal += height;
+        if (anchor.x < 0) { leftTotal += height; leftCount += 1; }
+        else { rightTotal += height; rightCount += 1; }
+        if (anchor.z < 0) { frontTotal += height; frontCount += 1; }
+        else { rearTotal += height; rearCount += 1; }
+      }
 
-      const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
-      // Derive axle and side averages from anchor coordinates, not array ordering.
+      const average = heightTotal / wheelAnchors.length;
       // Local -Z is forward; negative X is the rover's left side.
-      const averageFor = predicate => {
-        let total = 0;
-        let count = 0;
-        samples.forEach((value, index) => {
-          if (!predicate(wheelAnchors[index])) return;
-          total += value;
-          count += 1;
-        });
-        return count ? total / count : average;
-      };
-      const left = averageFor(anchor => anchor.x < 0);
-      const right = averageFor(anchor => anchor.x > 0);
-      const front = averageFor(anchor => anchor.z < 0);
-      const rear = averageFor(anchor => anchor.z > 0);
+      const left = leftCount ? leftTotal / leftCount : average;
+      const right = rightCount ? rightTotal / rightCount : average;
+      const front = frontCount ? frontTotal / frontCount : average;
+      const rear = rearCount ? rearTotal / rearCount : average;
       const bounce = Math.sin(elapsed * 8.5) * Math.min(speed / 20, 1) * roughness * 0.12;
 
       // Height samples already include each planet's terrain offset.
@@ -984,9 +991,12 @@ export function createSurveyRover(scene) {
       const springStrength = 48 + roughness * 18 + normalizedSpeed * 5;
       const compressionDamping = 13.5 + normalizedSpeed * 8 + roughness * 3;
       const reboundDamping = 11.5 + normalizedSpeed * 4;
-      const targetOffsets = samples.map(height =>
-        THREE.MathUtils.clamp((height - average) * (0.8 + roughness * 0.35), -0.34, 0.34)
-      );
+      for (let index = 0; index < wheelAnchors.length; index += 1) {
+        wheelTargetOffsets[index] = THREE.MathUtils.clamp(
+          (terrainHeightSamples[index] - average) * (0.8 + roughness * 0.35),
+          -0.34, 0.34
+        );
+      }
       // Reuse the six-wheel force buffer to avoid allocating every physics frame.
       antiRollForces.fill(0);
       // Wheel order is left front/middle/rear followed by right front/middle/rear.
@@ -997,24 +1007,25 @@ export function createSurveyRover(scene) {
         const leftIndex = axle;
         const rightIndex = axle + 3;
         const axleDifference = wheelSuspensionOffsets[leftIndex] - wheelSuspensionOffsets[rightIndex];
-        const targetDifference = targetOffsets[leftIndex] - targetOffsets[rightIndex];
+        const targetDifference = wheelTargetOffsets[leftIndex] - wheelTargetOffsets[rightIndex];
         const antiRollForce = (targetDifference - axleDifference) * antiRollStrength;
         antiRollForces[leftIndex] -= antiRollForce;
         antiRollForces[rightIndex] += antiRollForce;
       }
-      wheelAnchors.forEach(({ wheel }, index) => {
+      for (let index = 0; index < wheelAnchors.length; index += 1) {
+        const wheel = wheelAnchors[index].wheel;
         // Estimate how quickly the terrain target is moving beneath this tire.
         // Damping against relative wheel/terrain motion helps the suspension
         // follow sharp rocks without treating every rise as a stationary spring target.
         const terrainTargetVelocity = wheelTargetsInitialized && physicsDelta > 0
           ? THREE.MathUtils.clamp(
-            (targetOffsets[index] - previousWheelTargets[index]) / physicsDelta,
+            (wheelTargetOffsets[index] - previousWheelTargets[index]) / physicsDelta,
             -5, 5
           )
           : 0;
-        previousWheelTargets[index] = targetOffsets[index];
+        previousWheelTargets[index] = wheelTargetOffsets[index];
         // Integrate each wheel independently; the anti-roll term couples only its opposite wheel.
-        const displacement = targetOffsets[index] - wheelSuspensionOffsets[index];
+        const displacement = wheelTargetOffsets[index] - wheelSuspensionOffsets[index];
         const travelRatio = Math.abs(wheelSuspensionOffsets[index]) / 0.36;
         const bumpStop = Math.sign(wheelSuspensionOffsets[index]) *
           Math.pow(Math.max(0, travelRatio - 0.72), 2) * 34;
@@ -1045,9 +1056,11 @@ export function createSurveyRover(scene) {
         }
         const wheelOffset = wheelSuspensionOffsets[index];
         wheel.position.y = .78 + wheelOffset;
-        const linksForWheel = suspensionLinks.slice(index * 3, index * 3 + 3);
-        linksForWheel.forEach(link => updateSuspensionLink(link, wheelOffset));
-      });
+        const linkStart = index * 3;
+        for (let linkIndex = linkStart; linkIndex < linkStart + 3; linkIndex += 1) {
+          updateSuspensionLink(suspensionLinks[linkIndex], wheelOffset);
+        }
+      }
       wheelTargetsInitialized = true;
     },
     getSuspensionTelemetry() {
