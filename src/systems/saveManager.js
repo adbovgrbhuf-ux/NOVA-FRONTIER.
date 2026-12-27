@@ -97,8 +97,10 @@ export function loadSave() {
 }
 
 export function writeSave(state) {
-  const snapshot = { ...state, updatedAt: new Date().toISOString() };
   try {
+    const source = state && typeof state === 'object' && !Array.isArray(state) ? state : {};
+    const snapshot = normalizeSave({ ...source, version: 1 });
+    snapshot.updatedAt = new Date().toISOString();
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
     return { ok: true, state: snapshot };
   } catch (error) {
