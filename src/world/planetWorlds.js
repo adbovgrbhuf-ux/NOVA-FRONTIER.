@@ -297,6 +297,7 @@ export function createPlanetWorlds(scene) {
     const frostTint = new THREE.Color(0xf0fbff);
     const oxidationTint = new THREE.Color(0x392b29);
     const wetSedimentTint = new THREE.Color(0x244e63);
+    const terrainVertexColor = new THREE.Color();
     for (let vertex = 0; vertex < terrainVertices.count; vertex += 1) {
       const worldX = terrainVertices.getX(vertex);
       const worldZ = -terrainVertices.getY(vertex);
@@ -316,7 +317,7 @@ export function createPlanetWorlds(scene) {
         0.78,
         1.12
       );
-      const vertexColor = terrainBaseColor.clone().multiplyScalar(variation);
+      const vertexColor = terrainVertexColor.copy(terrainBaseColor).multiplyScalar(variation);
       const veinMask = THREE.MathUtils.smoothstep(mineralVein + patchA * 0.24, 0.48, 0.91);
       const sedimentMask = THREE.MathUtils.smoothstep(patchB - patchA * 0.18, 0.42, 0.94) * 0.22;
       vertexColor.lerp(terrainAccentColor, veinMask * (id === 'vesper-9' ? 0.28 : id === 'nacre' ? 0.2 : 0.16));
