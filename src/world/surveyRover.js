@@ -1064,49 +1064,69 @@ export function createSurveyRover(scene) {
       wheelTargetsInitialized = true;
     },
     getSuspensionTelemetry() {
-      const averageCompression = wheelSuspensionOffsets.reduce((sum, value) => sum + value, 0) / wheelSuspensionOffsets.length;
-      const peakCompression = Math.max(...wheelSuspensionOffsets.map(value => Math.abs(value)));
-      // A wheel near full droop contributes less reliable ground support.
-      const wheelContactSupport = Array.from(wheelSuspensionOffsets, value =>
-        THREE.MathUtils.clamp((value + 0.24) / 0.48, 0.05, 1)
-      );
-      // Report only the portion of spring load that can be transmitted through
-      // actual terrain contact; a drooped wheel must not appear fully grounded.
-      const wheelLoads = Array.from(wheelSuspensionOffsets, (value, index) =>
-        Math.round(THREE.MathUtils.clamp(
-          0.5 + value / 0.72 + wheelDynamicLoadTransfer[index],
+      // Build the public telemetry arrays once per read, while keeping all
+      // aggregate calculations allocation-free and aligned with wheel anchors.
+      const wheelContactSupport = new Array(6);
+      const wheelLoads = new Array(6);
+      let compressionTotal = 0;
+      let peakCompression = 0;
+      let supportTotal = 0;
+      let groundedWheelCount = 0;
+      let loadTotal = 0;
+      let minLoad = Infinity;
+      let maxLoad = -Infinity;
+      let leftLoadTotal = 0;
+      let rightLoadTotal = 0;
+      let frontLoadTotal = 0;
+      let rearLoadTotal = 0;
+      let leftCount = 0;
+      let rightCount = 0;
+      let frontCount = 0;
+      let rearCount = 0;
+
+      for (let index = 0; index < wheelSuspensionOffsets.length; index += 1) {
+        const offset = wheelSuspensionOffsets[index];
+        const absoluteCompression = Math.abs(offset);
+        compressionTotal += offset;
+        if (absoluteCompression > peakCompression) peakCompression = absoluteCompression;
+
+        const support = THREE.MathUtils.clamp((offset + 0.24) / 0.48, 0.05, 1);
+        const load = Math.round(THREE.MathUtils.clamp(
+          0.5 + offset / 0.72 + wheelDynamicLoadTransfer[index],
           0.08, 1
-        ) * wheelContactSupport[index] * 100)
-      );
-      const contactCoverage = wheelContactSupport.reduce((sum, value) => sum + value, 0) / wheelContactSupport.length;
-      const groundedWheelCount = wheelContactSupport.filter(value => value >= 0.55).length;
-      const contactLoad = wheelLoads.reduce((sum, value) => sum + value, 0) / (wheelLoads.length * 100);
-      const loadSpread = (Math.max(...wheelLoads) - Math.min(...wheelLoads)) / 100;
-      const averageLoad = predicate => {
-        let total = 0;
-        let count = 0;
-        wheelAnchors.forEach((anchor, index) => {
-          if (!predicate(anchor)) return;
-          total += wheelLoads[index];
-          count += 1;
-        });
-        return count ? total / count : 0;
-      };
-      const leftLoad = averageLoad(anchor => anchor.x < 0);
-      const rightLoad = averageLoad(anchor => anchor.x > 0);
-      const frontLoad = averageLoad(anchor => anchor.z < 0);
-      const rearLoad = averageLoad(anchor => anchor.z > 0);
+        ) * support * 100);
+        const anchor = wheelAnchors[index];
+        wheelContactSupport[index] = support;
+        wheelLoads[index] = load;
+        supportTotal += support;
+        loadTotal += load;
+        if (support >= 0.55) groundedWheelCount += 1;
+        if (load < minLoad) minLoad = load;
+        if (load > maxLoad) maxLoad = load;
+
+        if (anchor.x < 0) { leftLoadTotal += load; leftCount += 1; }
+        else { rightLoadTotal += load; rightCount += 1; }
+        if (anchor.z < 0) { frontLoadTotal += load; frontCount += 1; }
+        else { rearLoadTotal += load; rearCount += 1; }
+      }
+
+      const leftLoad = leftCount ? leftLoadTotal / leftCount : 0;
+      const rightLoad = rightCount ? rightLoadTotal / rightCount : 0;
+      const frontLoad = frontCount ? frontLoadTotal / frontCount : 0;
+      const rearLoad = rearCount ? rearLoadTotal / rearCount : 0;
+      const contactCoverage = supportTotal / wheelContactSupport.length;
+      const contactLoad = loadTotal / (wheelLoads.length * 100);
+      const loadSpread = (maxLoad - minLoad) / 100;
       const lateralLoadImbalance = Math.abs(leftLoad - rightLoad) / 100;
       const longitudinalLoadImbalance = Math.abs(frontLoad - rearLoad) / 100;
-      // Stability now reflects both axle and side-to-side balance, not only
-      // the single most-loaded and least-loaded wheel.
+      // Stability reflects both axle and side-to-side balance.
       const contactStability = THREE.MathUtils.clamp(
         1 - loadSpread * 0.12
           - Math.max(lateralLoadImbalance, longitudinalLoadImbalance) * 0.16,
         0.72, 1
       );
       return {
-        averageCompression,
+        averageCompression: compressionTotal / wheelSuspensionOffsets.length,
         peakCompression,
         pitch: chassisPitch,
         roll: chassisRoll,
