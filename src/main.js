@@ -1375,7 +1375,8 @@ function showToast(message) {
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), .05);
+  const frameDelta = clock.getDelta();
+  const dt = Number.isFinite(frameDelta) ? THREE.MathUtils.clamp(frameDelta, 0, 0.05) : 0;
   scannerCooldown = Math.max(0, scannerCooldown - dt);
   for (let index = roverExtractionEffects.length - 1; index >= 0; index -= 1) {
     if (!roverExtractionEffects[index].update(dt)) {
@@ -1383,7 +1384,7 @@ function animate() {
       roverExtractionEffects.splice(index, 1);
     }
   }
-  worldElapsed += dt;
+  worldElapsed = Number.isFinite(worldElapsed) ? Math.max(0, worldElapsed + dt) : 0;
   if (openingCinematicActive && !dialogueBox.hidden) {
     const cameraBlend = 1 - Math.exp(-2.4 * dt);
     cinematicCameraGoal.copy(openingShotPosition);
