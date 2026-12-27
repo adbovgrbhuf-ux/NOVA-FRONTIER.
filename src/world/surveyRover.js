@@ -990,13 +990,15 @@ export function createSurveyRover(scene) {
       // Reuse the six-wheel force buffer to avoid allocating every physics frame.
       antiRollForces.fill(0);
       // Wheel order is left front/middle/rear followed by right front/middle/rear.
-      // Opposing axle forces resist excessive chassis roll without locking wheel travel.
+      // Let the axles articulate freely while crawling, then add roll resistance
+      // progressively at speed without tying the six wheels into one rigid beam.
+      const antiRollStrength = 8.8 + normalizedSpeed * 5.2 + roughness * 2.2;
       for (let axle = 0; axle < 3; axle += 1) {
         const leftIndex = axle;
         const rightIndex = axle + 3;
         const axleDifference = wheelSuspensionOffsets[leftIndex] - wheelSuspensionOffsets[rightIndex];
         const targetDifference = targetOffsets[leftIndex] - targetOffsets[rightIndex];
-        const antiRollForce = (targetDifference - axleDifference) * 10.5;
+        const antiRollForce = (targetDifference - axleDifference) * antiRollStrength;
         antiRollForces[leftIndex] -= antiRollForce;
         antiRollForces[rightIndex] += antiRollForce;
       }
