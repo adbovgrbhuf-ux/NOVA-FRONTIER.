@@ -1840,9 +1840,22 @@ addEventListener('resize', () => {
 
 // Mobile browsers may suspend or discard a tab without firing beforeunload.
 // Persist the same complete state when the document is backgrounded or page-hidden.
+function clearMovementInput() {
+  for (const code of Object.keys(keys)) keys[code] = false;
+  jumpLatch = false;
+}
+
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') persistShipState();
+  if (document.visibilityState === 'hidden') {
+    clearMovementInput();
+    persistShipState();
+  }
 });
 
-addEventListener('pagehide', persistShipState);
+// Release held movement controls when Android or the browser takes focus away.
+addEventListener('blur', clearMovementInput);
+addEventListener('pagehide', () => {
+  clearMovementInput();
+  persistShipState();
+});
 addEventListener('beforeunload', persistShipState);
