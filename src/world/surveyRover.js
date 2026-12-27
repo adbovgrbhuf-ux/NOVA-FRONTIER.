@@ -638,10 +638,16 @@ export function createSurveyRover(scene) {
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
       const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
       const driveLoadTransfer = braking ? 0.075 : THREE.MathUtils.clamp(throttle, -1, 1) * 0.045;
+      const roverSpeed = Math.abs(travelDistance) / Math.max(delta, 0.001);
+      const corneringLoadTransfer = -Math.sign(steeringInput)
+        * THREE.MathUtils.clamp(roverSpeed / 8, 0, 1)
+        * THREE.MathUtils.clamp(Math.abs(steeringInput) * 0.12, 0, 0.075);
       wheelAnchors.forEach(({ x, z, wheel }, index) => {
-        // A lightly loaded wheel spins and skids more readily than a planted wheel.
+        // Braking/drive shifts load between axles; cornering shifts it
+        // toward the outside wheels in proportion to speed and steering.
         const axleLoadTransfer = z < 0 ? driveLoadTransfer : -driveLoadTransfer;
-        wheelDynamicLoadTransfer[index] = axleLoadTransfer;
+        const lateralLoadTransfer = Math.sign(x) * corneringLoadTransfer;
+        wheelDynamicLoadTransfer[index] = axleLoadTransfer + lateralLoadTransfer;
         const suspensionLoad = THREE.MathUtils.clamp(
           0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
           0.08, 1
