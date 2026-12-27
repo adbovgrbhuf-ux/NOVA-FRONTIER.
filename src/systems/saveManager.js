@@ -18,7 +18,12 @@ const GRAPHICS_LEVELS = new Set(['low', 'medium', 'high', 'ultra']);
 const CAMERA_MODES = new Set(['first-person', 'third-person']);
 
 function finiteNumber(value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
-  const number = Number(value);
+  let number;
+  try {
+    number = Number(value);
+  } catch {
+    number = Number.NaN;
+  }
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
 }
 
