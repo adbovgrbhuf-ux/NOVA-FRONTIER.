@@ -3,16 +3,22 @@ import { LIFEFORM_CATALOG } from '../data/xenobiologyCatalog.js';
 import { getGroundSignalNodes } from '../systems/groundScanner.js';
 
 export function renderCampaignPanel(root, saveState, language = 'en') {
-  if (!root) return;
-  const campaignComplete = saveState.missionId > 10 || (saveState.completedMissions ?? []).includes(10);
-  const mission = getMission(saveState.missionId);
-  const chapter = getChapterForMission(saveState.missionId);
-  const completed = new Set(saveState.completedMissions);
-  const discovered = new Set(saveState.discoveredEntries ?? []);
+  if (!root || typeof root !== 'object') return;
+  const state = saveState && typeof saveState === 'object' && !Array.isArray(saveState) ? saveState : {};
+  const missionValue = Number(state.missionId);
+  const missionId = Number.isSafeInteger(missionValue) && missionValue > 0 ? missionValue : 1;
+  const completedMissions = Array.isArray(state.completedMissions) ? state.completedMissions : [];
+  const discoveredEntries = Array.isArray(state.discoveredEntries) ? state.discoveredEntries : [];
+  const safeLanguage = typeof language === 'string' ? language : 'en';
+  const campaignComplete = missionId > 10 || completedMissions.includes(10);
+  const mission = getMission(missionId);
+  const chapter = getChapterForMission(missionId);
+  const completed = new Set(completedMissions);
+  const discovered = new Set(discoveredEntries);
   const scannedLifeforms = LIFEFORM_CATALOG.filter(item => discovered.has(item.id));
-  const assignedCrew = Array.isArray(saveState.crewAssignments) ? saveState.crewAssignments : [];
-  const crewOperationProgress = saveState.crewOperationProgress && typeof saveState.crewOperationProgress === 'object' ? saveState.crewOperationProgress : {};
-  const crewExperience = saveState.crewExperience && typeof saveState.crewExperience === 'object' ? saveState.crewExperience : {};
+  const assignedCrew = Array.isArray(state.crewAssignments) ? state.crewAssignments.filter(item => item && typeof item === 'object' && typeof item.crewId === 'string' && typeof item.taskId === 'string') : [];
+  const crewOperationProgress = state.crewOperationProgress && typeof state.crewOperationProgress === 'object' && !Array.isArray(state.crewOperationProgress) ? state.crewOperationProgress : {};
+  const crewExperience = state.crewExperience && typeof state.crewExperience === 'object' && !Array.isArray(state.crewExperience) ? state.crewExperience : {};
   const crewLevel = crewId => Math.min(5, Math.floor(Math.max(0, Number(crewExperience[crewId] ?? 0)) / 3));
   const crewSpecializations = { adrian: 'survey-landing-zone', elena: 'analyze-planetary-readings', sarah: 'secure-expedition-perimeter', marcus: 'inspect-ship-power-grid', kareem: 'catalog-ancient-artifacts', hassan: 'coordinate-resource-logistics' };
   const crewOperationDurations = { 'survey-landing-zone': 120, 'analyze-planetary-readings': 150, 'secure-expedition-perimeter': 135, 'inspect-ship-power-grid': 120, 'catalog-ancient-artifacts': 180, 'coordinate-resource-logistics': 150 };
@@ -26,8 +32,8 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
     'coordinate-resource-logistics': 'COORDINATE RESOURCE LOGISTICS'
   };
   const crewNames = Object.fromEntries(CREW.map(member => [member.id, member.name]));
-  const crewTrust = saveState.crewTrust && typeof saveState.crewTrust === 'object' ? saveState.crewTrust : {};
-  const crewFatigue = saveState.crewFatigue && typeof saveState.crewFatigue === 'object' ? saveState.crewFatigue : {};
+  const crewTrust = state.crewTrust && typeof state.crewTrust === 'object' && !Array.isArray(state.crewTrust) ? state.crewTrust : {};
+  const crewFatigue = state.crewFatigue && typeof state.crewFatigue === 'object' && !Array.isArray(state.crewFatigue) ? state.crewFatigue : {};
   const crewCondition = (crewId) => {
     const fatigue = Math.max(0, Math.min(100, Number(crewFatigue[crewId] ?? 0)));
     return { fatigue, status: fatigue >= 75 ? 'REST REQUIRED' : fatigue >= 45 ? 'RECOVERY ADVISED' : 'READY' };
@@ -60,9 +66,9 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   </details>` : '';
 
 
-  const resourceInventory = saveState.inventory?.items ?? {};
-  const researchData = Number(saveState.resources?.researchData ?? 0);
-  const credits = Number(saveState.resources?.credits ?? saveState.inventory?.credits ?? 0);
+  const resourceInventory = state.inventory?.items ?? {};
+  const researchData = Number(state.resources?.researchData ?? 0);
+  const credits = Number(state.resources?.credits ?? state.inventory?.credits ?? 0);
 
   const planetDeposits = [
     { id: 'kepler-outpost', name: 'KEPLER OUTPOST' },
@@ -109,6 +115,6 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
           <li><strong>MISSION CREDITS</strong><span>${credits}</span></li>
         </ul>
       </details>
-      <small class="save-status">OFFLINE PROFILE · ${language.toUpperCase()} · LOCAL SAVE</small>
+      <small class="save-status">OFFLINE PROFILE · ${safeLanguage.toUpperCase()} · LOCAL SAVE</small>
     </section>`;
 }
