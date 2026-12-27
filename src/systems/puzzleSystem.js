@@ -4,7 +4,7 @@ function normalizePuzzle(puzzle) {
   }
 
   const sequence = Array.isArray(puzzle.sequence)
-    ? puzzle.sequence.filter(value => Number.isInteger(value) && value >= 0 && value <= 2)
+    ? puzzle.sequence.filter(value => Number.isInteger(value) && value >= 0 && value <= 2).slice(0, 12)
     : [];
   const safeSequence = sequence.length > 0 ? sequence : [2, 0, 1];
   const input = Array.isArray(puzzle.input)
@@ -25,7 +25,7 @@ function normalizePuzzle(puzzle) {
 
 export function createGatePuzzle(seed = [2, 0, 1]) {
   const sequence = Array.isArray(seed)
-    ? seed.filter(value => Number.isInteger(value) && value >= 0 && value <= 2)
+    ? seed.filter(value => Number.isInteger(value) && value >= 0 && value <= 2).slice(0, 12)
     : [];
   return {
     sequence: sequence.length > 0 ? sequence : [2, 0, 1],
