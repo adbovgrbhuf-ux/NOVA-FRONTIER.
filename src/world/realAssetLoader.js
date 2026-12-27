@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('/draco/');
@@ -19,7 +20,7 @@ export async function loadRealModel(url) {
     }));
   }
   const source = await modelPromises.get(url);
-  return source.clone(true);
+  return cloneSkeleton(source);
 }
 
 export function fitModelToSize(model, targetSize) {
