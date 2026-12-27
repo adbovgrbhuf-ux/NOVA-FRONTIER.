@@ -5,6 +5,7 @@ import * as THREE from 'three';
 export function createCrewCharacters() {
   const group = new THREE.Group();
   group.name = 'NOVA-01 named crew - full 3D characters';
+  let disposed = false;
   const crew = [
     { id:'abdullah', name:'ABDULLAH', role:'COMMANDER', x:-7.2, skin:0xb87955, hair:0x171313, suit:0x263847, accent:0x57d9f2, moustache:true, wavy:true },
     { id:'adrian', name:'ADRIAN', role:'PILOT', x:-4.8, skin:0xc58d6c, hair:0x34251e, suit:0x35434a, accent:0x8ab7ff },
@@ -220,12 +221,26 @@ export function createCrewCharacters() {
   return {
     group,
     setActivity(memberId, taskId = null, progress = 0) {
-      if (!crew.some(member => member.id === memberId)) return false;
-      if (taskId) activityByCrew.set(memberId, { taskId: String(taskId), progress: THREE.MathUtils.clamp(Number(progress) || 0, 0, 1) });
-      else activityByCrew.delete(memberId);
+      if (disposed || !crew.some(member => member.id === memberId)) return false;
+      if (taskId) {
+        let safeTaskId;
+        let numericProgress;
+        try {
+          safeTaskId = String(taskId);
+          numericProgress = Number(progress);
+        } catch {
+          return false;
+        }
+        if (!safeTaskId.trim()) return false;
+        const safeProgress = Number.isFinite(numericProgress)
+          ? THREE.MathUtils.clamp(numericProgress, 0, 1)
+          : 0;
+        activityByCrew.set(memberId, { taskId: safeTaskId, progress: safeProgress });
+      } else activityByCrew.delete(memberId);
       return true;
     },
     update(delta,elapsed){
+      if (disposed) return;
       const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.1) : 0;
       const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
       for(const root of group.children){
@@ -314,6 +329,22 @@ export function createCrewCharacters() {
           limb.knee.rotation.x=Math.max(0,Math.sin(phase*0.62+limb.side))*0.012;
         }
       }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      activityByCrew.clear();
+      const geometries = new Set();
+      const materials = new Set();
+      group.traverse(object => {
+        if (!object.isMesh) return;
+        if (object.geometry) geometries.add(object.geometry);
+        const assigned = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of assigned) if (material) materials.add(material);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+      group.clear();
     }
   };
 }
