@@ -1001,7 +1001,13 @@ export function createSurveyRover(scene) {
         wheelSuspensionOffsets[index] = THREE.MathUtils.clamp(wheelSuspensionOffsets[index], -0.36, 0.36);
         // Dampen impacts at the hard travel limit to prevent spring-energy accumulation.
         if (Math.abs(wheelSuspensionOffsets[index]) >= 0.36) {
-          wheelSuspensionVelocities[index] *= 0.18;
+          // Stronger impacts lose more rebound energy at the travel limit,
+          // preventing repeated hard-stop oscillation on rocky ground.
+          const impactDamping = THREE.MathUtils.clamp(
+            0.22 - Math.abs(wheelSuspensionVelocities[index]) * 0.025,
+            0.08, 0.22
+          );
+          wheelSuspensionVelocities[index] *= impactDamping;
         }
         const wheelOffset = wheelSuspensionOffsets[index];
         wheel.position.y = .78 + wheelOffset;
