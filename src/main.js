@@ -431,7 +431,9 @@ document.querySelector('#touch-interact').addEventListener('click', () => {
 const touchJumpButton = document.querySelector('#touch-jump');
 touchJumpButton?.addEventListener('pointerdown', event => {
   event.preventDefault();
+  if (!started || !dialogueBox.hidden) return;
   keys.Space = true;
+  touchJumpButton.setPointerCapture?.(event.pointerId);
 });
 const releaseJump = event => { event.preventDefault(); keys.Space = false; };
 touchJumpButton?.addEventListener('pointerup', releaseJump);
