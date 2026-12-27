@@ -1838,15 +1838,11 @@ addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
 });
 
-addEventListener('beforeunload', () => {
-  saveState.resources = { ...saveState.resources, fuel: shipState.fuel, shipPower: shipState.power, oxygen: shipState.oxygen, credits: inventory.credits };
-  saveState.inventory = inventory;
-  saveState.navigation = navigation;
-  saveState.crewFatigue = Object.fromEntries(crewState.map(member => [member.id, member.fatigue]));
-  saveState.crewTrust = Object.fromEntries(crewState.map(member => [member.id, member.trust]));
-  saveState.crewAssignments = crewState.filter(member => member.assignedTask).map(member => ({ crewId: member.id, taskId: member.assignedTask }));
-  saveState.crewOperationProgress = { ...crewOperationProgress };
-  saveState.crewExperience = { ...crewExperience };
-  saveState.vehicle = { ...(saveState.vehicle ?? {}), roverDeployed, battery: roverBattery, upgradeLevel: roverUpgradeLevel };
-  writeSave(saveState);
+// Mobile browsers may suspend or discard a tab without firing beforeunload.
+// Persist the same complete state when the document is backgrounded or page-hidden.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') persistShipState();
 });
+
+addEventListener('pagehide', persistShipState);
+addEventListener('beforeunload', persistShipState);
