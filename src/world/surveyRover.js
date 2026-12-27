@@ -552,14 +552,18 @@ export function createSurveyRover(scene) {
     makeSuspensionLink([x * 0.58, 1.52, z * 0.66], wheelPoint, 0.052, damperMetal);
   });
 
+  // Reuse scratch vectors for all six wheel assemblies on every physics update.
+  const suspensionAdjustedEnd = new THREE.Vector3();
+  const suspensionDirection = new THREE.Vector3();
+  const suspensionUp = new THREE.Vector3(0, 1, 0);
   function updateSuspensionLink(link, wheelOffset = 0) {
     const start = link.start;
     const end = link.end;
-    const adjustedEnd = new THREE.Vector3(end.x, end.y + wheelOffset, end.z);
-    const direction = adjustedEnd.clone().sub(start);
+    const adjustedEnd = suspensionAdjustedEnd.set(end.x, end.y + wheelOffset, end.z);
+    const direction = suspensionDirection.subVectors(adjustedEnd, start);
     link.mesh.position.copy(start).add(adjustedEnd).multiplyScalar(0.5);
     link.mesh.scale.y = direction.length();
-    link.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+    link.mesh.quaternion.setFromUnitVectors(suspensionUp, direction.normalize());
     link.startJoint.position.copy(start);
     link.endJoint.position.copy(adjustedEnd);
   }
