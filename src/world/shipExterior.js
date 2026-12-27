@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 // High-detail procedural exterior model for the NOVA-01 exploration vessel.
 export function createShipExterior(scene) {
+  let disposed = false;
   const ship = new THREE.Group();
   ship.name = 'NOVA-01 Exploration Vessel Exterior';
   ship.position.set(-64, 0, 16);
@@ -129,6 +130,8 @@ export function createShipExterior(scene) {
     navLights.forEach(light => { light.intensity = 2.2 + blink * 3.0; });
   };
   ship.userData.dispose = () => {
+    if (disposed) return;
+    disposed = true;
     ship.removeFromParent();
     ship.traverse(object => {
       if (!object.isMesh) return;
