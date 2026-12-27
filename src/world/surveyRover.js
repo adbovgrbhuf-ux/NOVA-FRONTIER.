@@ -650,7 +650,9 @@ export function createSurveyRover(scene) {
       // so contact support and per-wheel grip respond to the actual slope.
       const gradeLoadTransfer = -THREE.MathUtils.clamp(forwardGrade, -0.65, 0.65) * 0.09;
       const roverSpeed = Math.abs(travelDistance) / Math.max(delta, 0.001);
-      const corneringLoadTransfer = -Math.sign(steeringInput)
+      // Positive steering rotates the rover toward local -X; the outside
+      // tires therefore sit on local +X and must receive the additional load.
+      const corneringLoadTransfer = Math.sign(steeringInput)
         * THREE.MathUtils.clamp(roverSpeed / 8, 0, 1)
         * THREE.MathUtils.clamp(Math.abs(steeringInput) * 0.12, 0, 0.075);
       wheelAnchors.forEach(({ x, z, wheel }, index) => {
