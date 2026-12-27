@@ -599,10 +599,10 @@ export function createSurveyRover(scene) {
   let chassisPitch = 0;
   let chassisRoll = 0;
   const dustProfiles = {
-    'kepler-outpost': { color: 0xb8a58a, size: 0.42, opacity: 0.42, rate: 1.9, lift: 0.8, drift: 1.5, lifetime: 1.05, threshold: 1.1 },
-    'vesper-9': { color: 0x9b7665, size: 0.5, opacity: 0.48, rate: 2.15, lift: 0.95, drift: 1.8, lifetime: 1.2, threshold: 0.9 },
-    nacre: { color: 0x9fc5cf, size: 0.28, opacity: 0.24, rate: 1.15, lift: 0.34, drift: 0.65, lifetime: 0.72, threshold: 1.7 },
-    orison: { color: 0xdcebf1, size: 0.36, opacity: 0.38, rate: 1.65, lift: 1.15, drift: 1.1, lifetime: 1.35, threshold: 0.8 }
+    'kepler-outpost': { color: 0xb8a58a, size: 0.42, opacity: 0.42, rate: 1.9, lift: 0.8, drift: 1.5, settle: 1.15, lifetime: 1.05, threshold: 1.1 },
+    'vesper-9': { color: 0x9b7665, size: 0.5, opacity: 0.48, rate: 2.15, lift: 0.95, drift: 1.8, settle: 0.72, lifetime: 1.2, threshold: 0.9 },
+    nacre: { color: 0x9fc5cf, size: 0.28, opacity: 0.24, rate: 1.15, lift: 0.34, drift: 0.65, settle: 0.22, lifetime: 0.72, threshold: 1.7 },
+    orison: { color: 0xdcebf1, size: 0.36, opacity: 0.38, rate: 1.65, lift: 1.15, drift: 1.1, settle: 0.42, lifetime: 1.35, threshold: 0.8 }
   };
 
   rover.position.set(0, 0, -8);
@@ -932,9 +932,17 @@ export function createSurveyRover(scene) {
           continue;
         }
         liveParticles += 1;
-        dustPositions[offset] += dustVelocities[index].x * delta;
-        dustPositions[offset + 1] += dustVelocities[index].y * delta;
-        dustPositions[offset + 2] += dustVelocities[index].z * delta;
+        const particleVelocity = dustVelocities[index];
+        // Planet-specific settling and exponential drag keep dust, ash,
+        // suspended sea particles and ice powder from sharing one motion.
+        particleVelocity.y -= profile.settle * delta;
+        const drag = Math.exp(-delta * (0.85 + profile.drift * 0.28));
+        particleVelocity.x *= drag;
+        particleVelocity.z *= drag;
+        particleVelocity.y *= Math.exp(-delta * 0.24);
+        dustPositions[offset] += particleVelocity.x * delta;
+        dustPositions[offset + 1] += particleVelocity.y * delta;
+        dustPositions[offset + 2] += particleVelocity.z * delta;
       }
       dustGeometry.attributes.position.needsUpdate = true;
       dustMaterial.opacity = liveParticles > 0 ? profile.opacity : 0;
