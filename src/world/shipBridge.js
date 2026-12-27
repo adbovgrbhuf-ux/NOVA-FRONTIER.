@@ -146,10 +146,12 @@ export function createShipBridge(scene) {
   );
   holoPlanet.position.set(0, 3.65, -1.0);
   bridge.add(holoPlanet);
+  const holoOrbits = [];
   for (let i = 0; i < 4; i++) {
     const orbit = new THREE.Mesh(new THREE.TorusGeometry(1.85 + i * 0.32, 0.025, 6, 48), glow);
     orbit.rotation.set(Math.PI / 2 + i * 0.22, i * 0.55, i * 0.34);
     orbit.position.set(0, 3.65, -1.0);
+    holoOrbits.push(orbit);
     bridge.add(orbit);
   }
 
@@ -216,8 +218,8 @@ export function createShipBridge(scene) {
         sample.scale.y = 0.65 + Math.abs(signal) * 2.4;
       });
     });
-    bridge.children.forEach((object, index) => {
-      if (object.geometry?.type === 'TorusGeometry' && object.position.y === 3.65) object.rotation.y += delta * (0.08 + index * 0.012);
+    holoOrbits.forEach((orbit, index) => {
+      orbit.rotation.y += delta * (0.08 + index * 0.012);
     });
   };
   bridge.visible = false;
