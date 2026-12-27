@@ -194,6 +194,7 @@ export function createShipBridge(scene) {
   light.position.set(0, 7, 0);
   bridge.add(light);
   bridge.userData.update = (delta, elapsed) => {
+    if (disposed) return;
     const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.1) : 0;
     const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
     crewCharacters.update(safeDelta, safeElapsed);
