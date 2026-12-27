@@ -289,6 +289,14 @@ export function createPlanetWorlds(scene) {
     const terrainVertices = groundGeometry.attributes.position;
     const terrainColors = [];
     const terrainBaseColor = new THREE.Color(p.ground);
+    // Reuse biome tint colors across all terrain vertices instead of allocating
+    // several THREE.Color objects for every vertex during world generation.
+    const terrainAccentColor = new THREE.Color(
+      id === 'vesper-9' ? 0x9b6248 : id === 'nacre' ? 0x8bc2c9 : 0xd9edf5
+    );
+    const frostTint = new THREE.Color(0xf0fbff);
+    const oxidationTint = new THREE.Color(0x392b29);
+    const wetSedimentTint = new THREE.Color(0x244e63);
     for (let vertex = 0; vertex < terrainVertices.count; vertex += 1) {
       const worldX = terrainVertices.getX(vertex);
       const worldZ = -terrainVertices.getY(vertex);
@@ -309,22 +317,19 @@ export function createPlanetWorlds(scene) {
         1.12
       );
       const vertexColor = terrainBaseColor.clone().multiplyScalar(variation);
-      const accentColor = new THREE.Color(
-        id === 'vesper-9' ? 0x9b6248 : id === 'nacre' ? 0x8bc2c9 : 0xd9edf5
-      );
       const veinMask = THREE.MathUtils.smoothstep(mineralVein + patchA * 0.24, 0.48, 0.91);
       const sedimentMask = THREE.MathUtils.smoothstep(patchB - patchA * 0.18, 0.42, 0.94) * 0.22;
-      vertexColor.lerp(accentColor, veinMask * (id === 'vesper-9' ? 0.28 : id === 'nacre' ? 0.2 : 0.16));
-      vertexColor.lerp(accentColor, sedimentMask);
+      vertexColor.lerp(terrainAccentColor, veinMask * (id === 'vesper-9' ? 0.28 : id === 'nacre' ? 0.2 : 0.16));
+      vertexColor.lerp(terrainAccentColor, sedimentMask);
       if (id === 'orison') {
         const frostMask = THREE.MathUtils.smoothstep(heightSignal + fineGrain * 0.18, 0.12, 0.78);
-        vertexColor.lerp(new THREE.Color(0xf0fbff), frostMask * 0.2);
+        vertexColor.lerp(frostTint, frostMask * 0.2);
       } else if (id === 'vesper-9') {
         const oxidationMask = THREE.MathUtils.smoothstep(-mineralVein + patchB * 0.2, 0.3, 0.9);
-        vertexColor.lerp(new THREE.Color(0x392b29), oxidationMask * 0.13);
+        vertexColor.lerp(oxidationTint, oxidationMask * 0.13);
       } else {
         const wetSediment = THREE.MathUtils.smoothstep(patchA - patchB * 0.22, 0.28, 0.88);
-        vertexColor.lerp(new THREE.Color(0x244e63), wetSediment * 0.16);
+        vertexColor.lerp(wetSedimentTint, wetSediment * 0.16);
       }
       terrainColors.push(vertexColor.r, vertexColor.g, vertexColor.b);
     }
