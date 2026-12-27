@@ -814,18 +814,36 @@ export function createSurveyRover(scene) {
       const sinYaw = Math.sin(rover.rotation.y);
       const localX = normalX * cosYaw - normalZ * sinYaw;
       const localZ = normalX * sinYaw + normalZ * cosYaw;
+      // Find the wheel pair nearest the obstacle-facing edge. The contact
+      // band makes a localized strike load nearby tires first, then lets the
+      // chassis distribute the remaining shock through the opposite axle.
+      let leadingProjection = -Infinity;
+      for (let index = 0; index < wheelAnchors.length; index += 1) {
+        const anchor = wheelAnchors[index];
+        leadingProjection = Math.max(
+          leadingProjection, anchor.x * localX + anchor.z * localZ
+        );
+      }
       wheelAnchors.forEach(({ x, z }, index) => {
-        const sideWeight = THREE.MathUtils.clamp(0.5 + (x * localX + z * localZ) / 5.2, 0.12, 1);
-        // Grounded tires transmit obstacle shocks into the suspension more
-        // effectively; a wheel near full droop receives a softer impulse.
+        const projection = x * localX + z * localZ;
+        const sideWeight = THREE.MathUtils.clamp(
+          0.5 + projection / 5.2, 0.12, 1
+        );
+        const contactBand = THREE.MathUtils.clamp(
+          1 - (leadingProjection - projection) / 3.7, 0.18, 1
+        );
+        // Grounded, loaded tires absorb more of a localized obstacle strike.
+        // A drooped or lightly loaded tire receives a smaller share.
         const contactSupport = THREE.MathUtils.clamp(
           (wheelSuspensionOffsets[index] + 0.24) / 0.48, 0.05, 1
         );
         const dynamicLoadFactor = THREE.MathUtils.clamp(
           0.85 + wheelDynamicLoadTransfer[index] * 1.8, 0.7, 1.15
         );
-        const impactTransfer = (0.35 + contactSupport * 0.65) * dynamicLoadFactor;
-        wheelSuspensionVelocities[index] += strength * sideWeight * impactTransfer * 1.8;
+        const impactTransfer = (0.35 + contactSupport * 0.65)
+          * dynamicLoadFactor * (0.3 + contactBand * 0.7);
+        wheelSuspensionVelocities[index] +=
+          strength * sideWeight * impactTransfer * 1.8;
       });
       chassisPitch = THREE.MathUtils.clamp(chassisPitch + localZ * strength * 0.035, -0.2, 0.2);
       chassisRoll = THREE.MathUtils.clamp(chassisRoll - localX * strength * 0.03, -0.18, 0.18);
