@@ -582,6 +582,8 @@ export function createSurveyRover(scene) {
   let suspensionInitialized = false;
   const wheelSuspensionOffsets = new Float32Array(6);
   const wheelSuspensionVelocities = new Float32Array(6);
+  const previousWheelTargets = new Float32Array(6);
+  let wheelTargetsInitialized = false;
   // Dynamic longitudinal load transfer: acceleration loads the rear axle,
   // while service braking shifts load toward the front axle.
   const wheelDynamicLoadTransfer = new Float32Array(6);
@@ -997,6 +999,16 @@ export function createSurveyRover(scene) {
         antiRollForces[rightIndex] += antiRollForce;
       }
       wheelAnchors.forEach(({ wheel }, index) => {
+        // Estimate how quickly the terrain target is moving beneath this tire.
+        // Damping against relative wheel/terrain motion helps the suspension
+        // follow sharp rocks without treating every rise as a stationary spring target.
+        const terrainTargetVelocity = wheelTargetsInitialized && physicsDelta > 0
+          ? THREE.MathUtils.clamp(
+            (targetOffsets[index] - previousWheelTargets[index]) / physicsDelta,
+            -5, 5
+          )
+          : 0;
+        previousWheelTargets[index] = targetOffsets[index];
         // Integrate each wheel independently; the anti-roll term couples only its opposite wheel.
         const displacement = targetOffsets[index] - wheelSuspensionOffsets[index];
         const travelRatio = Math.abs(wheelSuspensionOffsets[index]) / 0.36;
@@ -1005,9 +1017,10 @@ export function createSurveyRover(scene) {
         const wheelVelocity = wheelSuspensionVelocities[index];
         // Positive wheel velocity compresses the suspension; negative velocity
         // extends it. Use the firmer compression damper on incoming impacts.
-        const damperStrength = wheelVelocity > 0 ? compressionDamping : reboundDamping;
+        const relativeWheelVelocity = wheelVelocity - terrainTargetVelocity;
+        const damperStrength = relativeWheelVelocity > 0 ? compressionDamping : reboundDamping;
         const acceleration = displacement * springStrength
-          - wheelVelocity * damperStrength
+          - relativeWheelVelocity * damperStrength
           + antiRollForces[index] - bumpStop;
         wheelSuspensionVelocities[index] += acceleration * physicsDelta;
         wheelSuspensionOffsets[index] += wheelSuspensionVelocities[index] * physicsDelta;
@@ -1027,6 +1040,7 @@ export function createSurveyRover(scene) {
         const linksForWheel = suspensionLinks.slice(index * 3, index * 3 + 3);
         linksForWheel.forEach(link => updateSuspensionLink(link, wheelOffset));
       });
+      wheelTargetsInitialized = true;
     },
     getSuspensionTelemetry() {
       const averageCompression = wheelSuspensionOffsets.reduce((sum, value) => sum + value, 0) / wheelSuspensionOffsets.length;
