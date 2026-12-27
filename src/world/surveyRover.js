@@ -728,7 +728,17 @@ export function createSurveyRover(scene) {
         // Multiplying x by signed curvature keeps this correct in both directions.
         const sidePathFactor = THREE.MathUtils.clamp(1 + x * curvature, 0.62, 1.38);
         const axleScrub = Math.abs(z) > 1 ? Math.abs(curvature) * 0.035 : 0;
-        const angularTravel = -travelDistance * (sidePathFactor - axleScrub) * (1 - brakeLock) / 0.72;
+        // Lateral scrub slightly reduces the tire's effective rolling distance.
+        // Keep the effect per wheel so unsupported tires scrub more visibly
+        // than tires carrying stable contact through the same turn.
+        const wheelScrub = THREE.MathUtils.clamp(
+          Math.abs(curvature) * roverSpeed * 0.018
+            * (1.12 - wheelSupport * 0.32),
+          0, 0.22
+        );
+        const angularTravel = -travelDistance
+          * (sidePathFactor - axleScrub)
+          * (1 - brakeLock) * (1 - wheelScrub) / 0.72;
         wheel.rotation.x += angularTravel + driveSlip;
       });
     },
