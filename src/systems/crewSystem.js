@@ -14,7 +14,7 @@ export const CREW_SKILLS = {
 export function createCrewState() {
   return CREW.map(member => ({
     ...member,
-    skills: CREW_SKILLS[member.id] ?? [],
+    skills: [...(CREW_SKILLS[member.id] ?? [])],
     assignedTask: null,
     trust: 50,
     fatigue: 0
@@ -49,7 +49,7 @@ export function updateCrewCondition(crewState, deltaSeconds, resting = false) {
       currentFatigue = Number.NaN;
     }
     const fatigue = Number.isFinite(currentFatigue) ? Math.min(100, Math.max(0, currentFatigue)) : 0;
-    const rate = resting ? -0.2 : member.assignedTask ? 0.015 : -0.01;
+    const rate = resting === true ? -0.2 : member.assignedTask ? 0.015 : -0.01;
     return { ...member, fatigue: Math.min(100, Math.max(0, fatigue + elapsed * rate)) };
   });
 }
