@@ -660,11 +660,24 @@ export function createSurveyRover(scene) {
           0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
           0.08, 1
         );
-        const wheelSlip = driveTorque * (1.35 - suspensionLoad * 0.55);
-        // Low-grip surfaces allow a longer wheel skid under hard braking;
-        // unloaded wheels lock earlier while loaded wheels retain more rotation.
+        // Each wheel receives its own usable grip from suspension travel and
+        // dynamic load. A wheel near droop spins more freely and contributes
+        // less braking force than a wheel firmly planted on the terrain.
+        const wheelSupport = THREE.MathUtils.clamp(
+          (wheelSuspensionOffsets[index] + 0.24) / 0.48,
+          0.25, 1
+        );
+        const wheelGrip = THREE.MathUtils.clamp(
+          surfaceTraction * (0.62 + wheelSupport * 0.38) * (0.72 + suspensionLoad * 0.28),
+          0.08, 1
+        );
+        const wheelSlip = driveTorque * (1.35 - suspensionLoad * 0.55)
+          * (1.18 - wheelSupport * 0.42);
+        // Reduced contact support makes the individual wheel more prone to
+        // locking under braking, while grounded, loaded wheels keep rolling.
         const brakeLock = braking
-          ? THREE.MathUtils.clamp(((1 - surfaceTraction) * 0.58 + 0.08) * (1.2 - suspensionLoad * 0.35), 0.06, 0.72)
+          ? THREE.MathUtils.clamp(((1 - wheelGrip) * 0.58 + 0.08)
+            * (1.2 - suspensionLoad * 0.35) * (1.15 - wheelSupport * 0.3), 0.06, 0.78)
           : 0;
         const sidePathFactor = THREE.MathUtils.clamp(1 - x * curvature, 0.62, 1.38);
         const axleScrub = Math.abs(z) > 1 ? Math.abs(curvature) * 0.035 : 0;
