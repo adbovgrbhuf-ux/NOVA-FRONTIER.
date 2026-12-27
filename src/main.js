@@ -1569,9 +1569,14 @@ function animate() {
       // Reduced six-wheel ground contact lowers steering authority on uneven terrain.
       const suspensionTelemetry = surveyRover.getSuspensionTelemetry();
       roverContactStability = suspensionTelemetry.contactStability;
+      // Base traction on the weakest supported side/axle, not only the
+      // six-wheel average, which can conceal a wheel pair losing the ground.
+      const weakestZoneGrip = THREE.MathUtils.clamp(
+        0.68 + suspensionTelemetry.weakestSupportZone * 0.32, 0.68, 1
+      );
       const contactGripFactor = THREE.MathUtils.clamp(0.55 + suspensionTelemetry.contactLoad * 0.45, 0.55, 1)
         * suspensionTelemetry.contactStability
-        * THREE.MathUtils.clamp(0.68 + suspensionTelemetry.contactCoverage * 0.32, 0.68, 1);
+        * weakestZoneGrip;
       const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1)
         * surfaceProfile.steering * slopeGrip * contactGripFactor;
       const steeringDirection = forwardInput < 0 ? -1 : 1;
