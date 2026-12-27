@@ -11,8 +11,6 @@ export function createPlayerAvatar(scene) {
   const suit = new THREE.MeshStandardMaterial({ color: 0x202a34, roughness: 0.68, metalness: 0.2 });
   const armor = new THREE.MeshStandardMaterial({ color: 0x71818d, roughness: 0.4, metalness: 0.58 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.58, metalness: 0.3 });
-  const fabric = new THREE.MeshStandardMaterial({ color: 0x34434d, roughness: 0.9, metalness: 0.04 });
-  const visor = new THREE.MeshPhysicalMaterial({ color: 0x123c50, metalness: 0.78, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x062333, emissiveIntensity: 0.55 });
   const glow = new THREE.MeshStandardMaterial({ color: 0x70e7ff, emissive: 0x1686aa, emissiveIntensity: 1.5, metalness: 0.35, roughness: 0.22 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x080e14, roughness: 0.96 });
 
