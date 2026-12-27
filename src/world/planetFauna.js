@@ -213,6 +213,25 @@ export function createPlanetFauna(scene){
         ? {...nearest.definition,distance:Math.sqrt(nearestDistanceSquared)}
         : null;
     },
-    getAll(){return [...new Map(FAUNA.map(({id,planet,name})=>[id,{id,planet,name}])).values()];}
+    getAll(){return [...new Map(FAUNA.map(({id,planet,name})=>[id,{id,planet,name}])).values()];},
+    dispose() {
+      for (const { object } of creatures) {
+        scene.remove(object);
+        const geometries = new Set();
+        const materials = new Set();
+        object.traverse(child => {
+          if (!child.isMesh) return;
+          if (child.geometry) geometries.add(child.geometry);
+          const assigned = Array.isArray(child.material) ? child.material : [child.material];
+          for (const material of assigned) if (material) materials.add(material);
+        });
+        for (const geometry of geometries) geometry.dispose();
+        for (const material of materials) material.dispose();
+      }
+      creatures.length = 0;
+      creaturesByPlanet.clear();
+      activeCreatures = [];
+      activePlanet = null;
+    }
   };
 }
