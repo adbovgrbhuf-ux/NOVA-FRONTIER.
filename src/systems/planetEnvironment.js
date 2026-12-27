@@ -45,9 +45,15 @@ export function advanceWeather(profile, elapsedSeconds, target = {}) {
   return target;
 }
 
+const WEATHER_PHASES = Object.freeze({
+  'dust-wind': 0.4,
+  ashfall: 1.7,
+  'ocean-storm': 2.8,
+  'ice-haze': 4.1
+});
+
 function planetPhase(weatherType) {
-  const phases = { 'dust-wind': 0.4, ashfall: 1.7, 'ocean-storm': 2.8, 'ice-haze': 4.1 };
-  return phases[weatherType] ?? 0;
+  return WEATHER_PHASES[weatherType] ?? 0;
 }
 
 function clamp(value, min, max, fallback) {
