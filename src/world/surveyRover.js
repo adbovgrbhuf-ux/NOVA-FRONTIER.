@@ -829,9 +829,13 @@ export function createSurveyRover(scene) {
         const sideWeight = THREE.MathUtils.clamp(
           0.5 + projection / 5.2, 0.12, 1
         );
-        const contactBand = THREE.MathUtils.clamp(
-          1 - (leadingProjection - projection) / 3.7, 0.18, 1
+        const contactFalloff = THREE.MathUtils.clamp(
+          1 - (leadingProjection - projection) / 3.7, 0, 1
         );
+        // Smoothstep avoids a hard change in shock share between adjacent
+        // wheel positions while keeping the leading contact pair dominant.
+        const contactBand = 0.1
+          + contactFalloff * contactFalloff * (3 - 2 * contactFalloff) * 0.9;
         // Grounded, loaded tires absorb more of a localized obstacle strike.
         // A drooped or lightly loaded tire receives a smaller share.
         const contactSupport = THREE.MathUtils.clamp(
