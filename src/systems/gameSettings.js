@@ -4,6 +4,10 @@ const VOLUME_SETTINGS = new Set(['voiceVolume', 'musicVolume', 'effectsVolume'])
 const BOOLEAN_SETTINGS = new Set(['subtitles']);
 
 function validateSetting(key, value) {
+  if (typeof key !== 'string' || key.length === 0) {
+    throw new Error('Setting key must be a non-empty string.');
+  }
+
   if (Object.hasOwn(SETTING_OPTIONS, key)) {
     if (!SETTING_OPTIONS[key].includes(value)) {
       throw new Error(`Invalid value for setting "${key}".`);
@@ -30,17 +34,24 @@ function validateSetting(key, value) {
 }
 
 export function updateSetting(saveState, key, value) {
+  if (!saveState || typeof saveState !== 'object' || Array.isArray(saveState)) {
+    throw new Error('A valid save state is required to update game settings.');
+  }
+
   const validatedValue = validateSetting(key, value);
+  const currentSettings = saveState.settings && typeof saveState.settings === 'object' && !Array.isArray(saveState.settings)
+    ? saveState.settings
+    : {};
   const next = {
     ...saveState,
-    settings: { ...saveState.settings, [key]: validatedValue }
+    settings: { ...currentSettings, [key]: validatedValue }
   };
   const result = writeSave(next);
   return { state: result.ok ? result.state : next, saved: result.ok };
 }
 
-export const SETTING_OPTIONS = {
-  graphics: ['low', 'medium', 'high', 'ultra'],
-  camera: ['first-person', 'third-person'],
-  language: ['ar', 'en', 'tr']
-};
+export const SETTING_OPTIONS = Object.freeze({
+  graphics: Object.freeze(['low', 'medium', 'high', 'ultra']),
+  camera: Object.freeze(['first-person', 'third-person']),
+  language: Object.freeze(['ar', 'en', 'tr'])
+});
