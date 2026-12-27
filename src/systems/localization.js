@@ -12,10 +12,23 @@ export function translate(key, language = 'en') {
 
 export function applyLanguage(language = 'en') {
   const safeLanguage = LANGUAGES.includes(language) ? language : 'en';
-  document.documentElement.lang = safeLanguage;
-  document.documentElement.dir = safeLanguage === 'ar' ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-i18n]').forEach(element => {
-    element.textContent = translate(element.dataset.i18n, safeLanguage);
-  });
+  if (typeof document === 'undefined' || !document) return safeLanguage;
+
+  const root = document.documentElement;
+  if (root) {
+    root.lang = safeLanguage;
+    root.dir = safeLanguage === 'ar' ? 'rtl' : 'ltr';
+  }
+
+  if (typeof document.querySelectorAll === 'function') {
+    try {
+      document.querySelectorAll('[data-i18n]').forEach(element => {
+        if (!element || !element.dataset || typeof element.dataset.i18n !== 'string') return;
+        element.textContent = translate(element.dataset.i18n, safeLanguage);
+      });
+    } catch {
+      // Keep the selected language even when the current document is not ready.
+    }
+  }
   return safeLanguage;
 }
