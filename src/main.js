@@ -1542,6 +1542,7 @@ function animate() {
     let roverSlopeGradientX = 0;
     let roverSlopeGradientZ = 0;
     let roverUphillLoad = 0;
+    let roverContactStability = 1;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
       const surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
@@ -1567,6 +1568,7 @@ function animate() {
       speed = baseSpeed * surfaceProfile.speed * uphillSpeedFactor;
       // Reduced six-wheel ground contact lowers steering authority on uneven terrain.
       const suspensionTelemetry = surveyRover.getSuspensionTelemetry();
+      roverContactStability = suspensionTelemetry.contactStability;
       const contactGripFactor = THREE.MathUtils.clamp(0.55 + suspensionTelemetry.contactLoad * 0.45, 0.55, 1)
         * suspensionTelemetry.contactStability
         * THREE.MathUtils.clamp(0.68 + suspensionTelemetry.contactCoverage * 0.32, 0.68, 1);
@@ -1607,7 +1609,7 @@ function animate() {
       // Resolve rover velocity into forward and sideways components.
       // Use the same biome profile that drives speed, steering and rolling resistance.
       const traction = surfaceProfile.traction * slopeGrip * contactGripFactor
-        * surveyRover.getSuspensionTelemetry().contactStability;
+        * roverContactStability;
       const forwardAxis = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const sideAxis = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const forwardVelocity = velocity.dot(forwardAxis);
