@@ -676,8 +676,10 @@ export function createSurveyRover(scene) {
           surfaceTraction * (0.62 + wheelSupport * 0.38) * (0.72 + suspensionLoad * 0.28),
           0.08, 1
         );
+        // A lightly loaded wheel with weak contact spins up more readily than
+        // a planted wheel, even when both share the same planetary surface.
         const wheelSlip = driveTorque * (1.35 - suspensionLoad * 0.55)
-          * (1.18 - wheelSupport * 0.42);
+          * (1.18 - wheelSupport * 0.42) * (1.35 - wheelGrip * 0.35);
         // Reduced contact support makes the individual wheel more prone to
         // locking under braking, while grounded, loaded wheels keep rolling.
         const brakeLock = braking
