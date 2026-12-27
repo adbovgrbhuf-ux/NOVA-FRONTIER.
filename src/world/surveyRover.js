@@ -647,7 +647,15 @@ export function createSurveyRover(scene) {
         // toward the outside wheels in proportion to speed and steering.
         const axleLoadTransfer = z < 0 ? driveLoadTransfer : -driveLoadTransfer;
         const lateralLoadTransfer = Math.sign(x) * corneringLoadTransfer;
-        wheelDynamicLoadTransfer[index] = axleLoadTransfer + lateralLoadTransfer;
+        const targetLoadTransfer = axleLoadTransfer + lateralLoadTransfer;
+        // Smooth load migration through the suspension instead of applying
+        // an instantaneous grip change when throttle, brakes or steering move.
+        const loadResponse = 1 - Math.exp(-Math.max(0, delta) * 7.5);
+        wheelDynamicLoadTransfer[index] = THREE.MathUtils.lerp(
+          wheelDynamicLoadTransfer[index],
+          targetLoadTransfer,
+          loadResponse
+        );
         const suspensionLoad = THREE.MathUtils.clamp(
           0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
           0.08, 1
