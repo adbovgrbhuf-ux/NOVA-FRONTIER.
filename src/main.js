@@ -1685,7 +1685,8 @@ function animate() {
       const roverSuspension = surveyRover.getSuspensionTelemetry();
       const roverSurfaceTraction = surveyRover.getDriveProfile(navigation.currentPlanet).traction
         * THREE.MathUtils.clamp(0.55 + roverSuspension.contactLoad * 0.45, 0.55, 1)
-        * roverSuspension.contactStability;
+        * roverSuspension.contactStability
+        * THREE.MathUtils.clamp(0.68 + roverSuspension.contactCoverage * 0.32, 0.68, 1);
       surveyRover.roll(
         signedForwardSpeed * dt,
         forwardInput,
