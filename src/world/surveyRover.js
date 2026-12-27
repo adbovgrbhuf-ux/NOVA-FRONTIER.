@@ -56,8 +56,10 @@ export function createRoverExtractionEffect(scene, position, kind = 'alloy') {
   }
   scene.add(group);
   let elapsed = 0;
+  let disposed = false;
   return {
     update(delta) {
+      if (disposed) return false;
       const dt = THREE.MathUtils.clamp(finiteNumber(delta), 0, 0.1);
       elapsed += dt;
       const progress = Math.min(elapsed / 1.65, 1);
@@ -75,6 +77,8 @@ export function createRoverExtractionEffect(scene, position, kind = 'alloy') {
       return elapsed < 1.7;
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       scene.remove(group);
       ring.geometry.dispose();
       ringMaterial.dispose();
