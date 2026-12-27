@@ -4,7 +4,7 @@ const DEFAULT_PLANET = 'kepler-outpost';
 const ROUTE_STATUSES = new Set(['idle', 'plotted', 'arrived']);
 
 export function createNavigationState(saved = {}) {
-  const source = saved && typeof saved === 'object' ? saved : {};
+  const source = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
   const currentPlanet = getPlanet(source.currentPlanet) ? source.currentPlanet : DEFAULT_PLANET;
   const candidateDestination = typeof source.destination === 'string' && getPlanet(source.destination)
     ? source.destination
