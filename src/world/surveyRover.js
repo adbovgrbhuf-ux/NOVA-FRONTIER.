@@ -635,7 +635,6 @@ export function createSurveyRover(scene) {
       const curvature = Math.tan(THREE.MathUtils.clamp(steeringAngle, -0.6, 0.6)) / 3.7;
       // Outer wheels travel farther than inner wheels during a turn.
       // This approximates a six-wheel differential without changing vehicle translation.
-      const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
       const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * Math.max(0, delta) * 3.2;
       const driveLoadTransfer = braking ? 0.075 : -THREE.MathUtils.clamp(throttle, -1, 1) * 0.045;
       // Uphill gravity shifts static support toward the rear axle; downhill
@@ -661,17 +660,19 @@ export function createSurveyRover(scene) {
           targetLoadTransfer,
           loadResponse
         );
-        const suspensionLoad = THREE.MathUtils.clamp(
-          0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
-          0.08, 1
-        );
-        // Each wheel receives its own usable grip from suspension travel and
-        // dynamic load. A wheel near droop spins more freely and contributes
-        // less braking force than a wheel firmly planted on the terrain.
+        // A wheel near full droop cannot transmit the same drive or brake load
+        // as a wheel planted on the terrain, even if its spring still carries force.
         const wheelSupport = THREE.MathUtils.clamp(
           (wheelSuspensionOffsets[index] + 0.24) / 0.48,
           0.05, 1
         );
+        const suspensionLoad = THREE.MathUtils.clamp(
+          0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
+          0.08, 1
+        ) * wheelSupport;
+        // Each wheel receives its own usable grip from suspension travel and
+        // dynamic load. A wheel near droop spins more freely and contributes
+        // less braking force than a wheel firmly planted on the terrain.
         const wheelGrip = THREE.MathUtils.clamp(
           surfaceTraction * (0.62 + wheelSupport * 0.38) * (0.72 + suspensionLoad * 0.28),
           0.08, 1
@@ -1021,17 +1022,17 @@ export function createSurveyRover(scene) {
     getSuspensionTelemetry() {
       const averageCompression = wheelSuspensionOffsets.reduce((sum, value) => sum + value, 0) / wheelSuspensionOffsets.length;
       const peakCompression = Math.max(...wheelSuspensionOffsets.map(value => Math.abs(value)));
-      // Positive suspension travel represents a loaded/compressed wheel; negative
-      // travel represents droop and therefore a lower share of the rover's load.
+      // A wheel near full droop contributes less reliable ground support.
+      const wheelContactSupport = Array.from(wheelSuspensionOffsets, value =>
+        THREE.MathUtils.clamp((value + 0.24) / 0.48, 0.05, 1)
+      );
+      // Report only the portion of spring load that can be transmitted through
+      // actual terrain contact; a drooped wheel must not appear fully grounded.
       const wheelLoads = Array.from(wheelSuspensionOffsets, (value, index) =>
         Math.round(THREE.MathUtils.clamp(
           0.5 + value / 0.72 + wheelDynamicLoadTransfer[index],
           0.08, 1
-        ) * 100)
-      );
-      // A wheel near full droop contributes less reliable ground support.
-      const wheelContactSupport = Array.from(wheelSuspensionOffsets, value =>
-        THREE.MathUtils.clamp((value + 0.24) / 0.48, 0.05, 1)
+        ) * wheelContactSupport[index] * 100)
       );
       const contactCoverage = wheelContactSupport.reduce((sum, value) => sum + value, 0) / wheelContactSupport.length;
       const groundedWheelCount = wheelContactSupport.filter(value => value >= 0.55).length;
