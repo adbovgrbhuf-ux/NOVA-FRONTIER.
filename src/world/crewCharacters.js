@@ -226,6 +226,8 @@ export function createCrewCharacters() {
       return true;
     },
     update(delta,elapsed){
+      const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.1) : 0;
+      const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
       for(const root of group.children){
         const d=root.userData;
         const activityState = activityByCrew.get(d.memberId) ?? null;
@@ -247,12 +249,12 @@ export function createCrewCharacters() {
           };
           const profileKey = Object.keys(taskProfiles).find(key => activity.includes(key)) ?? 'survey';
           const profile = taskProfiles[profileKey];
-          const taskPulse = 0.85 + Math.sin(elapsed * 3.4 + d.gesturePhase) * 0.18;
-          const taskHue = profile.hue + Math.sin(elapsed * 0.7 + d.gesturePhase) * 0.012;
+          const taskPulse = 0.85 + Math.sin(safeElapsed * 3.4 + d.gesturePhase) * 0.18;
+          const taskHue = profile.hue + Math.sin(safeElapsed * 0.7 + d.gesturePhase) * 0.012;
           d.consoleScreen.material.opacity = 0.48 + taskPulse * 0.2;
           d.consoleScreen.material.color.setHSL(taskHue, 0.82, 0.58);
           d.consoleBars.forEach((bar, index) => {
-            const signal = 0.24 + (Math.sin(elapsed * (profile.rate + index * 0.31) + d.gesturePhase + index * profile.spread) + 1) * 0.34;
+            const signal = 0.24 + (Math.sin(safeElapsed * (profile.rate + index * 0.31) + d.gesturePhase + index * profile.spread) + 1) * 0.34;
             bar.scale.y = signal;
             bar.scale.x = 0.72 + signal * 0.5;
             bar.material.color.setHSL(taskHue + index * 0.025, 0.88, 0.62);
@@ -260,22 +262,22 @@ export function createCrewCharacters() {
           });
           d.taskBeacon.material.emissiveIntensity = taskPulse;
           d.taskBeacon.scale.setScalar(0.88 + taskPulse * 0.12);
-          d.taskBeaconRing.rotation.z += delta * 0.9;
+          d.taskBeaconRing.rotation.z += safeDelta * 0.9;
           d.taskBeaconRing.material.opacity = 0.48 + taskPulse * 0.22;
           d.taskFill.scale.x = Math.max(0.001, taskProgress);
           d.taskFill.position.x = -0.67 + 0.67 * taskProgress;
-          d.taskFill.material.emissiveIntensity = 0.9 + Math.sin(elapsed * 3.2 + d.gesturePhase) * 0.22;
+          d.taskFill.material.emissiveIntensity = 0.9 + Math.sin(safeElapsed * 3.2 + d.gesturePhase) * 0.22;
         }
-        d.walkClock+=delta;
+        d.walkClock+=safeDelta;
         const phase=elapsed*0.72+d.walkClock;
         const breathe=Math.sin(elapsed*1.35+d.walkClock*0.08)*0.014;
         root.position.y=breathe;
         d.torsoMesh.scale.y = 1 + breathe * 0.42;
         root.rotation.z=Math.sin(phase*0.55)*0.008;
-        d.headPivot.rotation.y = Math.sin(phase * 0.34 + d.gesturePhase) * 0.075 + (activity ? Math.sin(elapsed * 0.8 + d.gesturePhase) * 0.045 : 0);
+        d.headPivot.rotation.y = Math.sin(phase * 0.34 + d.gesturePhase) * 0.075 + (activity ? Math.sin(safeElapsed * 0.8 + d.gesturePhase) * 0.045 : 0);
         d.headPivot.rotation.x = Math.sin(phase * 0.27 + d.gesturePhase) * 0.028 + (activity ? -0.035 : 0);
         // Individually phased natural blinks: brief eyelid-like vertical compression.
-        const blinkCycle = (elapsed * 0.72 + d.blinkPhase) % 4.6;
+        const blinkCycle = (safeElapsed * 0.72 + d.blinkPhase) % 4.6;
         const blink = Math.max(0, 1 - Math.abs(blinkCycle - 0.12) / 0.12);
         for (const eye of d.eyeMeshes) {
           eye.scale.y = 1 - blink * 0.88;
@@ -286,18 +288,18 @@ export function createCrewCharacters() {
           : d.memberId === 'sarah' ? 0.025
           : d.memberId === 'marcus' ? 0.055
           : d.memberId === 'hassan' ? 0.035 : 0.02;
-        const commandGesture = Math.pow(Math.max(0, Math.sin(elapsed * 0.62 + d.gesturePhase)), 10);
-        const consoleGesture = Math.pow(Math.max(0, Math.sin(elapsed * 0.48 + d.gesturePhase)), 8);
+        const commandGesture = Math.pow(Math.max(0, Math.sin(safeElapsed * 0.62 + d.gesturePhase)), 10);
+        const consoleGesture = Math.pow(Math.max(0, Math.sin(safeElapsed * 0.48 + d.gesturePhase)), 8);
         for(const limb of d.armPivots){
           const isRight = limb.side > 0;
           let gesture = 0;
           if(d.memberId === 'abdullah' && isRight) gesture = commandGesture * 0.48;
           else if((d.memberId === 'elena' || d.memberId === 'kareem') && isRight) gesture = consoleGesture * 0.3;
-          else if(d.memberId === 'adrian' && !isRight) gesture = Math.sin(elapsed * 0.32 + d.gesturePhase) * 0.1;
-          else if(d.memberId === 'marcus' && isRight) gesture = Math.sin(elapsed * 0.38 + d.gesturePhase) * 0.13;
-          else if(d.memberId === 'hassan' && !isRight) gesture = Math.sin(elapsed * 0.42 + d.gesturePhase) * 0.12;
-          else if(d.memberId === 'sarah') gesture = Math.sin(elapsed * 0.2 + d.gesturePhase) * 0.025;
-          const taskPulse = activity ? Math.sin(elapsed * 2.4 + d.gesturePhase + limb.side * 0.7) : 0;
+          else if(d.memberId === 'adrian' && !isRight) gesture = Math.sin(safeElapsed * 0.32 + d.gesturePhase) * 0.1;
+          else if(d.memberId === 'marcus' && isRight) gesture = Math.sin(safeElapsed * 0.38 + d.gesturePhase) * 0.13;
+          else if(d.memberId === 'hassan' && !isRight) gesture = Math.sin(safeElapsed * 0.42 + d.gesturePhase) * 0.12;
+          else if(d.memberId === 'sarah') gesture = Math.sin(safeElapsed * 0.2 + d.gesturePhase) * 0.025;
+          const taskPulse = activity ? Math.sin(safeElapsed * 2.4 + d.gesturePhase + limb.side * 0.7) : 0;
           const taskReach = activity
             ? (activity.includes('analyze') || activity.includes('catalog') || activity.includes('inspect') ? 0.22
               : activity.includes('survey') || activity.includes('secure') ? 0.14 : 0.18)
