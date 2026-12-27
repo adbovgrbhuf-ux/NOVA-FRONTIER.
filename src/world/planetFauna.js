@@ -14,6 +14,7 @@ const FAUNA = [
 function makeCreature(definition){
   const root=new THREE.Group();
   root.name=definition.name;
+  const animatedParts=[];
   const shell=new THREE.MeshStandardMaterial({color:definition.color,roughness:.42,metalness:.18});
   const glow=new THREE.MeshStandardMaterial({color:definition.glow,emissive:definition.glow,emissiveIntensity:1.4,roughness:.25});
   const dark=new THREE.MeshStandardMaterial({color:0x18252c,roughness:.72});
@@ -30,6 +31,7 @@ function makeCreature(definition){
       const side=i%2===0?-1:1, row=Math.floor(i/2);
       const leg=add(new THREE.CapsuleGeometry(.12,.75,3,6),dark,[(row-1)*.72,.45,side*.72],[.7,1,.7],[side*.25,0,side*.5]);
       leg.userData.legIndex=i;
+      animatedParts.push(leg);
     }
     for(let i=0;i<3;i++)add(new THREE.SphereGeometry(.12,10,8),glow,[-.55+i*.5,1.42,-.58],[1,1,1]);
   }else if(definition.kind==='spore'){
@@ -47,6 +49,7 @@ function makeCreature(definition){
       add(new THREE.ConeGeometry(.5,2.3,12),shell,[-.2,1.35,side*.9],[.6,.18,1],[side*.2,0,side*.25]);
       const fin=add(new THREE.PlaneGeometry(2.1,1.25),glow,[-.65,1.35,side*1.05],[1,1,1],[side*.3,0,side*.12]);
       fin.material=glow;fin.userData.fin=true;
+      animatedParts.push(fin);
     }
     for(let i=0;i<4;i++)add(new THREE.SphereGeometry(.1,8,8),glow,[-.6+i*.4,1.78,-.25],[1,1,1]);
   }else{
@@ -60,6 +63,8 @@ function makeCreature(definition){
   }
   const aura=new THREE.PointLight(definition.glow,1.1,10);
   aura.position.set(0,2.2,0);root.add(aura);
+  root.userData.aura=aura;
+  root.userData.animatedParts=animatedParts;
   const scanRingMaterial = new THREE.MeshBasicMaterial({color:definition.glow,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false});
   const scanRing = new THREE.Mesh(new THREE.TorusGeometry(1.15,.055,8,40),scanRingMaterial);
   scanRing.rotation.x=Math.PI/2;
@@ -114,10 +119,10 @@ export function createPlanetFauna(scene){
             : Math.atan2(targetX-object.position.x,targetZ-object.position.z);
         object.rotation.y=THREE.MathUtils.damp(object.rotation.y,heading,2.4,delta);
         object.rotation.z=definition.kind==='drifter'?Math.sin(t*1.7)*.16:Math.sin(t)*.07;
-        object.traverse(part=>{
+        for(const part of object.userData.animatedParts){
           if(part.userData.legIndex!==undefined)part.rotation.x=Math.sin(t*5+part.userData.legIndex)*(.28+alert*.18);
           if(part.userData.fin)part.rotation.y=Math.sin(t*2.8)*(.22+alert*.3);
-        });
+        }
         const reaction=object.userData.scanReaction;
         let scanResponse=0;
         if(reaction && reaction.remaining>0){
@@ -131,7 +136,7 @@ export function createPlanetFauna(scene){
           object.scale.setScalar(responseScale);
           if(reaction.remaining===0)object.scale.setScalar(1);
         }
-        const aura=object.children.find(child=>child.isPointLight);
+        const aura=object.userData.aura;
         if(aura)aura.intensity=1.1+Math.sin(t*3)*.18+alert*.65+scanResponse*2.4;
         const pulse=object.userData.scanPulse;
         if(pulse && pulse.remaining>0){
