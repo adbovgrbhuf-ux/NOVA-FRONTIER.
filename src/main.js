@@ -1564,6 +1564,9 @@ function animate() {
     let roverUphillLoad = 0;
     let roverContactStability = 1;
     let surfaceProfile = null;
+    let forwardGrade = 0;
+    let slopeGrip = 1;
+    let contactGripFactor = 1;
     if (roverDriving) {
       const boost = keys.ShiftLeft || keys.ShiftRight;
       surfaceProfile = surveyRover.getDriveProfile(navigation.currentPlanet);
@@ -1580,9 +1583,9 @@ function animate() {
         planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX, roverSampleZ + slopeSampleDistance)
         - planetWorlds.getSurfaceHeight(navigation.currentPlanet, roverSampleX, roverSampleZ - slopeSampleDistance)
       ) / (slopeSampleDistance * 2);
-      const forwardGrade = roverSlopeGradientX * -Math.sin(yaw) + roverSlopeGradientZ * -Math.cos(yaw);
+      forwardGrade = roverSlopeGradientX * -Math.sin(yaw) + roverSlopeGradientZ * -Math.cos(yaw);
       roverUphillLoad = THREE.MathUtils.clamp(forwardGrade, 0, 0.65);
-      const slopeGrip = THREE.MathUtils.clamp(1 - Math.hypot(roverSlopeGradientX, roverSlopeGradientZ) * 1.4, 0.62, 1);
+      slopeGrip = THREE.MathUtils.clamp(1 - Math.hypot(roverSlopeGradientX, roverSlopeGradientZ) * 1.4, 0.62, 1);
       const uphillSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, forwardGrade) * 0.65 + Math.max(0, -forwardGrade) * 0.12, 0.72, 1.08);
       const thermalSpeedLimit = roverMotorTemperature >= 95 ? 0.62 : roverMotorTemperature >= 85 ? 0.82 : 1;
       const baseSpeed = roverBattery <= 0 ? 0 : (forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11) * thermalSpeedLimit;
@@ -1605,7 +1608,7 @@ function animate() {
       const cornerSupportGrip = THREE.MathUtils.clamp(
         0.72 + outsideTurnSupport * 0.28, 0.72, 1
       );
-      const contactGripFactor = THREE.MathUtils.clamp(0.55 + suspensionTelemetry.contactLoad * 0.45, 0.55, 1)
+      contactGripFactor = THREE.MathUtils.clamp(0.55 + suspensionTelemetry.contactLoad * 0.45, 0.55, 1)
         * suspensionTelemetry.contactStability
         * weakestZoneGrip
         * cornerSupportGrip;
