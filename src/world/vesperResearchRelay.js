@@ -62,10 +62,26 @@ export function createVesperResearchRelay(scene) {
   }
   group.visible = false;
   scene.add(group);
+  let disposed = false;
   group.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; } });
   return {
-    setVisible(value) { group.visible = value; },
-    getRecords() { return recordObjects.map(({id,title,position,text}) => ({id,title,position:new THREE.Vector3(...position),text})); },
+    setVisible(value) { if (!disposed) group.visible = Boolean(value); },
+    getRecords() { return disposed ? [] : recordObjects.map(({id,title,position,text}) => ({id,title,position:new THREE.Vector3(...position),text})); },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      group.removeFromParent();
+      const geometries = new Set();
+      const materials = new Set();
+      group.traverse(object => {
+        if (!object.isMesh) return;
+        if (object.geometry) geometries.add(object.geometry);
+        const assigned = Array.isArray(object.material) ? object.material : [object.material];
+        for (const material of assigned) if (material) materials.add(material);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+    },
     getExitPosition() { return new THREE.Vector3(0, 2.5, 14); }
   };
 }
