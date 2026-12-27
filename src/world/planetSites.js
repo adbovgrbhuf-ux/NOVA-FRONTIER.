@@ -223,6 +223,6 @@ export function createPlanetSites(scene) {
       targets.length = 0;
       animatedHardware.length = 0;
     },
-    getTargets(){return targets;}
+    getTargets(){return targets.map(target => ({ ...target, position: target.position.clone() }));}
   };
 }
