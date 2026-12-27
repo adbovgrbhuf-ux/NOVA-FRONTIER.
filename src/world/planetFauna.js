@@ -158,9 +158,19 @@ export function createPlanetFauna(scene){
       }
     },
     triggerScan(lifeformId,origin){
-      const candidates=creatures.filter(item=>item.definition.id===lifeformId&&item.definition.planet===activePlanet&&item.object.visible);
-      if(!candidates.length)return false;
-      const target=candidates.sort((a,b)=>a.object.position.distanceTo(origin)-b.object.position.distanceTo(origin))[0];
+      // Resolve the closest matching active creature in one pass; scanner
+      // activation is occasional but should not build and sort a temp array.
+      let target=null;
+      let nearestDistanceSquared=Infinity;
+      for(const item of activeCreatures){
+        if(item.definition.id!==lifeformId||!item.object.visible)continue;
+        const distanceSquared=item.object.position.distanceToSquared(origin);
+        if(distanceSquared<nearestDistanceSquared){
+          target=item;
+          nearestDistanceSquared=distanceSquared;
+        }
+      }
+      if(!target)return false;
       const pulse=target.object.userData.scanPulse;
       if(!pulse)return false;
       pulse.remaining=1.15;
