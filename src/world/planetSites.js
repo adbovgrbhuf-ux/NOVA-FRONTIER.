@@ -136,6 +136,7 @@ function addPerimeterDetails(group, stone, glow, accent, seedOffset) {
 }
 
 export function createPlanetSites(scene) {
+  let disposed = false;
   const groups = {};
   const targets = [];
   const animatedHardware = [];
@@ -210,6 +211,8 @@ export function createPlanetSites(scene) {
       }
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       for (const group of Object.values(groups)) {
         scene.remove(group);
         group.traverse(object => {
