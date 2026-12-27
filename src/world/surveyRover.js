@@ -1089,7 +1089,14 @@ export function createSurveyRover(scene) {
         // Hydraulic damping firms up during a fast terrain strike, then returns
         // smoothly to its normal rate as the tire settles onto the surface.
         const terrainImpact = THREE.MathUtils.clamp(Math.abs(terrainTargetVelocity) / 4, 0, 1);
-        const damperStrength = baseDamping * (1 + terrainImpact * 0.42);
+        // Add progressive end-stroke damping before the mechanical travel stop.
+        // Damping increases only as the wheel approaches either travel limit,
+        // with an extra response when it is still moving toward that limit.
+        const endStrokeRatio = THREE.MathUtils.clamp((travelRatio - 0.58) / 0.42, 0, 1);
+        const movingIntoStop = wheelSuspensionOffsets[index] * wheelVelocity > 0 ? 1 : 0;
+        const endStrokeDamping = endStrokeRatio * (0.35 + movingIntoStop * 0.55);
+        const damperStrength = baseDamping
+          * (1 + terrainImpact * 0.42 + endStrokeDamping);
         const acceleration = displacement * springStrength
           - relativeWheelVelocity * damperStrength
           + antiRollForces[index] - bumpStop;
