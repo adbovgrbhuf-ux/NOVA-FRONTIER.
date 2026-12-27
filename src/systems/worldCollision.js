@@ -20,16 +20,16 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
     for (let pass = 0; pass < 3; pass += 1) {
       let earliestHit = 1;
       let hitObstacle = null;
+      const segmentX = sweepEndX - sweepStartX;
+      const segmentZ = sweepEndZ - sweepStartZ;
+      const a = segmentX * segmentX + segmentZ * segmentZ;
+      if (a < 0.000001) break;
       for (const obstacle of colliders) {
         const radius = obstacle.radius + bodyRadius;
         const offsetX = sweepStartX - obstacle.x;
         const offsetZ = sweepStartZ - obstacle.z;
         const startDistanceSquared = offsetX * offsetX + offsetZ * offsetZ;
         if (startDistanceSquared <= radius * radius) continue;
-        const segmentX = sweepEndX - sweepStartX;
-        const segmentZ = sweepEndZ - sweepStartZ;
-        const a = segmentX * segmentX + segmentZ * segmentZ;
-        if (a < 0.000001) continue;
         const b = 2 * (offsetX * segmentX + offsetZ * segmentZ);
         const discriminant = b * b - 4 * a * (startDistanceSquared - radius * radius);
         if (discriminant < 0) continue;
