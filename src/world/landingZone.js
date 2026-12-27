@@ -1,7 +1,20 @@
 import * as THREE from 'three';
 
+function createSeededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export function createLandingZone(scene) {
   const group = new THREE.Group();
+  // Keep procedural landmarks and their collision data identical across reloads.
+  const random = createSeededRandom(0x4e4f5641);
   const rockMaterials = [
     new THREE.MeshStandardMaterial({ color: 0x555d5c, roughness: 1 }),
     new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 1 }),
@@ -11,7 +24,7 @@ export function createLandingZone(scene) {
   const protectedZones = [{ x: 0, z: -24, radius: 15 }, { x: 24, z: -75, radius: 12 }];
 
   for (let i = 0; i < 64; i++) {
-    const radius = 0.5 + Math.random() * 2.6;
+    const radius = 0.5 + random() * 2.6;
     const geometry = new THREE.DodecahedronGeometry(radius, 0);
     const rock = new THREE.Mesh(geometry, rockMaterials[i % rockMaterials.length]);
     const angle = Math.random() * Math.PI * 2;
