@@ -103,6 +103,7 @@ export function writeSave(state) {
 }
 
 export function completeMission(state, missionId) {
+  if (!Number.isInteger(missionId) || missionId < 1 || missionId > 10) return state;
   const completedMissions = [...new Set([...state.completedMissions, missionId])].sort((a, b) => a - b);
   return { ...state, completedMissions, missionId: Math.min(11, Math.max(state.missionId, missionId + 1)) };
 }
