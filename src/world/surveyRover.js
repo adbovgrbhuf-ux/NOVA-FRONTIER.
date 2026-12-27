@@ -685,11 +685,17 @@ export function createSurveyRover(scene) {
           0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
           0.08, 1
         ) * wheelSupport;
-        // Each wheel receives its own usable grip from suspension travel and
-        // dynamic load. A wheel near droop spins more freely and contributes
-        // less braking force than a wheel firmly planted on the terrain.
+        // Rapid vertical suspension motion briefly unloads the tire as it
+        // skips across sharp terrain. Reduce grip smoothly during that hop,
+        // without confusing ordinary slow suspension travel with lost contact.
+        const suspensionHop = THREE.MathUtils.clamp(
+          Math.abs(wheelSuspensionVelocities[index]) / 3.8, 0, 0.24
+        );
+        // Each wheel receives its own usable grip from support, dynamic load
+        // and transient tire unloading while crossing a sharp obstacle.
         const wheelGrip = THREE.MathUtils.clamp(
-          surfaceTraction * (0.62 + wheelSupport * 0.38) * (0.72 + suspensionLoad * 0.28),
+          surfaceTraction * (0.62 + wheelSupport * 0.38)
+            * (0.72 + suspensionLoad * 0.28) * (1 - suspensionHop),
           0.08, 1
         );
         // A lightly loaded wheel with weak contact spins up more readily than
@@ -714,8 +720,9 @@ export function createSurveyRover(scene) {
             * (1.15 - wheelSupport * 0.35),
           0, 0.28
         );
+        const hopSlip = suspensionHop * THREE.MathUtils.clamp(roverSpeed / 5, 0, 1) * 0.3;
         const targetWheelSlip = THREE.MathUtils.clamp(
-          Math.abs(driveSlip) + brakingSlip + corneringSlip, 0, 1
+          Math.abs(driveSlip) + brakingSlip + corneringSlip + hopSlip, 0, 1
         );
         // Let visible tire slip settle over a short interval instead of
         // snapping the dust response off the instant throttle/braking changes.
