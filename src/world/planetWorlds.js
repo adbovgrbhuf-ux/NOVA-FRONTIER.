@@ -826,8 +826,19 @@ export function createPlanetWorlds(scene) {
   scene.add(keplerDepositGroup);
   worlds['kepler-outpost'] = keplerDepositGroup;
 
+  // Keep a reusable list of active scene groups; the render loop must not
+  // allocate Object.entries/values arrays every frame.
+  const activeGroups = [];
+
   return {
-    setActive(id){ for(const [key,group] of Object.entries(worlds)) group.visible=key===id; },
+    setActive(id){
+      activeGroups.length = 0;
+      for (const [key, group] of Object.entries(worlds)) {
+        const isActive = key === id;
+        group.visible = isActive;
+        if (isActive) activeGroups.push(group);
+      }
+    },
     get(id){ return worlds[id] ?? null; },
     getSurfaceHeight(id, x, z) {
       const roughness = { 'kepler-outpost': 0.07, 'vesper-9': 0.2, nacre: 0.045, orison: 0.15 }[id];
@@ -847,8 +858,7 @@ export function createPlanetWorlds(scene) {
       }
     },
     update(delta, elapsed) {
-      for (const group of Object.values(worlds)) {
-        if (!group.visible) continue;
+      for (const group of activeGroups) {
         for (const effect of group.userData.environmentEffects ?? []) {
           if (effect.kind === 'dust-vortex') {
             const driftX = Math.sin(elapsed * 0.075 + effect.phase) * 13;
