@@ -1108,6 +1108,10 @@ export function createSurveyRover(scene) {
       let rightLoadTotal = 0;
       let frontLoadTotal = 0;
       let rearLoadTotal = 0;
+      let leftSupportTotal = 0;
+      let rightSupportTotal = 0;
+      let frontSupportTotal = 0;
+      let rearSupportTotal = 0;
       let leftCount = 0;
       let rightCount = 0;
       let frontCount = 0;
@@ -1133,10 +1137,24 @@ export function createSurveyRover(scene) {
         if (load < minLoad) minLoad = load;
         if (load > maxLoad) maxLoad = load;
 
-        if (anchor.x < 0) { leftLoadTotal += load; leftCount += 1; }
-        else { rightLoadTotal += load; rightCount += 1; }
-        if (anchor.z < 0) { frontLoadTotal += load; frontCount += 1; }
-        else { rearLoadTotal += load; rearCount += 1; }
+        if (anchor.x < 0) {
+          leftLoadTotal += load;
+          leftSupportTotal += support;
+          leftCount += 1;
+        } else {
+          rightLoadTotal += load;
+          rightSupportTotal += support;
+          rightCount += 1;
+        }
+        if (anchor.z < 0) {
+          frontLoadTotal += load;
+          frontSupportTotal += support;
+          frontCount += 1;
+        } else {
+          rearLoadTotal += load;
+          rearSupportTotal += support;
+          rearCount += 1;
+        }
       }
 
       const leftLoad = leftCount ? leftLoadTotal / leftCount : 0;
@@ -1144,6 +1162,16 @@ export function createSurveyRover(scene) {
       const frontLoad = frontCount ? frontLoadTotal / frontCount : 0;
       const rearLoad = rearCount ? rearLoadTotal / rearCount : 0;
       const contactCoverage = supportTotal / wheelContactSupport.length;
+      const leftContactCoverage = leftCount ? leftSupportTotal / leftCount : 0;
+      const rightContactCoverage = rightCount ? rightSupportTotal / rightCount : 0;
+      const frontContactCoverage = frontCount ? frontSupportTotal / frontCount : 0;
+      const rearContactCoverage = rearCount ? rearSupportTotal / rearCount : 0;
+      // Overall coverage can hide a poorly supported side or axle. Track the
+      // weakest support zone so traction confidence reflects uneven terrain.
+      const weakestSupportZone = Math.min(
+        leftContactCoverage, rightContactCoverage,
+        frontContactCoverage, rearContactCoverage
+      );
       const contactLoad = loadTotal / (wheelLoads.length * 100);
       const loadSpread = (maxLoad - minLoad) / 100;
       const lateralLoadImbalance = Math.abs(leftLoad - rightLoad) / 100;
@@ -1158,7 +1186,8 @@ export function createSurveyRover(scene) {
         1 - loadSpread * 0.12
           - Math.max(lateralLoadImbalance, longitudinalLoadImbalance) * 0.16
           - contactDeficit * 0.22
-          - unsupportedWheelRatio * 0.08,
+          - unsupportedWheelRatio * 0.08
+          - (1 - weakestSupportZone) * 0.10,
         0.55, 1
       );
       return {
@@ -1168,6 +1197,11 @@ export function createSurveyRover(scene) {
         roll: chassisRoll,
         contactLoad,
         contactCoverage,
+        leftContactCoverage,
+        rightContactCoverage,
+        frontContactCoverage,
+        rearContactCoverage,
+        weakestSupportZone,
         groundedWheelCount,
         wheelContactSupport,
         loadSpread,
