@@ -655,6 +655,9 @@ export function createSurveyRover(scene) {
       const corneringLoadTransfer = Math.sign(steeringInput)
         * THREE.MathUtils.clamp(roverSpeed / 8, 0, 1)
         * THREE.MathUtils.clamp(Math.abs(steeringInput) * 0.12, 0, 0.075);
+      // The smoothing coefficient is shared by all six tires; calculate it
+      // once per physics step so every wheel receives an identical response.
+      const loadResponse = 1 - Math.exp(-Math.max(0, delta) * 7.5);
       wheelAnchors.forEach(({ x, z, wheel }, index) => {
         // Braking/drive shifts load between axles; cornering shifts it
         // toward the outside wheels in proportion to speed and steering.
@@ -664,7 +667,6 @@ export function createSurveyRover(scene) {
         const targetLoadTransfer = axleLoadTransfer + lateralLoadTransfer;
         // Smooth load migration through the suspension instead of applying
         // an instantaneous grip change when throttle, brakes or steering move.
-        const loadResponse = 1 - Math.exp(-Math.max(0, delta) * 7.5);
         wheelDynamicLoadTransfer[index] = THREE.MathUtils.lerp(
           wheelDynamicLoadTransfer[index],
           targetLoadTransfer,
