@@ -33,11 +33,12 @@ function normalizeSave(parsed) {
     ? [...new Set(parsed.completedMissions.filter(id => Number.isInteger(id) && id >= 1 && id <= 10))].sort((a, b) => a - b)
     : defaults.completedMissions;
   const discoveredEntries = Array.isArray(parsed.discoveredEntries)
-    ? [...new Set(parsed.discoveredEntries.filter(entry => typeof entry === 'string' && entry.length > 0))]
+    ? [...new Set(parsed.discoveredEntries.filter(entry => typeof entry === 'string' && entry.length > 0 && entry.length <= 128))].slice(0, 500)
     : defaults.discoveredEntries;
-  const rawResources = parsed.resources && typeof parsed.resources === 'object' ? parsed.resources : {};
-  const rawSettings = parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {};
-  const rawNavigation = parsed.navigation && typeof parsed.navigation === 'object' ? parsed.navigation : {};
+  const asRecord = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const rawResources = asRecord(parsed.resources);
+  const rawSettings = asRecord(parsed.settings);
+  const rawNavigation = asRecord(parsed.navigation);
   const currentPlanet = PLANET_IDS.has(rawNavigation.currentPlanet) ? rawNavigation.currentPlanet : defaults.navigation.currentPlanet;
   const destination = PLANET_IDS.has(rawNavigation.destination) && rawNavigation.destination !== currentPlanet
     ? rawNavigation.destination : null;
