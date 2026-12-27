@@ -201,6 +201,22 @@ export function createPlayerAvatar(scene) {
       beaconCoreMaterial.emissiveIntensity = 1.1 + beaconPulse * 1.35;
       beaconCore.scale.setScalar(0.92 + beaconPulse * 0.12);
       beaconRing.rotation.z += animationDelta * 0.18;
+    },
+    dispose() {
+      const geometries = new Set();
+      const materials = new Set();
+      root.traverse(object => {
+        if (!object.isMesh) return;
+        if (object.geometry) geometries.add(object.geometry);
+        if (Array.isArray(object.material)) {
+          for (const material of object.material) if (material) materials.add(material);
+        } else if (object.material) {
+          materials.add(object.material);
+        }
+      });
+      if (root.parent) root.parent.remove(root);
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
     }
   };
 }
