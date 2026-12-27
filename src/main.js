@@ -1574,9 +1574,20 @@ function animate() {
       const weakestZoneGrip = THREE.MathUtils.clamp(
         0.68 + suspensionTelemetry.weakestSupportZone * 0.32, 0.68, 1
       );
+      // During a turn, the outside wheels carry the main lateral support.
+      // Use that side's measured contact instead of treating both turns alike.
+      const outsideTurnSupport = lateralInput > 0
+        ? suspensionTelemetry.leftContactCoverage
+        : lateralInput < 0
+          ? suspensionTelemetry.rightContactCoverage
+          : suspensionTelemetry.weakestSupportZone;
+      const cornerSupportGrip = THREE.MathUtils.clamp(
+        0.72 + outsideTurnSupport * 0.28, 0.72, 1
+      );
       const contactGripFactor = THREE.MathUtils.clamp(0.55 + suspensionTelemetry.contactLoad * 0.45, 0.55, 1)
         * suspensionTelemetry.contactStability
-        * weakestZoneGrip;
+        * weakestZoneGrip
+        * cornerSupportGrip;
       const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1)
         * surfaceProfile.steering * slopeGrip * contactGripFactor;
       const steeringDirection = forwardInput < 0 ? -1 : 1;
