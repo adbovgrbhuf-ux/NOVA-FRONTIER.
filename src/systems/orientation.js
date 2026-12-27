@@ -1,14 +1,29 @@
+function getMediaQuery(query) {
+  if (typeof globalThis.matchMedia !== 'function') return null;
+  try {
+    return globalThis.matchMedia(query);
+  } catch {
+    return null;
+  }
+}
+
 export function isTouchDevice() {
-  return matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  const pointerQuery = getMediaQuery('(pointer: coarse)');
+  const coarsePointer = pointerQuery?.matches === true;
+  const touchPoints = Number(globalThis.navigator?.maxTouchPoints ?? 0);
+  return coarsePointer || (Number.isFinite(touchPoints) && touchPoints > 0);
 }
 
 export async function requestLandscapeMode() {
   const results = { fullscreen: false, orientation: false };
   if (!isTouchDevice()) return results;
 
+  const doc = globalThis.document;
+  if (!doc) return results;
+
   try {
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (!doc.fullscreenElement && typeof doc.documentElement?.requestFullscreen === 'function') {
+      await doc.documentElement.requestFullscreen({ navigationUI: 'hide' });
       results.fullscreen = true;
     }
   } catch (error) {
@@ -16,8 +31,9 @@ export async function requestLandscapeMode() {
   }
 
   try {
-    if (screen.orientation?.lock) {
-      await screen.orientation.lock('landscape');
+    const orientation = globalThis.screen?.orientation;
+    if (typeof orientation?.lock === 'function') {
+      await orientation.lock('landscape');
       results.orientation = true;
     }
   } catch (error) {
@@ -28,15 +44,28 @@ export async function requestLandscapeMode() {
 }
 
 export function watchOrientation(onChange) {
-  const update = () => onChange?.({
-    landscape: matchMedia('(orientation: landscape)').matches,
-    touch: isTouchDevice()
-  });
-  addEventListener('orientationchange', update);
-  addEventListener('resize', update);
+  if (typeof onChange !== 'function') return () => {};
+
+  const update = () => {
+    const orientationQuery = getMediaQuery('(orientation: landscape)');
+    onChange({
+      landscape: orientationQuery?.matches === true,
+      touch: isTouchDevice()
+    });
+  };
+
+  const add = globalThis.addEventListener;
+  const remove = globalThis.removeEventListener;
+  if (typeof add === 'function') {
+    add.call(globalThis, 'orientationchange', update);
+    add.call(globalThis, 'resize', update);
+  }
   update();
+
   return () => {
-    removeEventListener('orientationchange', update);
-    removeEventListener('resize', update);
+    if (typeof remove === 'function') {
+      remove.call(globalThis, 'orientationchange', update);
+      remove.call(globalThis, 'resize', update);
+    }
   };
 }
