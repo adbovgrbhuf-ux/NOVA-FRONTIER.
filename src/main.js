@@ -1565,7 +1565,11 @@ function animate() {
       const thermalSpeedLimit = roverMotorTemperature >= 95 ? 0.62 : roverMotorTemperature >= 85 ? 0.82 : 1;
       const baseSpeed = roverBattery <= 0 ? 0 : (forwardInput < 0 ? 5 : roverThermalProtection ? (boost ? 10 : 8) : boost ? 18 : 11) * thermalSpeedLimit;
       speed = baseSpeed * surfaceProfile.speed * uphillSpeedFactor;
-      const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1) * surfaceProfile.steering * slopeGrip;
+      // Reduced six-wheel ground contact lowers steering authority on uneven terrain.
+      const suspensionContact = surveyRover.getSuspensionTelemetry().contactLoad;
+      const contactGripFactor = THREE.MathUtils.clamp(0.55 + suspensionContact * 0.45, 0.55, 1);
+      const steeringScale = THREE.MathUtils.clamp(Math.abs(velocity.length()) / 7, 0.28, 1)
+        * surfaceProfile.steering * slopeGrip * contactGripFactor;
       const steeringDirection = forwardInput < 0 ? -1 : 1;
       if (!braking && lateralInput !== 0) {
         yaw += lateralInput * 1.15 * steeringScale * steeringDirection * dt;
@@ -1600,7 +1604,7 @@ function animate() {
     if (roverDriving) {
       // Resolve rover velocity into forward and sideways components.
       // Use the same biome profile that drives speed, steering and rolling resistance.
-      const traction = surfaceProfile.traction * slopeGrip;
+      const traction = surfaceProfile.traction * slopeGrip * contactGripFactor;
       const forwardAxis = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const sideAxis = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const forwardVelocity = velocity.dot(forwardAxis);
@@ -1675,7 +1679,8 @@ function animate() {
       surveyRover.setPose(new THREE.Vector3(camera.position.x, planetWorlds.getSurfaceHeight(navigation.currentPlanet, camera.position.x, camera.position.z - 3.4), camera.position.z - 3.4), yaw);
       const roverForward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const signedForwardSpeed = velocity.dot(roverForward);
-      const roverSurfaceTraction = surveyRover.getDriveProfile(navigation.currentPlanet).traction;
+      const roverSurfaceTraction = surveyRover.getDriveProfile(navigation.currentPlanet).traction
+        * THREE.MathUtils.clamp(0.55 + surveyRover.getSuspensionTelemetry().contactLoad * 0.45, 0.55, 1);
       surveyRover.roll(
         signedForwardSpeed * dt,
         forwardInput,
