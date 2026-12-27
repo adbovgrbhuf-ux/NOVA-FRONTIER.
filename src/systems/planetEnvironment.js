@@ -16,14 +16,16 @@ export function applyGravity(acceleration, planetId) {
 }
 
 export function advanceWeather(profile, elapsedSeconds, target = {}) {
+  const source = profile && typeof profile === 'object' && !Array.isArray(profile)
+    ? profile
+    : ENVIRONMENT_PROFILES['kepler-outpost'];
+  const output = target && typeof target === 'object' && !Array.isArray(target) ? target : {};
   const elapsed = Number(elapsedSeconds);
   const phase = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
-  // Always derive from the planet's original profile, never from the previous
-  // frame's weather result; this prevents frame-by-frame visibility drift.
-  const baseWind = clamp(profile.baseWindStrength ?? profile.windStrength, 0, 1, 0);
-  const baseVisibility = clamp(profile.baseVisibility ?? profile.visibility, 0.12, 1, 1);
-  // Resolve the planet's fixed weather phase once for all cycle calculations.
-  const phaseOffset = planetPhase(profile.weather);
+  const baseWind = clamp(source.baseWindStrength ?? source.windStrength, 0, 1, 0);
+  const baseVisibility = clamp(source.baseVisibility ?? source.visibility, 0.12, 1, 1);
+  const weatherType = typeof source.weather === 'string' ? source.weather : 'dust-wind';
+  const phaseOffset = planetPhase(weatherType);
   const slowCycle = Math.sin(phase * 0.021 + phaseOffset);
   const fastCycle = Math.sin(phase * 0.071 + phaseOffset * 1.7);
   const gustCycle = Math.sin(phase * 0.43 + phaseOffset * 2.3);
@@ -31,20 +33,20 @@ export function advanceWeather(profile, elapsedSeconds, target = {}) {
   const gustStrength = clamp(baseWind + fastCycle * 0.09 + gustCycle * 0.06, 0, 1, baseWind);
   const visibility = clamp(baseVisibility - Math.max(0, stormIntensity - 0.45) * 0.22 + Math.max(0, 0.35 - stormIntensity) * 0.08, 0.12, 1, baseVisibility);
   const precipitation = clamp(
-    (profile.weather === 'ashfall' || profile.weather === 'ice-haze' ? 0.28 : 0.12) +
+    (weatherType === 'ashfall' || weatherType === 'ice-haze' ? 0.28 : 0.12) +
     stormIntensity * 0.52 + Math.max(0, gustCycle) * 0.18,
     0, 1, 0
   );
-  Object.assign(target, profile);
-  target.baseWindStrength = baseWind;
-  target.baseVisibility = baseVisibility;
-  target.windStrength = gustStrength;
-  target.gustStrength = gustStrength;
-  target.stormIntensity = stormIntensity;
-  target.precipitation = precipitation;
-  target.visibility = visibility;
-  target.windDirection = (phase * 0.012 + planetPhase(profile.weather) * 0.35) % (Math.PI * 2);
-  return target;
+  Object.assign(output, source);
+  output.baseWindStrength = baseWind;
+  output.baseVisibility = baseVisibility;
+  output.windStrength = gustStrength;
+  output.gustStrength = gustStrength;
+  output.stormIntensity = stormIntensity;
+  output.precipitation = precipitation;
+  output.visibility = visibility;
+  output.windDirection = (phase * 0.012 + phaseOffset * 0.35) % (Math.PI * 2);
+  return output;
 }
 
 const WEATHER_PHASES = Object.freeze({
