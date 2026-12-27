@@ -636,7 +636,7 @@ export function createSurveyRover(scene) {
       // Outer wheels travel farther than inner wheels during a turn.
       // This approximates a six-wheel differential without changing vehicle translation.
       const slipFactor = THREE.MathUtils.clamp(1 - surfaceTraction, 0, 0.8);
-      const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * slipFactor * Math.max(0, delta) * 3.2;
+      const driveTorque = THREE.MathUtils.clamp(throttle, -1, 1) * Math.max(0, delta) * 3.2;
       const driveLoadTransfer = braking ? 0.075 : -THREE.MathUtils.clamp(throttle, -1, 1) * 0.045;
       // Uphill gravity shifts static support toward the rear axle; downhill
       // grades shift it forward. Feed that load into each wheel's suspension
@@ -678,8 +678,9 @@ export function createSurveyRover(scene) {
         );
         // A lightly loaded wheel with weak contact spins up more readily than
         // a planted wheel, even when both share the same planetary surface.
-        const wheelSlip = driveTorque * (1.35 - suspensionLoad * 0.55)
-          * (1.18 - wheelSupport * 0.42) * (1.35 - wheelGrip * 0.35);
+        const wheelSlip = driveTorque * (1 - wheelGrip)
+          * (1.35 - suspensionLoad * 0.55)
+          * (1.18 - wheelSupport * 0.42) * 1.35;
         // Reduced contact support makes the individual wheel more prone to
         // locking under braking, while grounded, loaded wheels keep rolling.
         const brakeLock = braking
