@@ -29,7 +29,12 @@ export async function loadRealModel(url) {
 }
 
 export function fitModelToSize(model, targetSize) {
-  const requestedSize = Number(targetSize);
+  let requestedSize;
+  try {
+    requestedSize = Number(targetSize);
+  } catch {
+    return model;
+  }
   if (!model || !model.isObject3D || !Number.isFinite(requestedSize) || requestedSize <= 0) return model;
   model.updateMatrixWorld(true);
   let bounds = new THREE.Box3().setFromObject(model);
