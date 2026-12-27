@@ -6,8 +6,12 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
   if (!root || typeof root !== 'object') return;
   const state = saveState && typeof saveState === 'object' && !Array.isArray(saveState) ? saveState : {};
   const safeNumber = (value, fallback = 0) => {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : fallback;
+    try {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    } catch {
+      return fallback;
+    }
   };
   const missionValue = safeNumber(state.missionId, 1);
   const missionId = Number.isSafeInteger(missionValue) && missionValue > 0 ? missionValue : 1;
