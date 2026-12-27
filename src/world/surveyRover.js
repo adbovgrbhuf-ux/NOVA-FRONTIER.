@@ -1111,10 +1111,14 @@ export function createSurveyRover(scene) {
         // instead of pulling its grounded partner away from the surface.
         const leftSupport = THREE.MathUtils.clamp(
           (wheelSuspensionOffsets[leftIndex] + 0.24) / 0.48, 0.05, 1
-        );
+        ) * (1 - THREE.MathUtils.clamp(
+          Math.max(0, -wheelSuspensionVelocities[leftIndex]) / 4.5, 0, 0.3
+        ));
         const rightSupport = THREE.MathUtils.clamp(
           (wheelSuspensionOffsets[rightIndex] + 0.24) / 0.48, 0.05, 1
-        );
+        ) * (1 - THREE.MathUtils.clamp(
+          Math.max(0, -wheelSuspensionVelocities[rightIndex]) / 4.5, 0, 0.3
+        ));
         const axleContactCoupling = Math.min(leftSupport, rightSupport);
         const antiRollForce = (targetDifference - axleDifference)
           * antiRollStrength * axleContactCoupling;
