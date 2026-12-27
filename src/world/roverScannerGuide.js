@@ -33,6 +33,12 @@ export function createRoverScannerGuide(scene) {
 
   scene.add(group);
 
+  // Smooth target motion so a changing scanner solution does not make the
+  // world-space bearing beam and beacon visibly jump between frames.
+  const smoothedTarget = new THREE.Vector3();
+  let targetInitialized = false;
+  let previousElapsed = 0;
+
   function terrainHeight(x, z, planetId) {
     const roughness = ROUGHNESS[planetId] ?? 0.08;
     const broad = Math.sin(x * 0.075 + z * 0.035) * Math.cos(z * 0.06);
@@ -44,18 +50,33 @@ export function createRoverScannerGuide(scene) {
     update(roverPosition, signal, planetId, active, elapsed, scanRange = 48) {
       if (!active || !signal || signal.distance > scanRange) {
         group.visible = false;
+        targetInitialized = false;
+        previousElapsed = elapsed;
         return;
       }
       group.visible = true;
       const targetY = terrainHeight(signal.x, signal.z, planetId);
+      const delta = THREE.MathUtils.clamp(elapsed - previousElapsed, 0, 0.1);
+      previousElapsed = elapsed;
+      const target = new THREE.Vector3(signal.x, targetY, signal.z);
+      if (!targetInitialized) {
+        smoothedTarget.copy(target);
+        targetInitialized = true;
+      } else {
+        const follow = 1 - Math.exp(-delta * 9);
+        smoothedTarget.lerp(target, follow);
+      }
+      const targetX = smoothedTarget.x;
+      const targetZ = smoothedTarget.z;
+      const smoothedY = smoothedTarget.y;
       const start = new THREE.Vector3(roverPosition.x, roverPosition.y + 1.25, roverPosition.z);
-      const end = new THREE.Vector3(signal.x, targetY + 0.35, signal.z);
+      const end = new THREE.Vector3(targetX, smoothedY + 0.35, targetZ);
       beam.geometry.setFromPoints([start, end]);
-      ring.position.set(signal.x, targetY + 0.12, signal.z);
+      ring.position.set(targetX, smoothedY + 0.12, targetZ);
       const pulse = 0.92 + (0.5 + 0.5 * Math.sin(elapsed * 3.2)) * 0.18;
       ring.scale.setScalar(pulse);
       ring.material.opacity = 0.42 + pulse * 0.28;
-      beacon.position.set(signal.x, targetY + 1.25, signal.z);
+      beacon.position.set(targetX, smoothedY + 1.25, targetZ);
       beacon.rotation.y = elapsed * 0.65;
       beacon.scale.y = 0.88 + pulse * 0.22;
       beam.material.opacity = 0.45 + pulse * 0.25;
