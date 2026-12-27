@@ -2,6 +2,7 @@ import { createCrewCharacters } from './crewCharacters.js';
 import * as THREE from 'three';
 
 export function createShipBridge(scene) {
+  let disposed = false;
   const bridge = new THREE.Group();
   bridge.name = 'NOVA-01 Command Bridge';
   const crewCharacters = createCrewCharacters();
@@ -225,6 +226,8 @@ export function createShipBridge(scene) {
     });
   };
   bridge.userData.dispose = () => {
+    if (disposed) return;
+    disposed = true;
     bridge.removeFromParent();
     bridge.traverse(object => {
       if (!object.isMesh) return;
