@@ -22,9 +22,11 @@ export function advanceWeather(profile, elapsedSeconds, target = {}) {
   // frame's weather result; this prevents frame-by-frame visibility drift.
   const baseWind = clamp(profile.baseWindStrength ?? profile.windStrength, 0, 1, 0);
   const baseVisibility = clamp(profile.baseVisibility ?? profile.visibility, 0.12, 1, 1);
-  const slowCycle = Math.sin(phase * 0.021 + planetPhase(profile.weather));
-  const fastCycle = Math.sin(phase * 0.071 + planetPhase(profile.weather) * 1.7);
-  const gustCycle = Math.sin(phase * 0.43 + planetPhase(profile.weather) * 2.3);
+  // Resolve the planet's fixed weather phase once for all cycle calculations.
+  const phaseOffset = planetPhase(profile.weather);
+  const slowCycle = Math.sin(phase * 0.021 + phaseOffset);
+  const fastCycle = Math.sin(phase * 0.071 + phaseOffset * 1.7);
+  const gustCycle = Math.sin(phase * 0.43 + phaseOffset * 2.3);
   const stormIntensity = clamp(0.5 + slowCycle * 0.28 + fastCycle * 0.22, 0, 1, 0.5);
   const gustStrength = clamp(baseWind + fastCycle * 0.09 + gustCycle * 0.06, 0, 1, baseWind);
   const visibility = clamp(baseVisibility - Math.max(0, stormIntensity - 0.45) * 0.22 + Math.max(0, 0.35 - stormIntensity) * 0.08, 0.12, 1, baseVisibility);
