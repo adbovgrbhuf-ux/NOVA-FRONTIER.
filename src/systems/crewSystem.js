@@ -33,11 +33,21 @@ export function assignCrewTask(crewState, crewId, taskId) {
 
 export function updateCrewCondition(crewState, deltaSeconds, resting = false) {
   if (!Array.isArray(crewState) || crewState.length === 0) return [];
-  const numericDelta = Number(deltaSeconds);
+  let numericDelta;
+  try {
+    numericDelta = Number(deltaSeconds);
+  } catch {
+    numericDelta = Number.NaN;
+  }
   const elapsed = Number.isFinite(numericDelta) ? Math.min(3600, Math.max(0, numericDelta)) : 0;
   return crewState.map(member => {
     if (!member || typeof member !== 'object' || Array.isArray(member)) return member;
-    const currentFatigue = Number(member.fatigue);
+    let currentFatigue;
+    try {
+      currentFatigue = Number(member.fatigue);
+    } catch {
+      currentFatigue = Number.NaN;
+    }
     const fatigue = Number.isFinite(currentFatigue) ? Math.min(100, Math.max(0, currentFatigue)) : 0;
     const rate = resting ? -0.2 : member.assignedTask ? 0.015 : -0.01;
     return { ...member, fatigue: Math.min(100, Math.max(0, fatigue + elapsed * rate)) };
