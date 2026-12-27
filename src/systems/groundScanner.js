@@ -24,15 +24,19 @@ const SCAN_NODES = {
 const DIRECTIONS = ['FRONT', 'FRONT RIGHT', 'RIGHT', 'BACK RIGHT', 'BACK', 'BACK LEFT', 'LEFT', 'FRONT LEFT'];
 
 export function getGroundSignalContacts(planetId, position, heading = 0, discoveredEntries = []) {
-  if (!position || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.z))) return [];
+  if (!position) return [];
+  const x = Number(position.x);
+  const z = Number(position.z);
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return [];
+  const safeHeading = Number.isFinite(Number(heading)) ? Number(heading) : 0;
   const discovered = new Set(Array.isArray(discoveredEntries) ? discoveredEntries : []);
   return (SCAN_NODES[planetId] ?? [])
     .filter(node => !discovered.has(node.id))
     .map(node => {
-      const dx = node.x - position.x;
-      const dz = node.z - position.z;
+      const dx = node.x - x;
+      const dz = node.z - z;
       const distance = Math.hypot(dx, dz);
-      let relative = Math.atan2(dx, -dz) - heading;
+      let relative = Math.atan2(dx, -dz) - safeHeading;
       relative = ((relative + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       const sector = Math.round(relative / (Math.PI / 4) + 8) % 8;
       return { ...node, distance, direction: DIRECTIONS[sector] };
@@ -41,15 +45,19 @@ export function getGroundSignalContacts(planetId, position, heading = 0, discove
 }
 
 export function getNearestGroundSignal(planetId, position, heading = 0, discoveredEntries = []) {
-  if (!position || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.z))) return null;
+  if (!position) return null;
+  const x = Number(position.x);
+  const z = Number(position.z);
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const safeHeading = Number.isFinite(Number(heading)) ? Number(heading) : 0;
   const nodes = SCAN_NODES[planetId] ?? [];
   const discovered = new Set(Array.isArray(discoveredEntries) ? discoveredEntries : []);
   let nearest = null;
   let nearestDistance = Infinity;
   for (const node of nodes) {
     if (discovered.has(node.id)) continue;
-    const dx = node.x - position.x;
-    const dz = node.z - position.z;
+    const dx = node.x - x;
+    const dz = node.z - z;
     const distance = Math.hypot(dx, dz);
     if (distance < nearestDistance) {
       nearest = node;
@@ -57,7 +65,7 @@ export function getNearestGroundSignal(planetId, position, heading = 0, discover
     }
   }
   if (!nearest) return null;
-  let relative = Math.atan2(nearest.x - position.x, -(nearest.z - position.z)) - heading;
+  let relative = Math.atan2(nearest.x - x, -(nearest.z - z)) - safeHeading;
   relative = ((relative + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
   const sector = Math.round(relative / (Math.PI / 4) + 8) % 8;
   return { ...nearest, distance: nearestDistance, direction: DIRECTIONS[sector] };
