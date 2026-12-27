@@ -209,6 +209,20 @@ export function createPlanetSites(scene) {
         item.beaconLight.intensity = pulse * 1.35;
       }
     },
+    dispose() {
+      for (const group of Object.values(groups)) {
+        scene.remove(group);
+        group.traverse(object => {
+          if (!object.isMesh) return;
+          object.geometry?.dispose?.();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) material?.dispose?.();
+        });
+      }
+      for (const key of Object.keys(groups)) delete groups[key];
+      targets.length = 0;
+      animatedHardware.length = 0;
+    },
     getTargets(){return targets;}
   };
 }
