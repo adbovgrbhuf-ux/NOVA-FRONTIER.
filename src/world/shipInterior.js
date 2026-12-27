@@ -9,6 +9,7 @@ const ROOM_INFO = {
 };
 
 export function createShipInterior(scene) {
+  let disposed = false;
   const rooms = new Map();
   const sharedHull = new THREE.MeshStandardMaterial({ color: 0x172a37, metalness: 0.72, roughness: 0.42 });
   const sharedTrim = new THREE.MeshStandardMaterial({ color: 0x385767, metalness: 0.78, roughness: 0.34 });
@@ -2286,6 +2287,7 @@ export function createShipInterior(scene) {
     getRoomInfo(id){ return ROOM_INFO[id] ?? ROOM_INFO.bridge; },
     setVehicleDeployed(deployed){ if (surveyRover) surveyRover.visible = !deployed; },
     update(delta, elapsed) {
+      if (disposed) return;
       const safeDelta = Number.isFinite(delta) ? THREE.MathUtils.clamp(delta, 0, 0.1) : 0;
       const safeElapsed = Number.isFinite(elapsed) ? elapsed : 0;
       if (rooms.get('engine')?.visible) {
@@ -2689,6 +2691,28 @@ export function createShipInterior(scene) {
         }
       }
       }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      const geometries = new Set();
+      const materials = new Set();
+      for (const group of rooms.values()) {
+        scene.remove(group);
+        group.traverse(object => {
+          if (!object.isMesh) return;
+          if (object.geometry) geometries.add(object.geometry);
+          const assigned = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of assigned) if (material) materials.add(material);
+        });
+      }
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
+      rooms.clear();
+      animatedEngineParts.length = 0;
+      animatedHangarParts.length = 0;
+      animatedQuarterParts.length = 0;
+      surveyRover = null;
     }
   };
 }
