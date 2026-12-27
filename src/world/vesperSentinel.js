@@ -95,7 +95,9 @@ export function createVesperSentinel(scene) {
       group.visible = active;
     },
     update(dt, time) {
-      if (!active || disabled) return;
+      if (!active || disabled || !Number.isFinite(dt) || !Number.isFinite(time)) return;
+      dt = THREE.MathUtils.clamp(dt, 0, 0.1);
+      time = Math.max(0, time);
       core.position.y = 3.1 + Math.sin(time * 1.7) * 0.22;
       core.rotation.y += dt * 0.38;
       core.rotation.z = Math.sin(time * 0.8) * 0.08;
@@ -106,7 +108,9 @@ export function createVesperSentinel(scene) {
       center.material.emissiveIntensity = 2.2 + scanProgress * 0.8 + Math.sin(time * 2.4) * 0.18;
     },
     getNearby(position, range = 10) {
-      if (!active || disabled) return null;
+      if (!active || disabled || !position ||
+          !Number.isFinite(position.x) || !Number.isFinite(position.y) ||
+          !Number.isFinite(position.z) || !Number.isFinite(range) || range < 0) return null;
       const distanceSquared = position.distanceToSquared(group.position);
       if (distanceSquared > range * range) return null;
       return { distance: Math.sqrt(distanceSquared), position: group.position.clone() };
