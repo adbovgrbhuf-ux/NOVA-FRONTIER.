@@ -54,10 +54,21 @@ export function createRoverScannerGuide(scene) {
 
   return {
     update(roverPosition, signal, planetId, active, elapsed, scanRange = 48) {
-      if (!active || !signal || signal.distance > scanRange) {
+      const validPosition = roverPosition &&
+        Number.isFinite(roverPosition.x) &&
+        Number.isFinite(roverPosition.y) &&
+        Number.isFinite(roverPosition.z);
+      const validSignal = signal &&
+        Number.isFinite(signal.x) &&
+        Number.isFinite(signal.z) &&
+        Number.isFinite(signal.distance) &&
+        signal.distance >= 0;
+      const safeElapsed = Number.isFinite(elapsed) ? elapsed : previousElapsed;
+      const safeRange = Number.isFinite(scanRange) && scanRange >= 0 ? scanRange : 48;
+      if (!active || !validPosition || !validSignal || signal.distance > safeRange || !Number.isFinite(elapsed)) {
         group.visible = false;
         targetInitialized = false;
-        previousElapsed = elapsed;
+        previousElapsed = safeElapsed;
         return;
       }
       group.visible = true;
