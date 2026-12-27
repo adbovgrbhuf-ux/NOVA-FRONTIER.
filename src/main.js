@@ -540,6 +540,7 @@ function setBridgeMode(enabled) {
     yaw = 0; pitch = 0;
     bridgeStatus.textContent = 'COMMAND BRIDGE ONLINE · NOVA-01';
     updateRoutePanel();
+    enterShipRoom('bridge');
   } else {
     camera.position.set(0, 3, 12);
     yaw = 0; pitch = 0;
