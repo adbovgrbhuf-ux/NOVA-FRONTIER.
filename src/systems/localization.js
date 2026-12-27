@@ -7,7 +7,9 @@ const TEXT = {
 };
 
 export function translate(key, language = 'en') {
-  return TEXT[language]?.[key] ?? TEXT.en[key] ?? key;
+  const safeLanguage = LANGUAGES.includes(language) ? language : 'en';
+  if (typeof key !== 'string') return '';
+  return TEXT[safeLanguage]?.[key] ?? TEXT.en[key] ?? key;
 }
 
 export function applyLanguage(language = 'en') {
