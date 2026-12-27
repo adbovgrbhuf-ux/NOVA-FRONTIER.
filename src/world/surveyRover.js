@@ -578,6 +578,9 @@ export function createSurveyRover(scene) {
   rover.add(dustTrail);
   let dustSpawnAccumulator = 0;
   let dustCursor = 0;
+  // Allocate more dust births to tires that are actually slipping, while
+  // retaining a small baseline trail from every wheel.
+  const dustWheelEmissionWeights = new Float32Array(6);
   let suspensionHeight = 0;
   let suspensionInitialized = false;
   const wheelSuspensionOffsets = new Float32Array(6);
@@ -883,6 +886,13 @@ export function createSurveyRover(scene) {
       dustMaterial.size = profile.size * (1 + wheelSlip * 0.38);
       const moving = speed > profile.threshold || wheelSlip > 0.18;
       dustTrail.visible = moving || dustLives.some(life => life > 0);
+      let wheelEmissionTotal = 0;
+      for (let wheelIndex = 0; wheelIndex < wheelAnchors.length; wheelIndex += 1) {
+        const tireSlip = THREE.MathUtils.clamp(Math.abs(wheelSlipByWheel[wheelIndex]), 0, 1);
+        const weight = 0.45 + tireSlip * 2.4;
+        dustWheelEmissionWeights[wheelIndex] = weight;
+        wheelEmissionTotal += weight;
+      }
       if (moving) dustSpawnAccumulator += delta * Math.min(speed * profile.rate + wheelSlip * 7.5, 24);
       while (dustSpawnAccumulator >= 1) {
         dustSpawnAccumulator -= 1;
@@ -891,9 +901,14 @@ export function createSurveyRover(scene) {
         // Stable per-particle variation avoids random-number churn in the mobile render loop.
         const phase = (index * 0.61803398875) % 1;
         const cross = ((index * 0.41421356237) % 1) - 0.5;
-        // Emit dust at the six tire contact points instead of a single
-        // centered plume, leaving separate tracks behind each wheel pair.
-        const wheelIndex = index % wheelAnchors.length;
+        // Weighted deterministic selection makes a slipping tire emit more
+        // particles without starving the other five contact points.
+        let wheelPick = phase * wheelEmissionTotal;
+        let wheelIndex = 0;
+        for (; wheelIndex < wheelAnchors.length - 1; wheelIndex += 1) {
+          wheelPick -= dustWheelEmissionWeights[wheelIndex];
+          if (wheelPick <= 0) break;
+        }
         const emitter = wheelAnchors[wheelIndex];
         const tireSlip = THREE.MathUtils.clamp(Math.abs(wheelSlipByWheel[wheelIndex]), 0, 1);
         dustPositions[offset] = emitter.x + cross * 0.34;
