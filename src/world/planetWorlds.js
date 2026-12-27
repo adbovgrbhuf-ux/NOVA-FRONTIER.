@@ -847,6 +847,7 @@ export function createPlanetWorlds(scene) {
     },
     get(id){ return worlds[id] ?? null; },
     getSurfaceHeight(id, x, z) {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
       const roughness = { 'kepler-outpost': 0.07, 'vesper-9': 0.2, nacre: 0.045, orison: 0.15 }[id];
       if (roughness === undefined) return 0;
       const broad = Math.sin(x * 0.075 + z * 0.035) * Math.cos(z * 0.06);
@@ -856,7 +857,9 @@ export function createPlanetWorlds(scene) {
     },
     getCollisionCircles(id){ return worlds[id]?.userData.collisionCircles ?? []; },
     setDiscoveredEntries(entries = []) {
-      const discovered = new Set(entries);
+      const discovered = new Set(
+        Array.isArray(entries) ? entries.filter(entry => typeof entry === 'string') : []
+      );
       for (const group of Object.values(worlds)) {
         for (const entry of group.userData.resourceMarkers ?? []) {
           entry.marker.visible = !discovered.has(entry.marker.name.replace(' visible deposit marker', ''));
