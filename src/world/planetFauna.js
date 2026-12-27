@@ -93,12 +93,13 @@ export function createPlanetFauna(scene){
   let activeCreatures=creaturesByPlanet.get(activePlanet) ?? [];
   return {
     setActive(planetId){
+      if (disposed) return;
       activePlanet=planetId;
       activeCreatures=creaturesByPlanet.get(planetId) ?? [];
       for(const item of creatures)item.object.visible=item.definition.planet===planetId;
     },
     update(delta,time,observerPosition){
-      if(!Number.isFinite(delta) || !Number.isFinite(time) ||
+      if(disposed || !Number.isFinite(delta) || !Number.isFinite(time) ||
          !observerPosition ||
          !Number.isFinite(observerPosition.x) ||
          !Number.isFinite(observerPosition.y) ||
@@ -165,7 +166,7 @@ export function createPlanetFauna(scene){
       }
     },
     triggerScan(lifeformId,origin){
-      if(typeof lifeformId!=='string' || !origin ||
+      if(disposed || typeof lifeformId!=='string' || !origin ||
          !Number.isFinite(origin.x) ||
          !Number.isFinite(origin.y) ||
          !Number.isFinite(origin.z)) return false;
@@ -193,7 +194,7 @@ export function createPlanetFauna(scene){
       return true;
     },
     getNearby(position,maxDistance=9){
-      if(!position || !Number.isFinite(position.x) ||
+      if(disposed || !position || !Number.isFinite(position.x) ||
          !Number.isFinite(position.y) || !Number.isFinite(position.z) ||
          !Number.isFinite(maxDistance) || maxDistance<0) return null;
       // Find the nearest visible lifeform without allocating and sorting
@@ -214,7 +215,7 @@ export function createPlanetFauna(scene){
         ? {...nearest.definition,distance:Math.sqrt(nearestDistanceSquared)}
         : null;
     },
-    getAll(){return [...new Map(FAUNA.map(({id,planet,name})=>[id,{id,planet,name}])).values()];},
+    getAll(){return disposed ? [] : [...new Map(FAUNA.map(({id,planet,name})=>[id,{id,planet,name}])).values()];},
     dispose() {
       if (disposed) return;
       disposed = true;
