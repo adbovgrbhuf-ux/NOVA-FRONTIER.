@@ -78,7 +78,6 @@ export function createVesperSentinel(scene) {
 
   let active = false;
   let disabled = false;
-  let elapsed = 0;
   let scanProgress = 0;
 
   return {
@@ -96,7 +95,6 @@ export function createVesperSentinel(scene) {
       group.visible = active;
     },
     update(dt, time) {
-      elapsed += dt;
       if (!active || disabled) return;
       core.position.y = 3.1 + Math.sin(time * 1.7) * 0.22;
       core.rotation.y += dt * 0.38;
@@ -109,8 +107,9 @@ export function createVesperSentinel(scene) {
     },
     getNearby(position, range = 10) {
       if (!active || disabled) return null;
-      const distance = position.distanceTo(group.position);
-      return distance <= range ? { distance, position: group.position.clone() } : null;
+      const distanceSquared = position.distanceToSquared(group.position);
+      if (distanceSquared > range * range) return null;
+      return { distance: Math.sqrt(distanceSquared), position: group.position.clone() };
     },
     deactivate() {
       if (!active || disabled) return false;
