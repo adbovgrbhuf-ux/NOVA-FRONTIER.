@@ -6,12 +6,20 @@ export const ENVIRONMENT_PROFILES = Object.freeze({
 });
 
 export function getEnvironment(planetId) {
-  return ENVIRONMENT_PROFILES[planetId] ?? ENVIRONMENT_PROFILES['kepler-outpost'];
+  if (typeof planetId === 'string' && Object.prototype.hasOwnProperty.call(ENVIRONMENT_PROFILES, planetId)) {
+    return ENVIRONMENT_PROFILES[planetId];
+  }
+  return ENVIRONMENT_PROFILES['kepler-outpost'];
 }
 
 export function applyGravity(acceleration, planetId) {
   const profile = getEnvironment(planetId);
-  const value = Number(acceleration);
+  let value = 0;
+  try {
+    value = Number(acceleration);
+  } catch {
+    value = 0;
+  }
   return Math.max(0, Number.isFinite(value) ? value : 0) * profile.gravity;
 }
 
@@ -61,6 +69,11 @@ function planetPhase(weatherType) {
 }
 
 function clamp(value, min, max, fallback) {
-  const numeric = Number(value);
+  let numeric;
+  try {
+    numeric = Number(value);
+  } catch {
+    return fallback;
+  }
   return Number.isFinite(numeric) ? Math.min(max, Math.max(min, numeric)) : fallback;
 }
