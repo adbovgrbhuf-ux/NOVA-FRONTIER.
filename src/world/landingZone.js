@@ -21,6 +21,7 @@ export function createLandingZone(scene) {
     new THREE.MeshStandardMaterial({ color: 0x424d50, roughness: 0.95 })
   ];
   const collisionCircles = [];
+  let disposed = false;
   const protectedZones = [{ x: 0, z: -24, radius: 15 }, { x: 24, z: -75, radius: 12 }];
 
   for (let i = 0; i < 64; i++) {
@@ -69,6 +70,8 @@ export function createLandingZone(scene) {
   group.userData.collisionCircles = collisionCircles;
   // Keep the generated landing zone removable without leaking GPU resources.
   group.userData.dispose = () => {
+    if (disposed) return;
+    disposed = true;
     group.removeFromParent();
     const geometries = new Set();
     const materials = new Set();
