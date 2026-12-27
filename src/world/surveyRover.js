@@ -685,11 +685,12 @@ export function createSurveyRover(scene) {
           0.5 + wheelSuspensionOffsets[index] / 0.72 + wheelDynamicLoadTransfer[index],
           0.08, 1
         ) * wheelSupport;
-        // Rapid vertical suspension motion briefly unloads the tire as it
-        // skips across sharp terrain. Reduce grip smoothly during that hop,
-        // without confusing ordinary slow suspension travel with lost contact.
+        // Fast suspension rebound means the wheel is extending away from
+        // the chassis and can briefly lose vertical load after a sharp crest.
+        // Compression is not treated as a hop because it usually comes from
+        // the tire meeting the obstacle and should not automatically cut grip.
         const suspensionHop = THREE.MathUtils.clamp(
-          Math.abs(wheelSuspensionVelocities[index]) / 3.8, 0, 0.24
+          Math.max(0, -wheelSuspensionVelocities[index]) / 3.8, 0, 0.24
         );
         // Each wheel receives its own usable grip from support, dynamic load
         // and transient tire unloading while crossing a sharp obstacle.
