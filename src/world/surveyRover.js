@@ -808,7 +808,13 @@ export function createSurveyRover(scene) {
       const localZ = normalX * sinYaw + normalZ * cosYaw;
       wheelAnchors.forEach(({ x, z }, index) => {
         const sideWeight = THREE.MathUtils.clamp(0.5 + (x * localX + z * localZ) / 5.2, 0.12, 1);
-        wheelSuspensionVelocities[index] += strength * sideWeight * 1.8;
+        // Grounded tires transmit obstacle shocks into the suspension more
+        // effectively; a wheel near full droop receives a softer impulse.
+        const contactSupport = THREE.MathUtils.clamp(
+          (wheelSuspensionOffsets[index] + 0.24) / 0.48, 0.05, 1
+        );
+        const impactTransfer = 0.35 + contactSupport * 0.65;
+        wheelSuspensionVelocities[index] += strength * sideWeight * impactTransfer * 1.8;
       });
       chassisPitch = THREE.MathUtils.clamp(chassisPitch + localZ * strength * 0.035, -0.2, 0.2);
       chassisRoll = THREE.MathUtils.clamp(chassisRoll - localX * strength * 0.03, -0.18, 0.18);
