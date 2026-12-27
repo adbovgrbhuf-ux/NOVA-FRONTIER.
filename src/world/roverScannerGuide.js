@@ -7,13 +7,19 @@ export function createRoverScannerGuide(scene) {
   group.name = 'Survey Rover scanner bearing guide';
   group.visible = false;
 
-  const beamGeometry = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(), new THREE.Vector3(0, 1, 0)
-  ]);
+  // Keep a fixed two-vertex buffer: the guide updates every frame, so
+  // replacing its position attribute would create avoidable garbage.
+  const beamGeometry = new THREE.BufferGeometry();
+  const beamPositions = new Float32Array(6);
+  const beamPositionAttribute = new THREE.BufferAttribute(beamPositions, 3);
+  beamPositionAttribute.setUsage(THREE.DynamicDrawUsage);
+  beamGeometry.setAttribute('position', beamPositionAttribute);
+  beamGeometry.setDrawRange(0, 2);
   const beamMaterial = new THREE.LineBasicMaterial({
     color: 0x70f4d0, transparent: true, opacity: 0.72, depthWrite: false
   });
   const beam = new THREE.Line(beamGeometry, beamMaterial);
+  beam.frustumCulled = false;
   group.add(beam);
 
   const ringMaterial = new THREE.MeshBasicMaterial({
@@ -58,20 +64,25 @@ export function createRoverScannerGuide(scene) {
       const targetY = terrainHeight(signal.x, signal.z, planetId);
       const delta = THREE.MathUtils.clamp(elapsed - previousElapsed, 0, 0.1);
       previousElapsed = elapsed;
-      const target = new THREE.Vector3(signal.x, targetY, signal.z);
       if (!targetInitialized) {
-        smoothedTarget.copy(target);
+        smoothedTarget.set(signal.x, targetY, signal.z);
         targetInitialized = true;
       } else {
         const follow = 1 - Math.exp(-delta * 9);
-        smoothedTarget.lerp(target, follow);
+        smoothedTarget.x += (signal.x - smoothedTarget.x) * follow;
+        smoothedTarget.y += (targetY - smoothedTarget.y) * follow;
+        smoothedTarget.z += (signal.z - smoothedTarget.z) * follow;
       }
       const targetX = smoothedTarget.x;
       const targetZ = smoothedTarget.z;
       const smoothedY = smoothedTarget.y;
-      const start = new THREE.Vector3(roverPosition.x, roverPosition.y + 1.25, roverPosition.z);
-      const end = new THREE.Vector3(targetX, smoothedY + 0.35, targetZ);
-      beam.geometry.setFromPoints([start, end]);
+      beamPositions[0] = roverPosition.x;
+      beamPositions[1] = roverPosition.y + 1.25;
+      beamPositions[2] = roverPosition.z;
+      beamPositions[3] = targetX;
+      beamPositions[4] = smoothedY + 0.35;
+      beamPositions[5] = targetZ;
+      beamPositionAttribute.needsUpdate = true;
       ring.position.set(targetX, smoothedY + 0.12, targetZ);
       const pulse = 0.92 + (0.5 + 0.5 * Math.sin(elapsed * 3.2)) * 0.18;
       ring.scale.setScalar(pulse);
