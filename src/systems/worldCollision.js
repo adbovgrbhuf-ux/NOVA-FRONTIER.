@@ -48,16 +48,19 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
       const segmentX = sweepEndX - sweepStartX;
       const segmentZ = sweepEndZ - sweepStartZ;
       const a = segmentX * segmentX + segmentZ * segmentZ;
-      if (a < 0.000001) break;
+      if (!Number.isFinite(a) || a < 0.000001) break;
       for (const obstacle of colliders) {
         const radius = obstacle.radius + bodyRadius;
         const offsetX = sweepStartX - obstacle.x;
         const offsetZ = sweepStartZ - obstacle.z;
+        if (!Number.isFinite(radius) || !Number.isFinite(offsetX) || !Number.isFinite(offsetZ)) continue;
+        const radiusSquared = radius * radius;
         const startDistanceSquared = offsetX * offsetX + offsetZ * offsetZ;
-        if (startDistanceSquared <= radius * radius) continue;
+        if (!Number.isFinite(radiusSquared) || !Number.isFinite(startDistanceSquared)) continue;
+        if (startDistanceSquared <= radiusSquared) continue;
         const b = 2 * (offsetX * segmentX + offsetZ * segmentZ);
-        const discriminant = b * b - 4 * a * (startDistanceSquared - radius * radius);
-        if (discriminant < 0) continue;
+        const discriminant = b * b - 4 * a * (startDistanceSquared - radiusSquared);
+        if (!Number.isFinite(b) || !Number.isFinite(discriminant) || discriminant < 0) continue;
         const hitTime = (-b - Math.sqrt(discriminant)) / (2 * a);
         if (hitTime < 0 || hitTime > earliestHit || hitTime > 1) continue;
         earliestHit = hitTime;
@@ -92,7 +95,10 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
       const dz = result.z - obstacle.z;
       const minimum = obstacle.radius + bodyRadius;
       const distanceSquared = dx * dx + dz * dz;
-      if (distanceSquared >= minimum * minimum) continue;
+      const minimumSquared = minimum * minimum;
+      if (!Number.isFinite(dx) || !Number.isFinite(dz) ||
+          !Number.isFinite(minimumSquared) || !Number.isFinite(distanceSquared) ||
+          distanceSquared >= minimumSquared) continue;
 
       let distance = Math.sqrt(distanceSquared);
       let normalX;
