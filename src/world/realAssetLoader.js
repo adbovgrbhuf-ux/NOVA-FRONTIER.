@@ -16,13 +16,14 @@ export async function loadRealModel(url) {
   if (typeof url !== 'string' || url.trim().length === 0) {
     throw new TypeError('A valid model URL is required.');
   }
-  if (!modelPromises.has(url)) {
-    modelPromises.set(url, gltfLoader.loadAsync(url).then(result => result.scene).catch(error => {
-      modelPromises.delete(url);
+  const modelUrl = url.trim();
+  if (!modelPromises.has(modelUrl)) {
+    modelPromises.set(modelUrl, gltfLoader.loadAsync(modelUrl).then(result => result.scene).catch(error => {
+      modelPromises.delete(modelUrl);
       throw error;
     }));
   }
-  const source = await modelPromises.get(url);
+  const source = await modelPromises.get(modelUrl);
   if (!source || !source.isObject3D) throw new Error('The loaded asset has no valid 3D scene.');
   return cloneSkeleton(source);
 }
