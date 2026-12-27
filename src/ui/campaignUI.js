@@ -14,10 +14,14 @@ export function renderCampaignPanel(root, saveState, language = 'en') {
     }
   };
   const missionValue = safeNumber(state.missionId, 1);
-  const missionId = Number.isSafeInteger(missionValue) && missionValue > 0 ? missionValue : 1;
-  const completedMissions = Array.isArray(state.completedMissions) ? state.completedMissions : [];
-  const discoveredEntries = Array.isArray(state.discoveredEntries) ? state.discoveredEntries : [];
-  const safeLanguage = typeof language === 'string' ? language : 'en';
+  const missionId = Number.isSafeInteger(missionValue) && missionValue >= 1 && missionValue <= 11 ? missionValue : 1;
+  const completedMissions = Array.isArray(state.completedMissions)
+    ? [...new Set(state.completedMissions.filter(value => Number.isSafeInteger(value) && value >= 1 && value <= 10))]
+    : [];
+  const discoveredEntries = Array.isArray(state.discoveredEntries)
+    ? [...new Set(state.discoveredEntries.filter(value => typeof value === 'string' && value.length > 0 && value.length <= 120))]
+    : [];
+  const safeLanguage = ['en', 'ar', 'tr'].includes(language) ? language : 'en';
   const campaignComplete = missionId > 10 || completedMissions.includes(10);
   const mission = getMission(missionId);
   const chapter = getChapterForMission(missionId);
