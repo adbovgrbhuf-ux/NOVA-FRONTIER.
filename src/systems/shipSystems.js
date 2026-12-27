@@ -10,6 +10,18 @@ const finiteClamp = (value, fallback, min, max) => {
   return Number.isFinite(numeric) ? Math.min(max, Math.max(min, numeric)) : fallback;
 };
 
+function getShipAlert(state = {}) {
+  const fuel = finiteClamp(state.fuel, 100, 0, SHIP_LIMITS.fuel);
+  const power = finiteClamp(state.power, 100, 0, SHIP_LIMITS.power);
+  const oxygen = finiteClamp(state.oxygen, 100, 0, SHIP_LIMITS.oxygen);
+  const hullIntegrity = finiteClamp(state.hullIntegrity, 100, 0, 100);
+  const temperature = finiteClamp(state.temperature, 21, -100, 100);
+  return fuel < 15 || oxygen < 20 || power < 15 ||
+    hullIntegrity < 35 || temperature < 0 || temperature > 45
+    ? 'warning'
+    : 'nominal';
+}
+
 export function createShipState(savedResources = {}) {
   const resources = savedResources && typeof savedResources === 'object' && !Array.isArray(savedResources)
     ? savedResources
@@ -55,10 +67,7 @@ export function simulateSuitAndShip(state, deltaSeconds, options = {}) {
     power: finiteClamp(safeState.power - safePowerLoad * dt, 0, 0, SHIP_LIMITS.power),
     oxygen: finiteClamp(safeState.oxygen - safeOxygenUse * exposureMultiplier * dt, 0, 0, SHIP_LIMITS.oxygen)
   };
-  next.alert = next.fuel < 15 || next.oxygen < 20 || next.power < 15
-    || next.hullIntegrity < 35 || next.temperature < 0 || next.temperature > 45
-    ? 'warning'
-    : 'nominal';
+  next.alert = getShipAlert(next);
   return next;
 }
 
@@ -66,12 +75,16 @@ export function refuel(state, amount) {
   const source = state && typeof state === 'object' && !Array.isArray(state) ? state : {};
   const safeAmount = finiteClamp(amount, 0, 0, SHIP_LIMITS.fuel);
   const fuel = finiteClamp(source.fuel, 100, 0, SHIP_LIMITS.fuel);
-  return { ...source, fuel: Math.min(SHIP_LIMITS.fuel, fuel + safeAmount) };
+  const next = { ...source, fuel: Math.min(SHIP_LIMITS.fuel, fuel + safeAmount) };
+  next.alert = getShipAlert(next);
+  return next;
 }
 
 export function recharge(state, amount) {
   const source = state && typeof state === 'object' && !Array.isArray(state) ? state : {};
   const safeAmount = finiteClamp(amount, 0, 0, SHIP_LIMITS.power);
   const power = finiteClamp(source.power, 100, 0, SHIP_LIMITS.power);
-  return { ...source, power: Math.min(SHIP_LIMITS.power, power + safeAmount) };
+  const next = { ...source, power: Math.min(SHIP_LIMITS.power, power + safeAmount) };
+  next.alert = getShipAlert(next);
+  return next;
 }
