@@ -5,13 +5,21 @@ export const TRADE_GOODS = [
   { id: 'data-core', name: 'Research Data Core', buy: 60, sell: 42, category: 'research' }
 ];
 
+function safeNumber(value) {
+  try {
+    return Number(value);
+  } catch {
+    return Number.NaN;
+  }
+}
+
 export function createInventory() {
   return { credits: 0, items: { alloy: 0, crystal: 0, 'bio-sample': 0, 'data-core': 0 } };
 }
 
 export function trade(inventory, goodId, quantity, direction) {
   const good = TRADE_GOODS.find(item => item.id === goodId);
-  const count = Math.floor(Number(quantity));
+  const count = Math.floor(safeNumber(quantity));
   if (!good || !Number.isSafeInteger(count) || count < 1 || !['buy', 'sell'].includes(direction)
     || !inventory || typeof inventory !== 'object' || Array.isArray(inventory)
     || !inventory.items || typeof inventory.items !== 'object' || Array.isArray(inventory.items)) {
@@ -19,8 +27,8 @@ export function trade(inventory, goodId, quantity, direction) {
   }
   const unitPrice = good[direction];
   const total = unitPrice * count;
-  const credits = Number(inventory.credits);
-  const rawOwned = Number(inventory.items[goodId] ?? 0);
+  const credits = safeNumber(inventory.credits);
+  const rawOwned = safeNumber(inventory.items[goodId] ?? 0);
   if (!Number.isSafeInteger(total) || !Number.isFinite(credits) || credits < 0
     || !Number.isSafeInteger(rawOwned) || rawOwned < 0) {
     return { ok: false, reason: 'invalid-inventory', inventory };
