@@ -44,6 +44,7 @@ export function createRoverScannerGuide(scene) {
   const smoothedTarget = new THREE.Vector3();
   let targetInitialized = false;
   let previousElapsed = 0;
+  let disposed = false;
 
   function terrainHeight(x, z, planetId) {
     const roughness = ROUGHNESS[planetId] ?? 0.08;
@@ -104,6 +105,8 @@ export function createRoverScannerGuide(scene) {
       beam.material.opacity = 0.45 + pulse * 0.25;
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       scene.remove(group);
       beam.geometry.dispose();
       beam.material.dispose();
