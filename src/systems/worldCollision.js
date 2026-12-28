@@ -57,7 +57,9 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
         const radiusSquared = radius * radius;
         const startDistanceSquared = offsetX * offsetX + offsetZ * offsetZ;
         if (!Number.isFinite(radiusSquared) || !Number.isFinite(startDistanceSquared)) continue;
-        if (startDistanceSquared <= radiusSquared) continue;
+        // A point exactly on the boundary must still be swept when motion heads inward.
+        // Only skip starts already inside the footprint; final separation handles those.
+        if (startDistanceSquared < radiusSquared - 1e-9) continue;
         const b = 2 * (offsetX * segmentX + offsetZ * segmentZ);
         const discriminant = b * b - 4 * a * (startDistanceSquared - radiusSquared);
         if (!Number.isFinite(b) || !Number.isFinite(discriminant) || discriminant < 0) continue;
