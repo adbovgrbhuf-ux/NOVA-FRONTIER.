@@ -224,3 +224,45 @@ test('ground scanner returns sorted contacts and tracks discovered samples', () 
   assert.equal(progress.total, 3);
   assert.equal(getGroundSignalContacts('kepler-outpost', { x: 0, z: 0 }, 0, [first.id]).length, 2);
 });
+
+
+test('trade rejects fractional, non-finite and unsafe quantities without changing inventory', () => {
+  const inventory = { credits: 500, items: { alloy: 4, crystal: 2, 'bio-sample': 0, 'data-core': 0 } };
+  for (const quantity of [0.5, 1.25, NaN, Infinity, -1, Number.MAX_SAFE_INTEGER + 1]) {
+    const result = trade(inventory, 'alloy', quantity, 'buy');
+    assert.equal(result.ok, false, String(quantity));
+    assert.equal(result.reason, 'invalid-order', String(quantity));
+    assert.equal(inventory.credits, 500);
+    assert.equal(inventory.items.alloy, 4);
+  }
+});
+
+test('trade rejects credit overflow and leaves the original inventory untouched', () => {
+  const inventory = {
+    credits: Number.MAX_SAFE_INTEGER,
+    items: { alloy: 0, crystal: 0, 'bio-sample': 0, 'data-core': 0 }
+  };
+  const result = trade(inventory, 'alloy', 1, 'sell');
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'transaction-overflow');
+  assert.equal(inventory.credits, Number.MAX_SAFE_INTEGER);
+  assert.equal(inventory.items.alloy, 0);
+});
+
+test('save round-trip preserves inventory, language, graphics and navigation history', () => {
+  installLocalStorage();
+  const source = {
+    missionId: 6,
+    inventory: { credits: 275, items: { alloy: 3, crystal: 2, 'bio-sample': 1, 'data-core': 0 } },
+    settings: { language: 'ar', graphics: 'ultra', camera: 'third-person', subtitles: false },
+    navigation: { currentPlanet: 'nacre', destination: null, routeStatus: 'arrived', visited: ['kepler-outpost', 'nacre'] }
+  };
+  const restored = importSave(exportSave(source));
+  assert.equal(restored.inventory.credits, 275);
+  assert.equal(restored.inventory.items.alloy, 3);
+  assert.equal(restored.settings.language, 'ar');
+  assert.equal(restored.settings.graphics, 'ultra');
+  assert.equal(restored.settings.camera, 'third-person');
+  assert.equal(restored.settings.subtitles, false);
+  assert.deepEqual(restored.navigation.visited, ['kepler-outpost', 'nacre']);
+});
