@@ -32,14 +32,43 @@ export function resolveCircleCollisions(previous, desired, colliders = [], bodyR
   colliders = safeColliders;
   bodyRadius = safeBodyRadius;
 
-  // Continuous swept-circle test prevents fast vehicles crossing thin obstacle footprints
-  // between frames. At first contact, remove only the inward part of the remaining motion.
+  // Recover a start point already embedded in a rock before sweeping. Without this,
+  // a fast move could begin inside an obstacle and emerge from its opposite side.
   const moveX = desired.x - previous.x;
   const moveZ = desired.z - previous.z;
   const moveLengthSquared = moveX * moveX + moveZ * moveZ;
+  let sweepOriginX = previous.x;
+  let sweepOriginZ = previous.z;
+  for (let pass = 0; pass < 6; pass += 1) {
+    let corrected = false;
+    for (const obstacle of colliders) {
+      const radius = obstacle.radius + bodyRadius;
+      const offsetX = sweepOriginX - obstacle.x;
+      const offsetZ = sweepOriginZ - obstacle.z;
+      const distance = Math.hypot(offsetX, offsetZ);
+      if (!Number.isFinite(radius) || !Number.isFinite(distance) || distance >= radius) continue;
+      let normalX;
+      let normalZ;
+      if (distance > 0.0001) {
+        normalX = offsetX / distance;
+        normalZ = offsetZ / distance;
+      } else {
+        const moveLength = Math.hypot(moveX, moveZ) || 1;
+        normalX = -moveX / moveLength;
+        normalZ = -moveZ / moveLength;
+      }
+      sweepOriginX = obstacle.x + normalX * radius;
+      sweepOriginZ = obstacle.z + normalZ * radius;
+      corrected = true;
+    }
+    if (!corrected) break;
+  }
+
+  // Continuous swept-circle test prevents fast vehicles crossing thin obstacle footprints
+  // between frames. At first contact, remove only the inward part of the remaining motion.
   if (moveLengthSquared > 0.000001) {
-    let sweepStartX = previous.x;
-    let sweepStartZ = previous.z;
+    let sweepStartX = sweepOriginX;
+    let sweepStartZ = sweepOriginZ;
     let sweepEndX = desired.x;
     let sweepEndZ = desired.z;
     for (let pass = 0; pass < 3; pass += 1) {
