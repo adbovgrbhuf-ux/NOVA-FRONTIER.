@@ -448,7 +448,7 @@ test('startup page queues an early touch or pointer press until the game module 
       }
     }
   };
-  const window = {};
+  const window = { addEventListener() {} };
   runInNewContext(startupScript, { window, document });
 
   for (const eventName of ['pointerdown', 'touchstart', 'click']) {
