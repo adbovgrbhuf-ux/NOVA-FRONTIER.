@@ -266,3 +266,65 @@ test('save round-trip preserves inventory, language, graphics and navigation his
   assert.equal(restored.settings.subtitles, false);
   assert.deepEqual(restored.navigation.visited, ['kepler-outpost', 'nacre']);
 });
+
+test('save import sanitizes invalid settings and navigation without losing valid progress', () => {
+  const imported = importSave(JSON.stringify({
+    version: 1,
+    missionId: 11,
+    completedMissions: [1, 1, 4, 99, '6'],
+    discoveredEntries: ['archive-a', '', 42, 'archive-a'],
+    settings: {
+      language: 'xx',
+      graphics: 'cinematic-unknown',
+      camera: 'overhead',
+      subtitles: 'false',
+      voiceVolume: 4,
+      musicVolume: -2,
+      effectsVolume: 'not-a-number'
+    },
+    navigation: {
+      currentPlanet: 'not-a-planet',
+      destination: 'not-a-planet',
+      routeStatus: 'in-transit',
+      visited: ['nacre', 'nacre', 'unknown', 'orison']
+    }
+  }));
+  assert.equal(imported.missionId, 11);
+  assert.deepEqual(imported.completedMissions, [1, 4]);
+  assert.deepEqual(imported.discoveredEntries, ['archive-a']);
+  assert.equal(imported.settings.language, 'en');
+  assert.equal(imported.settings.graphics, 'high');
+  assert.equal(imported.settings.camera, 'first-person');
+  assert.equal(imported.settings.subtitles, true);
+  assert.equal(imported.settings.voiceVolume, 1);
+  assert.equal(imported.settings.musicVolume, 0);
+  assert.equal(imported.settings.effectsVolume, 0.8);
+  assert.equal(imported.navigation.currentPlanet, 'kepler-outpost');
+  assert.equal(imported.navigation.destination, null);
+  assert.equal(imported.navigation.routeStatus, 'idle');
+  assert.deepEqual(imported.navigation.visited, ['nacre', 'orison', 'kepler-outpost']);
+});
+
+test('save import rejects non-object payloads and unsupported versions', () => {
+  for (const payload of ['null', '[]', '"save"', '{"version":2,"missionId":1}', '{"version":1,"missionId":0}']) {
+    assert.throws(() => importSave(payload), /Invalid NOVA FRONTIER/);
+  }
+});
+
+test('campaign mission data is complete and every mission has actionable beats', () => {
+  const missions = CAMPAIGN.flatMap(chapter => chapter.missions);
+  for (const mission of missions) {
+    assert.equal(typeof mission.title, 'string');
+    assert.ok(mission.title.length > 0);
+    assert.equal(typeof mission.location, 'string');
+    assert.ok(mission.location.length > 0);
+    assert.equal(typeof mission.objective, 'string');
+    assert.ok(mission.objective.length > 0);
+    assert.ok(Array.isArray(mission.beats) && mission.beats.length >= 3);
+    assert.ok(mission.beats.every(beat => typeof beat === 'string' && beat.length > 0));
+  }
+  assert.deepEqual(CREW.map(member => member.id), [
+    'abdullah', 'adrian', 'elena', 'sarah', 'marcus', 'kareem', 'hassan', 'nova'
+  ]);
+});
+
