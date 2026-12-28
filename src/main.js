@@ -530,6 +530,14 @@ startButton.addEventListener('pointerup', event => {
 startButton.addEventListener('click', startGame);
 window.__novaDiagnostic?.('START HANDLERS READY');
 
+// A player may tap as soon as the HTML appears, before this large 3D module
+// finishes building the world and registering listeners. Replay that intent now.
+if (window.__novaStartRequested) {
+  window.__novaStartRequested = false;
+  window.__novaDiagnostic?.('REPLAYING EARLY START INPUT');
+  startGame();
+}
+
 dialogueNext.addEventListener('click', () => {
   dialogueIndex += 1;
   if (dialogueIndex >= dialogueLines.length) {
