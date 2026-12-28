@@ -116,3 +116,25 @@ test('reset removes persisted profile and returns defaults', () => {
   assert.equal(save.missionId, 1);
   assert.equal(storage.has('nova-frontier-mission-protocol-save-v1'), false);
 });
+
+import { CAMPAIGN, CREW, getMission, getChapterForMission } from '../src/data/campaign.js';
+
+test('campaign contains ten unique missions across six chapters', () => {
+  const missions = CAMPAIGN.flatMap(chapter => chapter.missions);
+  assert.equal(CAMPAIGN.length, 6);
+  assert.equal(missions.length, 10);
+  assert.deepEqual(missions.map(mission => mission.id), [1,2,3,4,5,6,7,8,9,10]);
+  assert.equal(new Set(missions.map(mission => mission.id)).size, 10);
+  assert.equal(getMission(10).title, 'The Final Protocol');
+  assert.equal(getChapterForMission(9).chapter, 5);
+});
+
+test('official crew roster includes commander and all core roles', () => {
+  const ids = CREW.map(member => member.id);
+  assert.equal(ids.length, 8);
+  assert.equal(new Set(ids).size, 8);
+  assert.ok(ids.includes('abdullah'));
+  assert.ok(ids.includes('nova'));
+  assert.ok(CREW.some(member => member.role === 'Chief Engineer'));
+  assert.ok(CREW.some(member => member.role === 'Scientist'));
+});
