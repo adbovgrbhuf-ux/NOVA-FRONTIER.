@@ -240,13 +240,13 @@ test('trade rejects fractional, non-finite and unsafe quantities without changin
 test('trade rejects credit overflow and leaves the original inventory untouched', () => {
   const inventory = {
     credits: Number.MAX_SAFE_INTEGER,
-    items: { alloy: 0, crystal: 0, 'bio-sample': 0, 'data-core': 0 }
+    items: { alloy: 1, crystal: 0, 'bio-sample': 0, 'data-core': 0 }
   };
   const result = trade(inventory, 'alloy', 1, 'sell');
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'transaction-overflow');
   assert.equal(inventory.credits, Number.MAX_SAFE_INTEGER);
-  assert.equal(inventory.items.alloy, 0);
+  assert.equal(inventory.items.alloy, 1);
 });
 
 test('save round-trip preserves inventory, language, graphics and navigation history', () => {
