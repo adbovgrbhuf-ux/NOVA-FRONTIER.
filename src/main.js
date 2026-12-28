@@ -469,7 +469,10 @@ addEventListener('mousemove', e => {
   pitch -= e.movementY * .002;
   pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
 });
-startButton.addEventListener('click', () => {
+let startActionTriggered = false;
+function startGame() {
+  if (startActionTriggered) return;
+  startActionTriggered = true;
   window.__novaDiagnostic?.('START HANDLER ENTERED');
   // Never block the start action on Android WebView fullscreen/orientation APIs.
   // Some native WebView implementations expose these APIs but do not settle
@@ -486,7 +489,16 @@ startButton.addEventListener('click', () => {
   showDialogueLine();
   window.__novaDiagnostic?.('OPENING DIALOGUE DISPLAYED');
   hint.textContent = 'WASD / arrows move · E scan/interact · near gate use 3, 1, 2';
+}
+// Pointer-up is reliable on Android WebViews where synthetic click delivery can vary.
+// The one-shot guard prevents the following click from starting the briefing twice.
+startButton.addEventListener('pointerup', event => {
+  if (event.pointerType !== 'mouse') {
+    event.preventDefault();
+    startGame();
+  }
 });
+startButton.addEventListener('click', startGame);;
 
 dialogueNext.addEventListener('click', () => {
   dialogueIndex += 1;
