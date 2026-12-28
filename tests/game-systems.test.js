@@ -138,3 +138,89 @@ test('official crew roster includes commander and all core roles', () => {
   assert.ok(CREW.some(member => member.role === 'Chief Engineer'));
   assert.ok(CREW.some(member => member.role === 'Scientist'));
 });
+
+import { createInventory, trade } from '../src/systems/economy.js';
+import { createCrewState, assignCrewTask, updateCrewCondition } from '../src/systems/crewSystem.js';
+import { createGatePuzzle, pressGateSymbol, resetGatePuzzle } from '../src/systems/puzzleSystem.js';
+import { createShipState, simulateSuitAndShip, refuel, recharge } from '../src/systems/shipSystems.js';
+import { getEnvironment, applyGravity, advanceWeather } from '../src/systems/planetEnvironment.js';
+import { getGroundSignalContacts, getGroundScannerProgress } from '../src/systems/groundScanner.js';
+
+test('economy transactions preserve credits and stock invariants', () => {
+  const empty = createInventory();
+  const denied = trade(empty, 'alloy', 1, 'buy');
+  assert.equal(denied.ok, false);
+  assert.equal(denied.reason, 'insufficient-credits');
+  const funded = { ...empty, credits: 100 };
+  const bought = trade(funded, 'alloy', 2, 'buy');
+  assert.equal(bought.ok, true);
+  assert.equal(bought.inventory.credits, 76);
+  assert.equal(bought.inventory.items.alloy, 2);
+  const sold = trade(bought.inventory, 'alloy', 1, 'sell');
+  assert.equal(sold.ok, true);
+  assert.equal(sold.inventory.credits, 84);
+  assert.equal(sold.inventory.items.alloy, 1);
+  assert.equal(trade(empty, 'alloy', 1, 'sell').reason, 'insufficient-stock');
+  assert.equal(trade(funded, 'unknown-good', 1, 'buy').reason, 'invalid-order');
+});
+
+test('crew assignments and condition updates remain bounded', () => {
+  const crew = createCrewState();
+  assert.equal(crew.length, 8);
+  const assigned = assignCrewTask(crew, 'marcus', 'repair-reactor');
+  assert.equal(assigned.find(member => member.id === 'marcus').assignedTask, 'repair-reactor');
+  const worked = updateCrewCondition(assigned, 3600);
+  assert.ok(worked.find(member => member.id === 'marcus').fatigue <= 100);
+  const rested = updateCrewCondition(worked, 3600, true);
+  assert.ok(rested.every(member => member.fatigue >= 0 && member.fatigue <= 100));
+  assert.throws(() => assignCrewTask(crew, 'missing-member', 'task'), /Unknown crew member/);
+});
+
+test('gate puzzle only solves the exact sequence and can reset', () => {
+  let puzzle = createGatePuzzle([2, 0, 1]);
+  puzzle = pressGateSymbol(puzzle, 2);
+  puzzle = pressGateSymbol(puzzle, 0);
+  puzzle = pressGateSymbol(puzzle, 1);
+  assert.equal(puzzle.solved, true);
+  assert.equal(puzzle.attempts, 1);
+  assert.equal(pressGateSymbol(puzzle, 0).solved, true);
+  const reset = resetGatePuzzle(puzzle);
+  assert.equal(reset.solved, false);
+  assert.deepEqual(reset.input, []);
+  let wrong = createGatePuzzle([2, 0, 1]);
+  wrong = pressGateSymbol(wrong, 0);
+  wrong = pressGateSymbol(wrong, 0);
+  wrong = pressGateSymbol(wrong, 1);
+  assert.equal(wrong.solved, false);
+  assert.deepEqual(wrong.input, []);
+});
+
+test('ship simulation clamps resources and recovery never exceeds limits', () => {
+  const ship = createShipState({ fuel: 120, shipPower: 40, oxygen: 30 });
+  assert.equal(ship.fuel, 100);
+  const running = simulateSuitAndShip(ship, 2, { sealed: false });
+  assert.ok(running.power < ship.power);
+  assert.ok(running.oxygen < ship.oxygen);
+  assert.equal(refuel({ fuel: 95 }, 20).fuel, 100);
+  assert.equal(recharge({ power: 95 }, 20).power, 100);
+});
+
+test('planet environments provide bounded weather and gravity values', () => {
+  assert.equal(getEnvironment('vesper-9').gravity, 1.08);
+  assert.ok(applyGravity(10, 'orison') > 0);
+  const weather = advanceWeather(getEnvironment('nacre'), 120);
+  assert.ok(weather.windStrength >= 0 && weather.windStrength <= 1);
+  assert.ok(weather.visibility >= 0.12 && weather.visibility <= 1);
+  assert.ok(weather.precipitation >= 0 && weather.precipitation <= 1);
+});
+
+test('ground scanner returns sorted contacts and tracks discovered samples', () => {
+  const contacts = getGroundSignalContacts('kepler-outpost', { x: 0, z: 0 });
+  assert.equal(contacts.length, 3);
+  assert.ok(contacts[0].distance <= contacts[1].distance);
+  const first = contacts[0];
+  const progress = getGroundScannerProgress('kepler-outpost', [first.id]);
+  assert.equal(progress.recovered, 1);
+  assert.equal(progress.total, 3);
+  assert.equal(getGroundSignalContacts('kepler-outpost', { x: 0, z: 0 }, 0, [first.id]).length, 2);
+});
