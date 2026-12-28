@@ -106,12 +106,15 @@
           panel.textContent = 'NOVA DIAGNOSTIC · ' + state;
         };
         window.__novaDiagnostic = value => { state = String(value); paint(); };
-        document.addEventListener('click', event => {
+        const markStartInput = label => event => {
           if (event.target && event.target.closest && event.target.closest('#start-button')) {
-            state = 'START BUTTON CLICK RECEIVED';
+            state = label + (event.pointerType ? ' · ' + event.pointerType : '');
             paint();
           }
-        }, true);
+        };
+        document.addEventListener('pointerdown', markStartInput('START BUTTON POINTER DOWN'), true);
+        document.addEventListener('pointerup', markStartInput('START BUTTON POINTER UP'), true);
+        document.addEventListener('click', markStartInput('START BUTTON CLICK RECEIVED'), true);
         paint();
         let frames = 0;
         window.__novaFrameDiagnostic = () => {
