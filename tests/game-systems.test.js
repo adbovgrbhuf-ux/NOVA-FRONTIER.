@@ -425,7 +425,7 @@ test('surface collision ignores malformed obstacles and handles an empty collide
 
 test('startup page queues an early touch or pointer press until the game module is ready', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const startupScript = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)][0]?.[1];
+  const startupScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0]?.[1];
   assert.ok(startupScript, 'startup diagnostic script must exist');
 
   const listeners = new Map();
