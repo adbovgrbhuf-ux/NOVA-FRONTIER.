@@ -18,5 +18,7 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Test save and navigation systems
+        run: npm test
       - name: Build production bundle
         run: npm run build
