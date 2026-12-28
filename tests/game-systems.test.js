@@ -364,3 +364,41 @@ test('ship resource recovery is bounded, immutable, and refreshes alert state', 
   assert.equal(refuel(initial, -50).fuel, 10);
   assert.equal(recharge(initial, Number.POSITIVE_INFINITY).power, 10);
 });
+
+import { resolveCircleCollisions } from '../src/systems/worldCollision.js';
+
+class TestVector3 {
+  constructor(x, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+  clone() { return new TestVector3(this.x, this.y, this.z); }
+}
+
+test('swept surface collision prevents fast movement crossing a rock footprint', () => {
+  const previous = new TestVector3(-5, 3, 0);
+  const desired = new TestVector3(5, 3, 0);
+  const resolved = resolveCircleCollisions(previous, desired, [{ x: 0, z: 0, radius: 1 }], 0.5);
+  assert.ok(resolved.x <= -1.5 + 1e-6);
+  assert.equal(resolved.y, 3);
+  assert.equal(resolved.z, 0);
+  assert.equal(previous.x, -5);
+  assert.equal(desired.x, 5);
+});
+
+test('surface collision slides along an obstacle without entering its footprint', () => {
+  const previous = new TestVector3(-5, 0, -1);
+  const desired = new TestVector3(5, 0, -1);
+  const resolved = resolveCircleCollisions(previous, desired, [{ x: 0, z: 0, radius: 1 }], 0.5);
+  assert.ok(Math.hypot(resolved.x, resolved.z) >= 1.5 - 1e-6);
+  assert.ok(resolved.x > -5);
+  assert.ok(resolved.z < 0);
+});
+
+test('surface collision ignores malformed obstacles and handles an empty collider list', () => {
+  const previous = new TestVector3(0, 0, 0);
+  const desired = new TestVector3(4, 2, 3);
+  const resolved = resolveCircleCollisions(previous, desired, [
+    null, { x: Number.NaN, z: 0, radius: 2 }, { x: 0, z: 0, radius: -1 }
+  ], 0.5);
+  assert.deepEqual(resolved, desired);
+  assert.notEqual(resolved, desired);
+  assert.deepEqual(resolveCircleCollisions(previous, desired, null, 0.5), desired);
+});
