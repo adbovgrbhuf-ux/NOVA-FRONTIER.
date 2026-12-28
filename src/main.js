@@ -467,10 +467,15 @@ addEventListener('mousemove', e => {
   pitch -= e.movementY * .002;
   pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
 });
-startButton.addEventListener('click', async () => {
+startButton.addEventListener('click', () => {
+  // Never block the start action on Android WebView fullscreen/orientation APIs.
+  // Some native WebView implementations expose these APIs but do not settle
+  // their promises, which previously left the start screen covering the game.
   started = true;
-  await requestLandscapeMode();
   startScreen.style.display = 'none';
+  requestLandscapeMode().catch(error => {
+    console.info('Optional landscape/fullscreen request was unavailable.', error);
+  });
   dialogueLines = getDialogue(language);
   dialoguePurpose = 'opening';
   dialogueIndex = 0;
