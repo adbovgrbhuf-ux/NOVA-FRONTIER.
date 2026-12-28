@@ -125,9 +125,17 @@ let crewState = createCrewState().map(member => ({
   experience: safeCrewMetric(savedCrewMap(saveState.crewExperience)[member.id], 0, 0, 15)
 }));
 if (Array.isArray(saveState.crewAssignments)) {
+  const validCrewIds = new Set(crewState.map(member => member.id));
+  const validCrewTaskIds = new Set(Object.keys(crewOperationDurations));
   for (const assignment of saveState.crewAssignments) {
-    if (assignment?.crewId && assignment?.taskId) {
+    // Old, edited, or partially corrupted local saves must never abort game startup.
+    if (!assignment || typeof assignment !== 'object'
+      || !validCrewIds.has(assignment.crewId)
+      || !validCrewTaskIds.has(assignment.taskId)) continue;
+    try {
       crewState = assignCrewTask(crewState, assignment.crewId, assignment.taskId);
+    } catch (error) {
+      console.warn('NOVA ignored an invalid saved crew assignment.', error);
     }
   }
 }
