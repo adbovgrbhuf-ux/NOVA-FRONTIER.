@@ -34,13 +34,14 @@ export function trade(inventory, goodId, quantity, direction) {
     return { ok: false, reason: 'invalid-inventory', inventory };
   }
   const owned = rawOwned;
+  // Report ordinary affordability/stock failures before checking arithmetic bounds.
+  if (direction === 'buy' && credits < total) return { ok: false, reason: 'insufficient-credits', inventory };
+  if (direction === 'sell' && owned < count) return { ok: false, reason: 'insufficient-stock', inventory };
   const nextCredits = credits + (direction === 'sell' ? total : -total);
   const nextOwned = owned + (direction === 'buy' ? count : -count);
   if (!Number.isSafeInteger(nextCredits) || !Number.isSafeInteger(nextOwned) || nextOwned < 0) {
     return { ok: false, reason: 'transaction-overflow', inventory };
   }
-  if (direction === 'buy' && credits < total) return { ok: false, reason: 'insufficient-credits', inventory };
-  if (direction === 'sell' && owned < count) return { ok: false, reason: 'insufficient-stock', inventory };
   const next = {
     ...inventory,
     credits: nextCredits,
