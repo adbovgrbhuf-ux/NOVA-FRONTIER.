@@ -383,6 +383,14 @@ test('swept surface collision prevents fast movement crossing a rock footprint',
   assert.equal(desired.x, 5);
 });
 
+test('swept collision blocks a fast inward move starting exactly at rock contact', () => {
+  const previous = new TestVector3(-1.5, 0, 0);
+  const desired = new TestVector3(5, 0, 0);
+  const resolved = resolveCircleCollisions(previous, desired, [{ x: 0, z: 0, radius: 1 }], 0.5);
+  assert.ok(resolved.x <= -1.5 + 1e-6);
+  assert.equal(resolved.z, 0);
+});
+
 test('surface collision slides along an obstacle without entering its footprint', () => {
   const previous = new TestVector3(-5, 0, -1);
   const desired = new TestVector3(5, 0, -1);
