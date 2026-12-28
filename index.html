@@ -115,6 +115,18 @@
         document.addEventListener('pointerdown', markStartInput('START BUTTON POINTER DOWN'), true);
         document.addEventListener('pointerup', markStartInput('START BUTTON POINTER UP'), true);
         document.addEventListener('click', markStartInput('START BUTTON CLICK RECEIVED'), true);
+        // Preserve an early tap while the 3D module is still constructing the world.
+        // The module consumes this request once its start handler is fully registered.
+        const queueEarlyStart = event => {
+          if (event.target && event.target.closest && event.target.closest('#start-button')) {
+            window.__novaStartRequested = true;
+            state = 'START INPUT QUEUED · WAITING FOR GAME READY';
+            paint();
+          }
+        };
+        document.addEventListener('pointerdown', queueEarlyStart, true);
+        document.addEventListener('touchstart', queueEarlyStart, { capture: true, passive: true });
+        document.addEventListener('click', queueEarlyStart, true);
         paint();
         let frames = 0;
         window.__novaFrameDiagnostic = () => {
