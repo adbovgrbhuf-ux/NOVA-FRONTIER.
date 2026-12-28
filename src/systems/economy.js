@@ -19,7 +19,7 @@ export function createInventory() {
 
 export function trade(inventory, goodId, quantity, direction) {
   const good = TRADE_GOODS.find(item => item.id === goodId);
-  const count = Math.floor(safeNumber(quantity));
+  const count = safeNumber(quantity);
   if (!good || !Number.isSafeInteger(count) || count < 1 || !['buy', 'sell'].includes(direction)
     || !inventory || typeof inventory !== 'object' || Array.isArray(inventory)
     || !inventory.items || typeof inventory.items !== 'object' || Array.isArray(inventory.items)) {
