@@ -1906,6 +1906,8 @@ addEventListener('resize', () => {
 function clearMovementInput() {
   for (const code of Object.keys(keys)) keys[code] = false;
   jumpLatch = false;
+  // Discard an unfinished touch-look gesture when focus or visibility is lost.
+  touchLookPoint = null;
 }
 
 document.addEventListener('visibilitychange', () => {

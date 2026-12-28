@@ -484,3 +484,13 @@ test('main module DOM selectors remain present in the startup document', () => {
   const missing = [...new Set(selectors.filter(id => !documentIds.has(id)))];
   assert.deepEqual(missing, [], 'every main-module ID selector must exist in index.html');
 });
+
+
+test('focus loss clears held movement and stale touch-look input', () => {
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const reset = main.match(/function clearMovementInput\(\) \{([\s\S]*?)\n\}/);
+  assert.ok(reset, 'main module must provide a movement reset handler');
+  assert.match(reset[1], /keys\[code\] = false/);
+  assert.match(reset[1], /jumpLatch = false/);
+  assert.match(reset[1], /touchLookPoint = null/);
+});
