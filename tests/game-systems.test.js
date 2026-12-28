@@ -328,3 +328,39 @@ test('campaign mission data is complete and every mission has actionable beats',
   ]);
 });
 
+test('sealed ship oxygen consumption is lower than exposed exploration', () => {
+  const initial = createShipState({ fuel: 80, shipPower: 70, oxygen: 60 });
+  const sealed = simulateSuitAndShip(initial, 2, { sealed: true });
+  const exposed = simulateSuitAndShip(initial, 2, { sealed: false });
+  assert.equal(sealed.oxygen, 59.84);
+  assert.equal(exposed.oxygen, 59.6);
+  assert.ok(sealed.oxygen > exposed.oxygen);
+  assert.equal(initial.oxygen, 60);
+});
+
+test('ship simulation handles invalid elapsed time and never mutates its input', () => {
+  const initial = createShipState({ fuel: 40, shipPower: 1, oxygen: 1 });
+  const snapshot = structuredClone(initial);
+  const invalid = simulateSuitAndShip(initial, Number.NaN, { sealed: false });
+  const capped = simulateSuitAndShip(initial, 999, { sealed: false });
+  assert.deepEqual(initial, snapshot);
+  assert.equal(invalid.power, initial.power);
+  assert.equal(invalid.oxygen, initial.oxygen);
+  assert.equal(capped.power, 0.76);
+  assert.equal(capped.oxygen, 0.6);
+  assert.equal(capped.alert, 'warning');
+});
+
+test('ship resource recovery is bounded, immutable, and refreshes alert state', () => {
+  const initial = { fuel: 10, power: 10, oxygen: 15, hullIntegrity: 100, temperature: 21 };
+  const refueled = refuel(initial, 5);
+  const recharged = recharge(initial, 10);
+  assert.equal(initial.fuel, 10);
+  assert.equal(initial.power, 10);
+  assert.equal(refueled.fuel, 15);
+  assert.equal(refueled.alert, 'warning');
+  assert.equal(recharged.power, 20);
+  assert.equal(recharged.alert, 'warning');
+  assert.equal(refuel(initial, -50).fuel, 10);
+  assert.equal(recharge(initial, Number.POSITIVE_INFINITY).power, 10);
+});
