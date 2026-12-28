@@ -37,7 +37,19 @@ jobs:
         run: node scripts/set-android-landscape.mjs
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          # Maven Central may temporarily rate-limit dependency downloads (HTTP 429).
+          # Retry the build so transient repository throttling does not block APK creation.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle build attempt $attempt failed; retrying after 25 seconds."
+              sleep 25
+            fi
+          done
+          exit 1
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
