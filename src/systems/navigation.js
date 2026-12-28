@@ -28,6 +28,7 @@ export function plotRoute(navigation, planetId, fuelAvailable) {
   const target = getPlanet(planetId);
   if (!target) return { ok: false, reason: 'unknown-destination', navigation: current };
   if (planetId === current.currentPlanet) return { ok: false, reason: 'already-here', navigation: current };
+  if (planetId === current.destination) return { ok: false, reason: 'route-already-plotted', navigation: current };
   let availableFuel;
   try {
     availableFuel = Number(fuelAvailable);
