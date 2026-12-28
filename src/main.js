@@ -474,21 +474,31 @@ function startGame() {
   if (startActionTriggered) return;
   startActionTriggered = true;
   window.__novaDiagnostic?.('START HANDLER ENTERED');
-  // Never block the start action on Android WebView fullscreen/orientation APIs.
-  // Some native WebView implementations expose these APIs but do not settle
-  // their promises, which previously left the start screen covering the game.
-  started = true;
-  startScreen.style.display = 'none';
-  requestLandscapeMode().catch(error => {
-    console.info('Optional landscape/fullscreen request was unavailable.', error);
-  });
-  dialogueLines = getDialogue(language);
-  dialoguePurpose = 'opening';
-  dialogueIndex = 0;
-  beginOpeningCinematic();
-  showDialogueLine();
-  window.__novaDiagnostic?.('OPENING DIALOGUE DISPLAYED');
-  hint.textContent = 'WASD / arrows move · E scan/interact · near gate use 3, 1, 2';
+  try {
+    // Never block the start action on Android WebView fullscreen/orientation APIs.
+    // Some native WebView implementations expose these APIs but do not settle
+    // their promises, which previously left the start screen covering the game.
+    started = true;
+    startScreen.style.display = 'none';
+    requestLandscapeMode().catch(error => {
+      console.info('Optional landscape/fullscreen request was unavailable.', error);
+    });
+    dialogueLines = getDialogue(language);
+    dialoguePurpose = 'opening';
+    dialogueIndex = 0;
+    beginOpeningCinematic();
+    showDialogueLine();
+    hint.textContent = 'WASD / arrows move · E scan/interact · near gate use 3, 1, 2';
+    window.__novaDiagnostic?.('OPENING DIALOGUE DISPLAYED');
+  } catch (error) {
+    // Recover visibly instead of leaving the start button permanently disabled.
+    started = false;
+    startActionTriggered = false;
+    startScreen.style.display = '';
+    window.__novaDiagnostic?.('START FAILED · ' + (error?.message || String(error)));
+    console.error('NOVA start sequence failed:', error);
+    showToast('START FAILED · ' + (error?.message || 'Check runtime diagnostics'));
+  }
 }
 // Start on the first touch press so Android WebViews do not depend on a later
 // synthetic click or pointer-up event. The one-shot guard absorbs duplicate events.
