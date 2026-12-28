@@ -463,3 +463,15 @@ test('startup page queues an early touch or pointer press until the game module 
     window.__novaStartRequested = false;
   }
 });
+
+
+test('main module DOM selectors remain present in the startup document', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const documentIds = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]));
+  const selectors = [...main.matchAll(/document\\.querySelector\\(['"]#([^'"]+)['"]\\)/g)]
+    .map(match => match[1]);
+  assert.ok(selectors.length > 0, 'main module must declare its DOM contract');
+  const missing = [...new Set(selectors.filter(id => !documentIds.has(id)))];
+  assert.deepEqual(missing, [], 'every main-module ID selector must exist in index.html');
+});
