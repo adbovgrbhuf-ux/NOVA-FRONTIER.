@@ -30,6 +30,7 @@ import { resolveCircleCollisions } from './systems/worldCollision.js';
 import { getNearestGroundSignal, getGroundSignalContacts, getGroundScannerProgress, getGroundSignalNodes, GROUND_SCANNER_RANGE, GROUND_SCANNER_LOCK_RANGE, getGroundScannerRange, getGroundScannerLockRange } from './systems/groundScanner.js';
 
 const mount = document.querySelector('#scene');
+window.__novaDiagnostic?.('MAIN MODULE RUNNING');
 const startScreen = document.querySelector('#start-screen');
 const startButton = document.querySelector('#start-button');
 const objective = document.querySelector('#objective');
@@ -246,6 +247,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 mount.appendChild(renderer.domElement);
+window.__novaDiagnostic?.('3D RENDERER CREATED');
 
 const playerAvatar = createPlayerAvatar(scene);
 const shipBridge = createShipBridge(scene);
@@ -468,6 +470,7 @@ addEventListener('mousemove', e => {
   pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
 });
 startButton.addEventListener('click', () => {
+  window.__novaDiagnostic?.('START HANDLER ENTERED');
   // Never block the start action on Android WebView fullscreen/orientation APIs.
   // Some native WebView implementations expose these APIs but do not settle
   // their promises, which previously left the start screen covering the game.
@@ -481,6 +484,7 @@ startButton.addEventListener('click', () => {
   dialogueIndex = 0;
   beginOpeningCinematic();
   showDialogueLine();
+  window.__novaDiagnostic?.('OPENING DIALOGUE DISPLAYED');
   hint.textContent = 'WASD / arrows move · E scan/interact · near gate use 3, 1, 2';
 });
 
@@ -1399,6 +1403,7 @@ function showToast(message) {
 
 function animate() {
   requestAnimationFrame(animate);
+  window.__novaFrameDiagnostic?.();
   const frameDelta = clock.getDelta();
   const dt = Number.isFinite(frameDelta) ? THREE.MathUtils.clamp(frameDelta, 0, 0.05) : 0;
   scannerCooldown = Math.max(0, scannerCooldown - dt);
