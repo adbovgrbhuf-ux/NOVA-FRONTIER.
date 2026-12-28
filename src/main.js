@@ -490,15 +490,22 @@ function startGame() {
   window.__novaDiagnostic?.('OPENING DIALOGUE DISPLAYED');
   hint.textContent = 'WASD / arrows move · E scan/interact · near gate use 3, 1, 2';
 }
-// Pointer-up is reliable on Android WebViews where synthetic click delivery can vary.
-// The one-shot guard prevents the following click from starting the briefing twice.
+// Start on the first touch press so Android WebViews do not depend on a later
+// synthetic click or pointer-up event. The one-shot guard absorbs duplicate events.
+startButton.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'mouse') {
+    event.preventDefault();
+    startGame();
+  }
+}, { passive: false });
 startButton.addEventListener('pointerup', event => {
   if (event.pointerType !== 'mouse') {
     event.preventDefault();
     startGame();
   }
-});
-startButton.addEventListener('click', startGame);;
+}, { passive: false });
+startButton.addEventListener('click', startGame);
+window.__novaDiagnostic?.('START HANDLERS READY');
 
 dialogueNext.addEventListener('click', () => {
   dialogueIndex += 1;
