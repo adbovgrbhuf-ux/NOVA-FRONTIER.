@@ -16,6 +16,7 @@ const cloneDefault = () => JSON.parse(JSON.stringify(DEFAULT_SAVE));
 const PLANET_IDS = new Set(['kepler-outpost', 'vesper-9', 'nacre', 'orison']);
 const GRAPHICS_LEVELS = new Set(['low', 'medium', 'high', 'ultra']);
 const CAMERA_MODES = new Set(['first-person', 'third-person']);
+const TRADE_GOOD_IDS = ['alloy', 'crystal', 'bio-sample', 'data-core'];
 
 function finiteNumber(value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
   let number;
@@ -39,6 +40,12 @@ function normalizeSave(parsed) {
   const rawResources = asRecord(parsed.resources);
   const rawSettings = asRecord(parsed.settings);
   const rawNavigation = asRecord(parsed.navigation);
+  const rawInventory = asRecord(parsed.inventory);
+  const rawInventoryItems = asRecord(rawInventory.items);
+  const inventory = {
+    credits: Math.floor(finiteNumber(rawInventory.credits, finiteNumber(rawResources.credits, defaults.resources.credits))),
+    items: Object.fromEntries(TRADE_GOOD_IDS.map(id => [id, Math.floor(finiteNumber(rawInventoryItems[id], 0))]))
+  };
   const currentPlanet = PLANET_IDS.has(rawNavigation.currentPlanet) ? rawNavigation.currentPlanet : defaults.navigation.currentPlanet;
   const destination = PLANET_IDS.has(rawNavigation.destination) && rawNavigation.destination !== currentPlanet
     ? rawNavigation.destination : null;
@@ -53,6 +60,7 @@ function normalizeSave(parsed) {
     ...defaults,
     ...parsed,
     missionId: Number.isInteger(parsed.missionId) ? Math.min(11, Math.max(1, parsed.missionId)) : defaults.missionId,
+    inventory,
     resources: {
       credits: finiteNumber(rawResources.credits, defaults.resources.credits),
       researchData: finiteNumber(rawResources.researchData, defaults.resources.researchData),
