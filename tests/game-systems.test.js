@@ -451,16 +451,25 @@ test('startup page queues an early touch or pointer press until the game module 
   const window = { addEventListener() {} };
   runInNewContext(startupScript, { window, document });
 
+  const startEvent = {
+    target: { closest: selector => selector === '#start-button' ? {} : null },
+    pointerType: 'touch'
+  };
   for (const eventName of ['pointerdown', 'touchstart', 'click']) {
     const handlers = listeners.get(eventName) ?? [];
     assert.ok(handlers.length > 0, eventName + ' must be captured before module initialization');
-    handlers.forEach(handler => handler({
-      target: { closest: selector => selector === '#start-button' ? {} : null },
-      pointerType: 'touch'
-    }));
+    handlers.forEach(handler => handler(startEvent));
     assert.equal(window.__novaStartRequested, true, eventName + ' must queue the start request');
     assert.match(statusPanel.textContent, /START INPUT QUEUED/);
     window.__novaStartRequested = false;
+  }
+
+  // Once main.js has registered the real button handlers, later taps must not
+  // leave a stale early-start request waiting on the window object.
+  window.__novaGameReady = true;
+  for (const eventName of ['pointerdown', 'touchstart', 'click']) {
+    (listeners.get(eventName) ?? []).forEach(handler => handler(startEvent));
+    assert.equal(window.__novaStartRequested, false, eventName + ' must not queue after game readiness');
   }
 });
 

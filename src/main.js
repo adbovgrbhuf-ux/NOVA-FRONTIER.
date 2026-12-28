@@ -528,6 +528,7 @@ startButton.addEventListener('pointerup', event => {
   }
 }, { passive: false });
 startButton.addEventListener('click', startGame);
+window.__novaGameReady = true;
 window.__novaDiagnostic?.('START HANDLERS READY');
 
 // A player may tap as soon as the HTML appears, before this large 3D module

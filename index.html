@@ -118,7 +118,7 @@
         // Preserve an early tap while the 3D module is still constructing the world.
         // The module consumes this request once its start handler is fully registered.
         const queueEarlyStart = event => {
-          if (event.target && event.target.closest && event.target.closest('#start-button')) {
+          if (!window.__novaGameReady && event.target && event.target.closest && event.target.closest('#start-button')) {
             window.__novaStartRequested = true;
             state = 'START INPUT QUEUED · WAITING FOR GAME READY';
             paint();
