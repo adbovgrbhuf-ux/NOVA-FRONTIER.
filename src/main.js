@@ -976,11 +976,6 @@ function inspectNacreArchive() {
   }
   if (saveState.discoveredEntries.includes(nearby.id)) {
     showToast(`ARCHIVE: ${nearby.title} is already stored in the mission journal.`);
-    const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
-      .filter(id => saveState.discoveredEntries.includes(id)).length;
-    if (archiveCount === 3 && saveState.missionId === 7 && !saveState.completedMissions.includes(7)) {
-      finishMission(7, 'MISSION 07 COMPLETE · All Vesper-9 laboratory records recovered and transmitted.');
-    }
     return;
   }
   saveState.discoveredEntries=[...new Set([...saveState.discoveredEntries,nearby.id])];
@@ -990,11 +985,6 @@ function inspectNacreArchive() {
   persistShipState();
   renderCampaignPanel(campaignPanel,saveState,language);
   showToast(nearby.text+' · RESEARCH +1 · CREDITS +10');
-  const archiveCount = ['vesper-relay-log-01','vesper-relay-log-02','vesper-relay-log-03']
-    .filter(id => saveState.discoveredEntries.includes(id)).length;
-  if (archiveCount === 3 && saveState.missionId === 7 && !saveState.completedMissions.includes(7)) {
-    finishMission(7, 'MISSION 07 COMPLETE · All Vesper-9 laboratory records recovered and transmitted.');
-  }
 }
 
 function enterVesperRelay() {
