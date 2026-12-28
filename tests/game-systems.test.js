@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import {
   loadSave,
   writeSave,
@@ -418,4 +420,46 @@ test('surface collision ignores malformed obstacles and handles an empty collide
   assert.deepEqual(resolved, desired);
   assert.notEqual(resolved, desired);
   assert.deepEqual(resolveCircleCollisions(previous, desired, null, 0.5), desired);
+});
+
+
+test('startup page queues an early touch or pointer press until the game module is ready', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const startupScript = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)][0]?.[1];
+  assert.ok(startupScript, 'startup diagnostic script must exist');
+
+  const listeners = new Map();
+  let statusPanel = null;
+  const document = {
+    addEventListener(type, handler) {
+      const handlers = listeners.get(type) ?? [];
+      handlers.push(handler);
+      listeners.set(type, handlers);
+    },
+    getElementById(id) {
+      return id === 'nova-startup-status' ? statusPanel : null;
+    },
+    createElement() {
+      return { style: {}, textContent: '' };
+    },
+    body: {
+      appendChild(element) {
+        statusPanel = element;
+      }
+    }
+  };
+  const window = {};
+  runInNewContext(startupScript, { window, document });
+
+  for (const eventName of ['pointerdown', 'touchstart', 'click']) {
+    const handlers = listeners.get(eventName) ?? [];
+    assert.ok(handlers.length > 0, eventName + ' must be captured before module initialization');
+    handlers.forEach(handler => handler({
+      target: { closest: selector => selector === '#start-button' ? {} : null },
+      pointerType: 'touch'
+    }));
+    assert.equal(window.__novaStartRequested, true, eventName + ' must queue the start request');
+    assert.match(statusPanel.textContent, /START INPUT QUEUED/);
+    window.__novaStartRequested = false;
+  }
 });
