@@ -736,6 +736,7 @@ roomActionButton?.addEventListener('click', () => {
     if (roomActionButton) roomActionButton.textContent = roverDeployed ? 'RECALL SURVEY ROVER' : 'DEPLOY SURVEY ROVER';
     if (roomActionStatus) roomActionStatus.textContent = `SURVEY ROVER ${roverDeployed ? 'DEPLOYED' : 'DOCKED'}`;
     showToast(`HANGAR: Survey rover ${roverDeployed ? 'deployed' : 'recalled'}.`);
+    persistShipState();
   } else {
     if (activeShipRoom === 'bridge' && saveState.missionId === 6 && !saveState.completedMissions.includes(6)) {
       const sentinelSecured = (saveState.discoveredEntries ?? []).includes('vesper-sentinel-disabled');
