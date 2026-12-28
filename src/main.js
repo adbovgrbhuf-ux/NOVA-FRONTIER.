@@ -500,13 +500,18 @@ function startGame() {
     showToast('START FAILED · ' + (error?.message || 'Check runtime diagnostics'));
   }
 }
-// Start on the first touch press so Android WebViews do not depend on a later
-// synthetic click or pointer-up event. The one-shot guard absorbs duplicate events.
+// Start on the earliest available input. Pointer events are preferred, while
+// touchstart is a compatibility fallback for older Android WebViews that do not
+// dispatch PointerEvent reliably. The one-shot guard absorbs duplicate events.
 startButton.addEventListener('pointerdown', event => {
   if (event.pointerType !== 'mouse') {
     event.preventDefault();
     startGame();
   }
+}, { passive: false });
+startButton.addEventListener('touchstart', event => {
+  event.preventDefault();
+  startGame();
 }, { passive: false });
 startButton.addEventListener('pointerup', event => {
   if (event.pointerType !== 'mouse') {
