@@ -94,6 +94,35 @@
     </div>
     <script>
       (() => {
+        let state = 'HTML READY';
+        const paint = () => {
+          let panel = document.getElementById('nova-startup-status');
+          if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'nova-startup-status';
+            panel.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99998;max-width:75vw;padding:6px 9px;background:#061522eF;border:1px solid #59cbe6;color:#bff5ff;font:10px/1.35 system-ui;pointer-events:none;white-space:pre-wrap';
+            document.body.appendChild(panel);
+          }
+          panel.textContent = 'NOVA DIAGNOSTIC · ' + state;
+        };
+        window.__novaDiagnostic = value => { state = String(value); paint(); };
+        document.addEventListener('click', event => {
+          if (event.target && event.target.closest && event.target.closest('#start-button')) {
+            state = 'START BUTTON CLICK RECEIVED';
+            paint();
+          }
+        }, true);
+        paint();
+        let frames = 0;
+        window.__novaFrameDiagnostic = () => {
+          frames += 1;
+          if (frames === 1 || frames % 120 === 0) {
+            state = '3D RENDERING · FRAMES ' + frames;
+            paint();
+          }
+        };
+      })();
+      (() => {
         const show = (title, detail) => {
           let panel = document.getElementById('nova-runtime-error');
           if (!panel) {
